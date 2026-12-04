@@ -87,6 +87,7 @@ function kn_install_schema(): void {
         note_post_id BIGINT UNSIGNED NOT NULL,
         section_id VARCHAR(64) NOT NULL DEFAULT '',
         quote_text TEXT NOT NULL,
+        suggested_text TEXT NOT NULL,
         quote_prefix VARCHAR(120) NOT NULL DEFAULT '',
         quote_suffix VARCHAR(120) NOT NULL DEFAULT '',
         start_offset INT UNSIGNED NOT NULL DEFAULT 0,
@@ -97,6 +98,18 @@ function kn_install_schema(): void {
         resolved_at DATETIME NULL DEFAULT NULL,
         PRIMARY KEY (id),
         KEY note_status (note_post_id, status)
+    ) {$charset};");
+
+    dbDelta("CREATE TABLE {$p}kn_revisions (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        note_post_id BIGINT UNSIGNED NOT NULL,
+        editor_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        source VARCHAR(32) NOT NULL DEFAULT 'direct',
+        note VARCHAR(255) NOT NULL DEFAULT '',
+        markdown LONGTEXT NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        KEY note_created (note_post_id, created_at)
     ) {$charset};");
 }
 
