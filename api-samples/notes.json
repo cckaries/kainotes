@@ -1,0 +1,161 @@
+[
+  {
+    "id": "social-20261202-0934",
+    "type": "social-digest",
+    "title": "社群財經焦點",
+    "published_at": "2026-12-02T09:34+08:00",
+    "coverage": "12/01 17:23 – 12/02 09:34",
+    "tickers": [
+      "NVDA",
+      "2330"
+    ],
+    "free_until": "key-data",
+    "excerpt": "本期市場聚焦於美股總體去槓桿結束後的反彈拐點、AI 運算架構的典範轉移，以及太空基礎設施的前瞻博弈。大摩 Michael Wilson 與 Bill Ackman 一致看多美股啟動新一輪攻勢，但市場對 AI 表外融資疑慮與 2027 年政經監管仍抱持警戒。"
+  },
+  {
+    "id": "yu-20261202",
+    "type": "podcast-notes",
+    "title": "巴菲特辭世 老黃新起點？股神落幕 AI 盛世能否延續？",
+    "series": "游庭皓的財經皓角",
+    "host": "游庭皓",
+    "published_at": "2026-12-02T09:06+08:00",
+    "source_url": "https://soundcloud.com/l9j0totnyhgh/2026-12-2-ai",
+    "tickers": [
+      "BRK.B",
+      "AAPL",
+      "GOOGL",
+      "AXP",
+      "KO",
+      "2330",
+      "NVDA"
+    ],
+    "free_until": "key-data"
+  },
+  {
+    "id": "social-20261201-1723",
+    "type": "social-digest",
+    "title": "社群財經焦點",
+    "published_at": "2026-12-01T17:23+08:00",
+    "coverage": "12/01 09:05 – 12/01 17:23",
+    "tickers": [
+      "NVDA"
+    ],
+    "free_until": "key-data",
+    "excerpt": "近期市場焦點聚集於美股微觀結構演變、年末反彈的可持續性，以及半導體與 AI 算力供應鏈的瓶頸。"
+  },
+  {
+    "id": "yu-20261201",
+    "type": "podcast-notes",
+    "title": "美股止跌了！12 月能解套嗎？老黃闖國會 AI 能翻身？",
+    "series": "游庭皓的財經皓角",
+    "host": "游庭皓",
+    "published_at": "2026-12-01T09:10+08:00",
+    "source_url": "https://soundcloud.com/l9j0totnyhgh/2026-12-1-12-ai",
+    "tickers": [
+      "NVDA",
+      "META"
+    ],
+    "free_until": "key-data",
+    "excerpt": "美股 11 月收長下影線，標普等權指數（RSP）已收復月內跌幅，市場呈現顯著的內部「校正回歸」與防禦輪動，大型科技權值股承壓而多數成分股維持平穩。"
+  },
+  {
+    "id": "social-20261201-0905",
+    "type": "social-digest",
+    "title": "社群財經焦點",
+    "published_at": "2026-12-01T09:05+08:00",
+    "coverage": "11/30 17:31 – 12/01 09:05",
+    "tickers": [
+      "NVDA",
+      "3443"
+    ],
+    "free_until": "key-data",
+    "excerpt": "本期市場聚焦於 AI 算力基礎設施與硬體供應鏈的結構性變化、網路安全與密碼學的技術典範轉移，以及加密貨幣生態向傳統金融資產與「全資產品類」的靠攏。"
+  },
+  {
+    "id": "boyin-253",
+    "type": "podcast-notes",
+    "title": "股市裡，每個人都覺得自己是對的 ft. Vincent",
+    "series": "博音",
+    "host": "曾博恩",
+    "published_at": "2026-11-30T16:02+08:00",
+    "source_url": "https://open.firstory.fm/story/cmwyfly9l02en01x3bw9f1sn5",
+    "tickers": [
+      "5904"
+    ],
+    "free_until": "none",
+    "excerpt": "本集邀請前 J.P. Morgan 執行董事、慢報共同創辦人 Vincent（余鎮文），深入探討個股研究框架、財報解讀方法與投資心態。"
+  },
+  {
+    "id": "techwav-31",
+    "type": "podcast-notes",
+    "title": "看多 AI，為什麼反而看空輝達和台積電？拆解 Leopold 的投資人信",
+    "series": "科技浪 Tech.wav",
+    "host": "哈利",
+    "published_at": "2026-11-30T12:02+08:00",
+    "source_url": "https://open.firstory.fm/story/cmx2qra3109ru01zfeqcpbxr4",
+    "tickers": [
+      "NVDA",
+      "2330",
+      "GOOGL"
+    ],
+    "free_until": "summary",
+    "excerpt": "本集探討知名避險基金 Situational Awareness LP 釋出的投資人信，以及 Google 推出的最新中型模型 Gemini 4 Neon。"
+  },
+  {
+    "id": "yu-20261130",
+    "type": "podcast-notes",
+    "title": "台韓國家隊大護盤 誰能擋外資？恐慌退潮！低點已浮現？",
+    "series": "游庭皓的財經皓角",
+    "host": "游庭皓",
+    "published_at": "2026-11-30T09:03+08:00",
+    "source_url": "https://soundcloud.com/l9j0totnyhgh/2026-11-30",
+    "tickers": [],
+    "free_until": "key-data",
+    "excerpt": "美股感恩節後迎來顯著反彈，恐慌指數（VIX）單週暴跌 34%，顯示「殺估值」階段接近尾聲；然而信用市場避險情緒依然高漲。"
+  },
+  {
+    "id": "cbdog-583",
+    "type": "podcast-notes",
+    "title": "長照產業輪廓，如何導入 AI 解決缺工現況 ft. Jubo 智齡科技康仕仲",
+    "series": "財報狗",
+    "host": "財報狗",
+    "published_at": "2026-11-30T07:02+08:00",
+    "source_url": "https://open.firstory.fm/story/cmx20teo508pu01xkcso6gous",
+    "tickers": [
+      "2324"
+    ],
+    "free_until": "none",
+    "excerpt": "臺灣已邁入超高齡社會（65 歲以上人口達 20%），預估 2035 年將攀升至 29%；臺灣長照整體產值目前約 3,500 億元，預期 10 年內將倍增至 6,500 億元。"
+  },
+  {
+    "id": "leek-279",
+    "type": "podcast-notes",
+    "title": "台股震盪不止！拆解馬斯克從地面算力到太空 AI 的布局，台灣誰能受惠？",
+    "series": "韭菜畢業班",
+    "host": "叔叔",
+    "published_at": "2026-11-29T13:25+08:00",
+    "source_url": "https://player.soundon.fm/p/70907bd6-d0ae-4b64-bc38-2bf48ae4fc36/episodes/53a4f16e-95ac-4013-a353-25b8f19ed171",
+    "tickers": [
+      "2383",
+      "3017"
+    ],
+    "free_until": "key-data",
+    "excerpt": "SpaceX 獲 FCC 核准最多部署 100 萬顆衛星建立「Star Cloud」，以繞過地面算力面臨的電力、水資源與環保等瓶頸。"
+  },
+  {
+    "id": "weekly-20261129",
+    "type": "weekly",
+    "title": "財經週報",
+    "published_at": "2026-11-29T09:56+08:00",
+    "coverage": "11/22 – 11/28",
+    "tickers": [
+      "2330",
+      "2454",
+      "AAPL",
+      "AVGO",
+      "MRVL"
+    ],
+    "free_until": "summary",
+    "excerpt": "本週全球金融市場面臨極端流動性擠壓與去槓桿風暴。臺股經歷單週暴跌 7,641 點後上演千點急漲急跌的「猴市」洗盤。"
+  }
+]

@@ -1,0 +1,441 @@
+<?php
+/**
+ * Plugin Name: KaiNotes Core
+ * Description: Custom post type (kn_note), server-side paywall, kainotes/v1 REST API, and frontend SSR SEO integration.
+ * Version: 0.1.0
+ * Author: KaiNotes
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+define('KN_CORE_DIR', plugin_dir_path(__FILE__));
+define('KN_NS', 'kainotes/v1');
+
+/**
+ * Register kn_note custom post type and /notes/{id} rewrite rule.
+ */
+add_action('init', function () {
+    register_post_type('kn_note', [
+        'labels' => [
+            'name' => 'KaiNotes 筆記',
+            'singular_name' => 'KaiNotes 筆記',
+        ],
+        'public' => true,
+        'show_in_rest' => false,
+        'has_archive' => false,
+        'rewrite' => ['slug' => 'notes', 'with_front' => false],
+        'supports' => ['title', 'custom-fields'],
+        'menu_icon' => 'dashicons-media-document',
+    ]);
+});
+
+register_activation_hook(__FILE__, function () {
+    do_action('init');
+    kn_install_schema();
+    flush_rewrite_rules();
+});
+
+/**
+ * Create custom database tables for future features (bookmarks, follows, likes, quote reports).
+ * UI is not exposed in v1; tables are pre-created cleanly for future releases.
+ */
+function kn_install_schema(): void {
+    global $wpdb;
+    require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+    $charset = $wpdb->get_charset_collate();
+    $p = $wpdb->prefix;
+
+    dbDelta("CREATE TABLE {$p}kn_bookmarks (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        user_id BIGINT UNSIGNED NOT NULL,
+        note_post_id BIGINT UNSIGNED NOT NULL,
+        note_type VARCHAR(32) NOT NULL DEFAULT '',
+        series VARCHAR(120) NOT NULL DEFAULT '',
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        UNIQUE KEY user_note (user_id, note_post_id),
+        KEY user_type (user_id, note_type),
+        KEY user_series (user_id, series)
+    ) {$charset};");
+
+    dbDelta("CREATE TABLE {$p}kn_follows (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        user_id BIGINT UNSIGNED NOT NULL,
+        target_type VARCHAR(20) NOT NULL,
+        target_key VARCHAR(120) NOT NULL,
+        notify_channel VARCHAR(20) NOT NULL DEFAULT 'all',
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        UNIQUE KEY user_target (user_id, target_type, target_key),
+        KEY target_lookup (target_type, target_key)
+    ) {$charset};");
+
+    dbDelta("CREATE TABLE {$p}kn_likes (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        user_id BIGINT UNSIGNED NOT NULL,
+        note_post_id BIGINT UNSIGNED NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        UNIQUE KEY user_note (user_id, note_post_id)
+    ) {$charset};");
+
+    dbDelta("CREATE TABLE {$p}kn_reports (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        user_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        note_post_id BIGINT UNSIGNED NOT NULL,
+        section_id VARCHAR(64) NOT NULL DEFAULT '',
+        quote_text TEXT NOT NULL,
+        quote_prefix VARCHAR(120) NOT NULL DEFAULT '',
+        quote_suffix VARCHAR(120) NOT NULL DEFAULT '',
+        start_offset INT UNSIGNED NOT NULL DEFAULT 0,
+        end_offset INT UNSIGNED NOT NULL DEFAULT 0,
+        comment_text TEXT NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'open',
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        resolved_at DATETIME NULL DEFAULT NULL,
+        PRIMARY KEY (id),
+        KEY note_status (note_post_id, status)
+    ) {$charset};");
+}
+
+/**
+ * Resolve effective permissions (copy, share, bookmark, comment) by priority:
+ * note post meta > series policy > type policy > default true.
+ */
+function kn_get_note_permissions(WP_Post $post): array {
+    $type = get_post_meta($post->ID, '_kn_type', true) ?: 'podcast-notes';
+    $series = get_post_meta($post->ID, '_kn_series', true) ?: '';
+    $type_pol = get_option('kn_policy_type', []);
+    $series_pol = get_option('kn_policy_series', []);
+    $keys = ['copy', 'share', 'bookmark', 'comment'];
+    $out = [];
+
+    foreach ($keys as $k) {
+        $pm = get_post_meta($post->ID, '_kn_allow_' . $k, true);
+        if ($pm !== '') {
+            $out[$k] = (bool) intval($pm);
+        } elseif ($series !== '' && isset($series_pol[$series][$k])) {
+            $out[$k] = (bool) $series_pol[$series][$k];
+        } elseif (isset($type_pol[$type][$k])) {
+            $out[$k] = (bool) $type_pol[$type][$k];
+        } else {
+            $out[$k] = true;
+        }
+    }
+    return $out;
+}
+
+/**
+ * Parse YAML frontmatter and body from a Markdown string.
+ */
+function kn_parse_markdown(string $raw): array {
+    $raw = str_replace(["\r\n", "\r"], "\n", $raw);
+    $meta = [];
+    $body = $raw;
+
+    if (preg_match('/^---\n(.*?)\n---\n?(.*)$/s', $raw, $m)) {
+        $yaml = $m[1];
+        $body = $m[2];
+        foreach (explode("\n", $yaml) as $line) {
+            if (!preg_match('/^([a-zA-Z0-9_]+)\s*:\s*(.*)$/', trim($line), $kv)) {
+                continue;
+            }
+            $k = $kv[1];
+            $v = trim($kv[2]);
+            if ($k === 'tickers' && preg_match('/^\[(.*)\]$/', $v, $arr)) {
+                $items = array_filter(array_map(function ($s) {
+                    return trim($s, " \t\"'");
+                }, explode(',', $arr[1])));
+                $meta['tickers'] = array_values($items);
+            } elseif ($k === 'access' && preg_match('/free_until\s*:\s*([a-zA-Z0-9_-]+)/', $v, $ac)) {
+                $meta['free_until'] = $ac[1];
+            } else {
+                $meta[$k] = trim($v, "\"'");
+            }
+        }
+    }
+
+    if (empty($meta['excerpt']) && preg_match('/##\s*(?:摘要|Summary).*?\n+(.+?)(?:\n\n|\n##|$)/s', $body, $ex)) {
+        $plain = trim(preg_replace('/[*_`#\[\]]+/', '', $ex[1]));
+        $meta['excerpt'] = mb_substr($plain, 0, 180);
+    }
+
+    return ['meta' => $meta, 'body' => $body];
+}
+
+/**
+ * Server-side paywall trimmer: removes paid sections based on access.free_until.
+ */
+function kn_trim_markdown(string $raw, string $free_until): string {
+    if ($free_until === 'none' || $free_until === '') {
+        return $raw;
+    }
+
+    $parsed = kn_parse_markdown($raw);
+    $body = $parsed['body'];
+    $parts = preg_split('/(?=^##\s+)/m', $body, -1, PREG_SPLIT_NO_EMPTY);
+    $kept = [];
+
+    foreach ($parts as $sec) {
+        $kept[] = $sec;
+        if ($free_until === 'summary' && preg_match('/^##\s+.*\{#summary\}/m', $sec)) {
+            break;
+        }
+        if ($free_until === 'key-data' && preg_match('/^##\s+.*\{#key-data\}/m', $sec)) {
+            break;
+        }
+    }
+
+    $head = '';
+    if (preg_match('/^(---\n.*?\n---\n)/s', str_replace(["\r\n", "\r"], "\n", $raw), $hm)) {
+        $head = $hm[1];
+    }
+
+    return $head . implode('', $kept);
+}
+
+/**
+ * Determine current user's membership status.
+ */
+function kn_get_member_info(): array {
+    if (!is_user_logged_in()) {
+        return ['member' => 'guest'];
+    }
+
+    $user = wp_get_current_user();
+    if (user_can($user, 'manage_options')) {
+        return [
+            'member' => 'admin',
+            'name' => $user->display_name,
+            'avatar' => get_avatar_url($user->ID, ['size' => 120]),
+            'plan' => '管理員',
+        ];
+    }
+
+    $is_active = false;
+    $next_charge = null;
+
+    if (function_exists('wcs_user_has_subscription') && wcs_user_has_subscription($user->ID, '', 'active')) {
+        $is_active = true;
+    } else {
+        $until = get_user_meta($user->ID, '_kn_member_until', true);
+        if ($until && strtotime($until) > time()) {
+            $is_active = true;
+            $next_charge = gmdate('c', strtotime($until));
+        }
+    }
+
+    return [
+        'member' => $is_active ? 'member' : 'guest',
+        'name' => $user->display_name,
+        'avatar' => get_avatar_url($user->ID, ['size' => 120]),
+        'plan' => $is_active ? '月訂閱' : '',
+        'next_charge' => $next_charge,
+    ];
+}
+
+/**
+ * Build NoteMeta array from a kn_note post.
+ */
+function kn_note_meta(WP_Post $post): array {
+    $tickers = get_post_meta($post->ID, '_kn_tickers', true);
+    return [
+        'id' => $post->post_name,
+        'type' => get_post_meta($post->ID, '_kn_type', true) ?: 'podcast-notes',
+        'title' => $post->post_title,
+        'series' => get_post_meta($post->ID, '_kn_series', true) ?: '',
+        'host' => get_post_meta($post->ID, '_kn_host', true) ?: '',
+        'published_at' => get_post_meta($post->ID, '_kn_published_at', true) ?: get_the_date('c', $post),
+        'coverage' => get_post_meta($post->ID, '_kn_coverage', true) ?: '',
+        'source_url' => get_post_meta($post->ID, '_kn_source_url', true) ?: '',
+        'show_cover' => get_post_meta($post->ID, '_kn_show_cover', true) ?: '',
+        'tickers' => is_array($tickers) ? $tickers : [],
+        'free_until' => get_post_meta($post->ID, '_kn_free_until', true) ?: 'key-data',
+        'excerpt' => get_post_meta($post->ID, '_kn_excerpt', true) ?: '',
+    ];
+}
+
+/**
+ * Register kainotes/v1 REST API routes.
+ */
+add_action('rest_api_init', function () {
+    register_rest_route(KN_NS, '/notes', [
+        [
+            'methods' => 'GET',
+            'permission_callback' => '__return_true',
+            'callback' => function () {
+                $posts = get_posts([
+                    'post_type' => 'kn_note',
+                    'post_status' => 'publish',
+                    'posts_per_page' => 100,
+                    'orderby' => 'date',
+                    'order' => 'DESC',
+                ]);
+                return rest_ensure_response(array_map('kn_note_meta', $posts));
+            },
+        ],
+        [
+            'methods' => 'POST',
+            'permission_callback' => function () {
+                return current_user_can('edit_posts');
+            },
+            'callback' => function (WP_REST_Request $req) {
+                $raw = (string) $req->get_param('markdown');
+                if (trim($raw) === '') {
+                    return new WP_Error('empty_markdown', 'markdown is required', ['status' => 400]);
+                }
+
+                $parsed = kn_parse_markdown($raw);
+                $m = $parsed['meta'];
+                $slug = sanitize_title($m['id'] ?? ('note-' . time()));
+
+                $existing = get_page_by_path($slug, OBJECT, 'kn_note');
+                $post_data = [
+                    'post_type' => 'kn_note',
+                    'post_status' => 'publish',
+                    'post_name' => $slug,
+                    'post_title' => sanitize_text_field($m['title'] ?? $slug),
+                    'post_date' => !empty($m['published_at']) ? gmdate('Y-m-d H:i:s', strtotime($m['published_at'])) : current_time('mysql'),
+                ];
+
+                if ($existing) {
+                    $post_data['ID'] = $existing->ID;
+                    $post_id = wp_update_post($post_data, true);
+                } else {
+                    $post_id = wp_insert_post($post_data, true);
+                }
+
+                if (is_wp_error($post_id)) {
+                    return $post_id;
+                }
+
+                update_post_meta($post_id, '_kn_markdown', $raw);
+                update_post_meta($post_id, '_kn_type', $m['type'] ?? 'podcast-notes');
+                update_post_meta($post_id, '_kn_series', $m['series'] ?? '');
+                update_post_meta($post_id, '_kn_host', $m['host'] ?? '');
+                update_post_meta($post_id, '_kn_published_at', $m['published_at'] ?? get_the_date('c', $post_id));
+                update_post_meta($post_id, '_kn_coverage', $m['coverage'] ?? '');
+                update_post_meta($post_id, '_kn_source_url', esc_url_raw($m['source_url'] ?? ''));
+                update_post_meta($post_id, '_kn_show_cover', esc_url_raw($m['show_cover'] ?? ''));
+                update_post_meta($post_id, '_kn_tickers', $m['tickers'] ?? []);
+                update_post_meta($post_id, '_kn_free_until', $m['free_until'] ?? 'key-data');
+                update_post_meta($post_id, '_kn_excerpt', $m['excerpt'] ?? '');
+
+                return rest_ensure_response(['id' => $slug, 'post_id' => $post_id]);
+            },
+        ],
+    ]);
+
+    register_rest_route(KN_NS, '/notes/(?P<id>[a-zA-Z0-9_-]+)', [
+        'methods' => 'GET',
+        'permission_callback' => '__return_true',
+        'callback' => function (WP_REST_Request $req) {
+            $slug = sanitize_title($req->get_param('id'));
+            $post = get_page_by_path($slug, OBJECT, 'kn_note');
+            if (!$post || $post->post_status !== 'publish') {
+                return new WP_Error('not_found', 'Note not found', ['status' => 404]);
+            }
+
+            $raw = (string) get_post_meta($post->ID, '_kn_markdown', true);
+            $free_until = (string) (get_post_meta($post->ID, '_kn_free_until', true) ?: 'key-data');
+            $me = kn_get_member_info();
+
+            if ($me['member'] === 'guest') {
+                $raw = kn_trim_markdown($raw, $free_until);
+            }
+
+            return rest_ensure_response([
+                'id' => $slug,
+                'markdown' => $raw,
+            ]);
+        },
+    ]);
+
+    register_rest_route(KN_NS, '/me', [
+        'methods' => 'GET',
+        'permission_callback' => '__return_true',
+        'callback' => function () {
+            return rest_ensure_response(kn_get_member_info());
+        },
+    ]);
+
+    register_rest_route(KN_NS, '/quotes', [
+        'methods' => 'GET',
+        'permission_callback' => '__return_true',
+        'callback' => function () {
+            return rest_ensure_response(['asof' => gmdate('c'), 'd' => new stdClass()]);
+        },
+    ]);
+});
+
+/**
+ * Serve KaiNotes frontend shell on home and /notes/{id} with SSR SEO meta.
+ */
+add_action('template_redirect', function () {
+    if (is_admin() || wp_doing_ajax() || (defined('REST_REQUEST') && REST_REQUEST)) {
+        return;
+    }
+
+    $is_home = is_front_page() || is_home();
+    $is_note = is_singular('kn_note');
+    if (!$is_home && !$is_note) {
+        return;
+    }
+
+    $html_path = KN_CORE_DIR . 'frontend/index.html';
+    if (!file_exists($html_path)) {
+        return;
+    }
+
+    $html = file_get_contents($html_path);
+    $site_url = untrailingslashit(home_url());
+    $api_cfg = [
+        'base' => $site_url . '/wp-json/' . KN_NS,
+        'paths' => [
+            'notes' => '/notes',
+            'note' => '/notes/{id}',
+            'quotes' => '/quotes?symbols={symbols}',
+            'me' => '/me',
+        ],
+        'links' => [
+            'login' => wp_login_url(),
+            'logout' => wp_logout_url($site_url),
+            'subscribe' => $site_url . '/shop',
+            'profile' => $site_url . '/my-account',
+            'billing' => $site_url . '/my-account/subscriptions',
+            'threads' => '',
+            'telegram' => '',
+        ],
+        'canonical' => $site_url,
+    ];
+
+    $html = preg_replace(
+        '/const KN_API=\{.*?\};/s',
+        'const KN_API=' . wp_json_encode($api_cfg, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . ';',
+        $html,
+        1
+    );
+
+    if ($is_note) {
+        $post = get_queried_object();
+        $meta = kn_note_meta($post);
+        $title = esc_html($meta['title'] . '｜KaiNotes');
+        $desc = esc_attr($meta['excerpt']);
+        $canon = esc_url($site_url . '/notes/' . $meta['id']);
+        $seo = "<title>{$title}</title>\n"
+            . "<meta name=\"description\" content=\"{$desc}\">\n"
+            . "<link rel=\"canonical\" href=\"{$canon}\">\n"
+            . "<meta property=\"og:type\" content=\"article\">\n"
+            . "<meta property=\"og:title\" content=\"" . esc_attr($meta['title']) . "\">\n"
+            . "<meta property=\"og:description\" content=\"{$desc}\">\n"
+            . "<meta property=\"og:url\" content=\"{$canon}\">\n";
+        $html = preg_replace('/<title>.*?<\/title>/s', $seo, $html, 1);
+    }
+
+    status_header(200);
+    header('Content-Type: text/html; charset=utf-8');
+    echo $html;
+    exit;
+});

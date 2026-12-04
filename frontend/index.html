@@ -1,0 +1,1747 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KaiNotes 前端原型</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a calm reading app for daily finance notes
+   IDEA Apple News / Safari Reader: content first, system chrome, grouped surfaces instead of lines
+   PICTURE the note itself: summary card, key-data list and two ECharts figures drawn from the Markdown
+   COLOUR greys only; #c9afe9 for logo, selection, primary buttons; #eee0fa tints for conclusions; pastel red/green only for market moves
+   TYPE system font (SF / PingFang TC) with Noto Sans TC fallback; body 17px
+   LAYOUT phone: one column, sheet for TOC and settings; desktop: 680px column + sticky TOC */
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#141414);
+  --bg2:light-dark(#f5f5f7,#1f1f21);
+  --bg3:light-dark(#e9e9ee,#2c2c2e);
+  --elev:light-dark(#ffffff,#1f1f21);
+  --ink:light-dark(#1d1d1f,#f5f5f7);
+  --ink2:light-dark(#6e6e73,#a1a1a6);
+  --sep:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.1));
+  --accent:#c9afe9;
+  --accent2:#b694e8;
+  --lav:light-dark(#eee0fa,#3a3344);
+  --lav-soft:light-dark(#f6effd,#25222b);
+  --lav-ink:light-dark(#5b3d8a,#dec7f6);
+  --nav:light-dark(rgba(255,255,255,.82),rgba(20,20,20,.8));
+  --up-tw-bg:light-dark(#fde4e4,rgba(255,120,120,.16));--up-tw:light-dark(#b3261e,#ff9e9e);
+  --dn-tw-bg:light-dark(#dff3e7,rgba(110,220,160,.14));--dn-tw:light-dark(#17703f,#8fdcaf);
+  /* 狀態色（馬卡龍）：-bg 填色、-mark 圖示與圓點（對頁面底色 ≥3:1）、-ink 文字（對 -bg ≥4.5:1）。不可只靠顏色，需配圖示或文字 */
+  --st-ok-bg:light-dark(#e3f4ea,#1b2b22);--st-ok-mark:light-dark(#3a9a66,#6cc394);--st-ok-ink:light-dark(#1f6b45,#9fe0bb);
+  --st-warn-bg:light-dark(#fdf0d5,#2d2616);--st-warn-mark:light-dark(#b07d0c,#efb94f);--st-warn-ink:light-dark(#7a5200,#f4d28c);
+  --st-err-bg:light-dark(#fde4e6,#321d20);--st-err-mark:light-dark(#d24e63,#ef8f99);--st-err-ink:light-dark(#a3283a,#f5b0b7);
+  --st-info-bg:light-dark(#e2effb,#19253a);--st-info-mark:light-dark(#4688c9,#7fb5e8);--st-info-ink:light-dark(#1f5a8f,#a9cdf2);
+  --st-maint-bg:light-dark(#eee0fa,#3a3344);--st-maint-mark:light-dark(#9a74d6,#c9afe9);--st-maint-ink:light-dark(#5b3d8a,#dec7f6);
+  --st-idle-bg:light-dark(#f0f0f3,#2c2c2e);--st-idle-mark:light-dark(#8a8a91,#8e8e93);--st-idle-ink:light-dark(#55555c,#c7c7cc);
+  --fs:17px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+/* the reader's choice must beat any colour-scheme the hosting page sets on html or body */
+html:root[data-kn-theme=light],html:root[data-kn-theme=light] body{color-scheme:light!important}
+html:root[data-kn-theme=dark],html:root[data-kn-theme=dark] body{color-scheme:dark!important}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(64px + env(safe-area-inset-top,0px))}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--fs)/1.6 var(--font);overflow-x:clip;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+a{color:inherit}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+.wrap{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+
+/* nav bar */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--nav);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);transition:box-shadow .2s}
+.nav.scrolled{box-shadow:0 .5px 0 var(--sep)}
+.nav-in{display:flex;align-items:center;gap:8px;height:56px;max-width:1120px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;min-height:44px;flex:none}
+.brand img{width:34px;height:34px;border-radius:50%;display:block}
+.brand b{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.nav-title{flex:1;display:flex;justify-content:center;align-items:center;gap:4px;min-height:44px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;opacity:0;padding-inline:4px;pointer-events:none}
+.nav-title span{overflow:hidden;text-overflow:ellipsis}
+.nav-title svg{width:12px;height:12px;flex:none;color:var(--ink2);transform:rotate(90deg)}
+.nav-title.on{opacity:1;pointer-events:auto;transition:opacity .2s}
+@media(max-width:560px){.nav.sec-on .brand b{display:none}.nav-title{justify-content:flex-start;padding-inline:2px 4px}}
+.nav-actions{display:flex;align-items:center;gap:4px;flex:none;margin-left:auto}
+.icon-btn{width:44px;height:44px;border-radius:22px;display:grid;place-items:center}
+
+.icon-btn svg{width:22px;height:22px}
+.cap{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 16px;border-radius:18px;font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
+.cap-accent{background:var(--accent);color:#1d1d1f}
+
+.cap-grey{background:var(--bg2)}
+
+.progress{position:absolute;left:0;bottom:0;height:2px;background:var(--accent2);width:0}
+
+/* shared */
+main{max-width:1120px;margin:0 auto;padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
+.large-title{font-size:32px;line-height:1.2;font-weight:700;letter-spacing:-.01em;margin:16px 0 4px}
+.sub{color:var(--ink2);font-size:15px;margin:0}
+.tk{display:inline-block;font-size:max(13px,.76em);line-height:1.5;font-weight:500;color:var(--ink2);background:var(--bg2);border-radius:6px;padding:0 6px;margin-left:4px;text-decoration:none;vertical-align:.08em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .tk,.kd .tk{background:var(--bg3)}
+
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0;padding:2px 0}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:18px;background:var(--bg2);font-size:15px;text-decoration:none;white-space:nowrap}
+
+.chip small{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);font-size:15px;padding:12px 18px;border-radius:14px;opacity:0;transition:.25s;pointer-events:none;z-index:60;max-width:calc(100vw - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* segmented control */
+.seg{display:flex;background:var(--bg2);border-radius:10px;padding:2px;gap:2px;position:relative}
+.seg button{flex:1;min-height:40px;border-radius:8px;font-size:15px;font-weight:500;color:var(--ink);padding:0 10px;white-space:nowrap;position:relative;z-index:1}
+.seg button[aria-pressed=true]{background:var(--accent);color:#1d1d1f;font-weight:600}
+.seg.has-thumb button[aria-pressed=true]{background:none}
+.seg-thumb{position:absolute;top:2px;bottom:2px;left:0;border-radius:8px;background:var(--accent);z-index:0;pointer-events:none;transition:transform .25s cubic-bezier(.2,.8,.2,1),width .25s cubic-bezier(.2,.8,.2,1)}
+.seg.dragging .seg-thumb{transition:none}
+.seg.dragging button{background-image:none!important}
+
+/* home */
+.home-grid{display:grid;gap:12px}
+.day{font-size:20px;font-weight:700;margin:32px 0 12px}
+.note-card{display:block;position:relative;background:var(--bg2);border-radius:16px;padding:16px 18px 18px}
+
+.note-card .card-link{text-decoration:none;color:inherit}
+.note-card .card-link::after{content:"";position:absolute;inset:0;border-radius:16px}
+.note-card .card-link:focus-visible{outline:none}
+.note-card:has(.card-link:focus-visible){outline:3px solid var(--accent2);outline-offset:2px}
+.note-card .tks .tk{background:var(--bg3);position:relative;z-index:1;display:inline-flex;align-items:center;min-height:32px;padding:0 10px}
+
+.note-card .kind{font-size:13px;font-weight:600;color:var(--lav-ink)}
+.note-card h3{font-size:19px;line-height:1.4;font-weight:600;margin:6px 0 4px}
+.note-card .meta{font-size:15px;color:var(--ink2);display:flex;flex-wrap:wrap;column-gap:12px}
+.note-card p{font-size:16px;line-height:1.6;color:var(--ink2);margin:10px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.note-card .tks{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
+.note-card .tks .tk{margin:0;font-size:13px}
+.free{display:inline-block;margin-left:8px;font-size:13px;font-weight:600;color:var(--ink);background:var(--bg3);border-radius:6px;padding:0 7px}
+.lock{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--ink2)}
+.lock svg{width:13px;height:13px}
+.focus-row{display:flex;gap:12px;margin-top:20px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.focus-row::-webkit-scrollbar{display:none}
+.focus-card{flex:0 0 100%;scroll-snap-align:start;display:flex;flex-direction:column;text-decoration:none;background:var(--lav-soft);border-radius:20px;padding:20px 20px 22px}
+.focus-row.multi .focus-card{flex-basis:88%}
+.focus-card .more{margin-top:auto!important;padding-top:14px}
+.focus-nav{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:8px}
+.focus-dots{display:flex;justify-content:center}
+.fn-arrow{width:36px;height:36px;border-radius:18px;background:var(--bg2);display:grid;place-items:center;color:var(--ink)}
+
+.fn-arrow:disabled{opacity:.35;cursor:default}
+.fn-arrow svg{width:14px;height:14px}
+.fn-arrow[data-d="-1"] svg{transform:rotate(180deg)}
+.focus-dots button{width:28px;height:28px;display:grid;place-items:center}
+.focus-dots span{width:7px;height:7px;border-radius:50%;background:var(--bg3)}
+.focus-dots span.on{background:var(--accent2)}
+@media(max-width:759px){.focus-row{margin-left:calc(-1*max(5vw,16px));margin-right:calc(-1*max(5vw,16px));padding:0 max(5vw,16px);scroll-padding:0 max(5vw,16px)}}
+.focus-card .kind{font-size:13px;font-weight:600;color:var(--lav-ink)}
+.focus-card h2{font-size:24px;line-height:1.35;margin:6px 0 2px;font-weight:700}
+.focus-card .meta{font-size:15px;color:var(--ink2)}
+.focus-card p{margin:12px 0 0;font-size:17px;line-height:1.7}
+.focus-card .more{display:inline-block;font-size:15px;font-weight:600;color:var(--lav-ink)}
+.filters{position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:5;background:var(--bg);padding:12px 0 4px;margin-top:20px}
+.filters .seg{width:100%;touch-action:pan-y;user-select:none}
+.section-h{font-size:22px;font-weight:700;margin:40px 0 12px}
+.home{max-width:760px;margin:0 auto}
+@media(min-width:760px){.large-title{font-size:40px;margin-top:28px}}
+
+/* article */
+.article{display:grid;gap:48px;justify-content:center}
+.col{width:100%;max-width:680px}
+.a-head{padding-top:20px}
+.kind-pill{text-decoration:none;display:inline-block;font-size:13px;font-weight:600;color:var(--lav-ink);background:var(--lav);border-radius:8px;padding:3px 10px}
+.a-title{font-size:28px;line-height:1.35;font-weight:700;letter-spacing:-.01em;margin:12px 0 14px}
+.a-series{font-size:17px;font-weight:600;margin:0}
+.a-series a{text-decoration:none;display:inline-flex;align-items:center;gap:4px;min-height:32px}
+.a-series a::after{content:"";width:7px;height:7px;border:solid var(--ink2);border-width:2px 2px 0 0;transform:rotate(45deg);margin-left:2px}
+
+
+.show-row .mono{flex:none;width:72px;height:72px;border-radius:14px;position:relative;overflow:hidden;background:var(--bg3);display:grid;place-items:center;font-size:28px;font-weight:600;color:var(--ink2)}
+.show-row .ep-link{display:flex;gap:16px;align-items:center}
+.show-row .mono img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.show-row .mono:has(img)::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--sep)}
+.show-row .chev{flex:none;width:16px;height:16px;color:var(--ink2)}
+.ep-list{background:var(--bg2);border-radius:16px;margin-top:24px;padding:0;overflow:hidden}
+.ep{display:flex;align-items:center;gap:12px;padding:14px 16px 14px 18px;position:relative}
+.ep+.ep::before{content:"";position:absolute;top:0;left:18px;right:0;height:1px;background:var(--sep)}
+.ep-link{flex:1;text-decoration:none;display:block}
+.ep-date{font-size:15px;color:var(--ink2)}
+.ep-title{font-size:17px;line-height:1.45;font-weight:600;margin-top:2px}
+.ep-ex{font-size:15px;line-height:1.55;color:var(--ink2);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+.play{flex:none;width:44px;height:44px;border-radius:22px;background:var(--accent);color:#1d1d1f;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-size:15px;font-weight:600}
+
+.play svg{width:16px;height:16px;margin-left:2px}
+.play span{display:none}
+.a-meta{font-size:15px;color:var(--ink2);display:flex;flex-wrap:wrap;column-gap:14px;margin:2px 0 0}
+.a-src{display:flex;align-items:center;gap:12px}
+.a-src-l{flex:1;min-width:0}
+.a-actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0}
+.a-actions .cap{min-height:44px;padding:0 18px;border-radius:22px}
+.a-actions svg{width:16px;height:16px}
+.tk-card{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;margin-top:20px;padding:10px 18px;border-radius:16px;background:var(--bg2);text-align:left}
+
+.tk-card-l{flex:1;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.tk-card-t{font-size:17px;font-weight:600}
+.tk-card-s{font-size:15px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-card-n{font-size:15px;color:var(--ink2);flex:none}
+.tk-card svg{width:16px;height:16px;color:var(--ink2);flex:none}
+.tk-card+.toc-inline{margin-top:10px}
+.tk-row{display:flex;align-items:center;gap:8px;margin-top:20px}
+.tk-row .chips{flex:1;-webkit-mask-image:linear-gradient(to right,#000 85%,transparent);mask-image:linear-gradient(to right,#000 85%,transparent);padding-right:24px}
+.quote-btn{flex:none;width:40px;height:40px;border-radius:20px;background:var(--bg2);display:grid;place-items:center;color:var(--ink)}
+
+.quote-btn svg{width:20px;height:20px}
+@media(min-width:760px){.tk-row{align-items:flex-start}.tk-row .chips{-webkit-mask-image:none;mask-image:none;padding-right:0}}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 0;padding:8px 0}
+.switch{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;min-height:44px}
+.switch input{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;background:var(--bg3);position:relative;margin:0;cursor:pointer;transition:background .2s;flex:none}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .2s}
+.switch input:checked{background:var(--accent2)}
+.switch input:checked::after{transform:translateX(20px)}
+.switch small{display:block;font-size:13px;color:var(--ink2);font-weight:400}
+.toc-inline{background:var(--bg2);border-radius:16px;margin-top:20px}
+.toc-inline>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 18px;border-radius:16px;font-size:17px;font-weight:600;cursor:pointer}
+.toc-inline>summary::-webkit-details-marker{display:none}
+.toc-inline>summary .ti-t{flex:1}
+.toc-inline>summary small{font-size:15px;font-weight:400;color:var(--ink2);flex:none}
+.toc-inline>summary svg{width:16px;height:16px;color:var(--ink2);transition:transform .2s;flex:none}
+.toc-inline[open]>summary svg{transform:rotate(90deg)}
+.toc-inline .toc-list{padding:0 6px 6px}
+.toc-inline .toc-list a{font-size:17px;padding-inline:14px}
+
+.toc-inline .toc-list a.cur{background:transparent;color:inherit;font-weight:400}
+.toc-inline .toc-list a.cur small{color:var(--ink2)}
+.toc-btn svg{width:18px;height:18px}
+
+.body h2{font-size:24px;line-height:1.4;font-weight:700;margin:44px 0 14px;letter-spacing:-.005em;display:flex;align-items:center;gap:8px}
+.sec-link{flex:none;width:30px;height:30px;border-radius:15px;display:grid;place-items:center;color:var(--ink2);opacity:0;transition:opacity .15s,background-color .15s,color .15s}
+.sec-link svg{width:16px;height:16px}
+.body section:hover .sec-link,.body h2:hover .sec-link,.sec-link:focus-visible{opacity:1}
+.sec-link:hover{color:var(--lav-ink);background:var(--bg2)}
+@media(hover:none){.sec-link{opacity:.45}}
+.body p{margin:0 0 1em;line-height:1.8}
+.body section{scroll-margin-top:12px}
+.summary{background:var(--lav-soft);border-radius:16px;padding:18px 18px 2px;margin:0}
+#summary>h2{margin-top:24px}
+.summary ul{list-style:none;margin:0;padding:0}
+.summary li{margin:0 0 16px;line-height:1.75}
+.summary li strong{display:block;font-weight:600;margin-bottom:2px}
+#strategy ul,[data-kind="appendix"] ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#strategy li,[data-kind="appendix"] li{background:var(--bg2);border-radius:16px;padding:14px 18px;margin:0;line-height:1.75}
+#strategy li{background:var(--lav-soft)}
+.joke-card{background:var(--bg2);border-radius:16px;padding:16px 18px;margin:0 0 12px}
+.joke-main{margin:0;line-height:1.75}
+.joke-ext{margin:12px 0 0;padding:12px 14px;background:var(--bg3);border-radius:12px;font-size:15px;line-height:1.7;color:var(--ink2)}
+.joke-ext strong{color:var(--ink)}
+
+.kd{background:var(--bg2);border-radius:16px;padding:4px 0;margin:0}
+.kd-row{padding:12px 18px;position:relative}
+.kd-row+.kd-row::before{content:"";position:absolute;top:0;left:18px;right:0;height:1px;background:var(--sep)}
+.kd-name{font-size:15px;color:var(--ink2);line-height:1.5}
+.kd-val{font-size:17px;line-height:1.6;font-weight:500;font-variant-numeric:tabular-nums;margin-top:2px}
+.kd-val .line{display:block}
+.mv{display:inline-block;width:1.1em;text-align:center;font-size:15px;font-weight:700;margin-right:4px;line-height:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mv.up-tw{background:var(--up-tw-bg);color:var(--up-tw)}
+.mv.dn-tw{background:var(--dn-tw-bg);color:var(--dn-tw)}
+.mv.up{color:light-dark(#9a74d6,var(--accent))}
+.mv.dn{color:var(--ink)}
+.mv.fl{color:var(--ink2)}
+@media(min-width:640px){.kd-row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:baseline}.kd-val{margin:0}}
+
+.intro{margin-bottom:16px}
+.related{margin:-4px 0 18px;display:flex;align-items:center;gap:8px}
+.related .chips{flex:1;min-width:0}
+.related.over .chips{-webkit-mask-image:linear-gradient(to right,#000 88%,transparent);mask-image:linear-gradient(to right,#000 88%,transparent);padding-right:16px}
+.related .lbl{font-size:13px;color:var(--ink2);margin-bottom:6px}
+.related .chips .chip{min-height:36px;font-size:14px;padding:0 12px}
+.rel-all{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border-radius:18px;background:var(--bg2);color:var(--ink2);font-size:13px;font-weight:500;white-space:nowrap}
+.rel-all svg{width:12px;height:12px;color:var(--ink2)}
+.hot-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 12px}
+.hot-head .section-h{margin:0}
+.card{background:var(--bg2);border-radius:16px;padding:16px 18px 4px;margin:0 0 12px;scroll-margin-top:16px}
+.card .lbl{display:inline-block;font-size:13px;font-weight:600;border-radius:7px;padding:2px 9px;margin-bottom:10px}
+.lbl-bull{background:var(--lav);color:var(--lav-ink)}
+/* view labels read as relief, bull to bear: bull is a raised lavender fill, neutral sits slightly
+   above the surface (lighter fill, hairline), bear is pressed in (darker fill, soft inner shadow).
+   The order holds in both themes: bear is always darker than neutral. */
+:root{--tag-bear:light-dark(#dcdce2,#0e0e0f);--tag-bear-sh:inset 0 1px 2px light-dark(rgba(0,0,0,.12),rgba(0,0,0,.6));--tag-neutral:light-dark(#ffffff,#2c2c2e)}
+.lbl-bear,.vt-bear{background:var(--tag-bear);color:var(--ink);box-shadow:var(--tag-bear-sh)}
+.lbl-neutral,.vt-neutral{background:var(--tag-neutral);color:var(--ink2);box-shadow:inset 0 0 0 1px var(--sep)}
+.lbl-split{background:var(--bg3);color:var(--lav-ink)}
+.card ul,.card ol{list-style:none;margin:0;padding:0}
+.card li{margin:0 0 14px;line-height:1.75}
+.card li strong{font-weight:600}
+.card.strategy{background:var(--lav-soft)}
+
+figure.chart{margin:20px 0 24px;padding:16px 4px 12px;background:var(--bg);border-radius:16px}
+.card figure.chart{background:var(--bg)}
+figure.chart figcaption{padding:0 14px}
+figure.chart .ct{font-size:17px;font-weight:600}
+figure.chart .cs{font-size:13px;color:var(--ink2);margin-top:4px}
+figure.chart .cv{height:200px;margin-top:6px}
+.chart-wrap{background:var(--bg2);border-radius:16px;margin:20px 0 24px}
+.chart-wrap figure.chart{background:transparent;margin:0}
+
+details.fold{background:var(--bg2);border-radius:16px;margin:0 0 12px}
+details.fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 18px;font-size:17px;font-weight:600;cursor:pointer}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary svg{width:16px;height:16px;color:var(--ink2);transition:transform .2s;flex:none}
+details.fold[open]>summary svg{transform:rotate(90deg)}
+details.fold .fold-body{padding:0 18px 6px}
+details.fold .fold-body ul{margin:0;padding:0;list-style:none}
+details.fold .fold-body li{margin:0 0 14px;line-height:1.75}
+.appendix h2{display:none}
+
+.questions ol{list-style:none;margin:0;padding:0;counter-reset:q}
+.q{background:var(--bg2);border-radius:16px;margin:0 0 10px}
+.q summary{list-style:none;display:grid;grid-template-columns:28px minmax(0,1fr) 16px;gap:8px;padding:16px 18px;cursor:pointer;align-items:start}
+.q summary::-webkit-details-marker{display:none}
+.q .n{font-weight:700;color:var(--lav-ink);font-variant-numeric:tabular-nums;line-height:1.6}
+.q .qt{line-height:1.7}
+.q .qt strong{display:block;font-weight:600}
+.q summary svg{width:16px;height:16px;color:var(--ink2);margin-top:5px;transition:transform .2s}
+.q[open] summary svg{transform:rotate(90deg)}
+.q .ans{padding:0 18px 16px 54px;font-size:15px;color:var(--ink2)}
+.q .ans a{color:var(--lav-ink);font-weight:600;text-decoration:none}
+
+.paywall-fade{position:relative;max-height:9.5em;overflow:hidden}
+.paywall-fade::after{content:"";position:absolute;inset:auto 0 0 0;height:6em;background:linear-gradient(to bottom,transparent,var(--bg))}
+.paywall{background:var(--bg2);border-radius:20px;padding:24px 20px 20px;margin:8px 0 20px;text-align:left}
+.paywall h3{font-size:20px;line-height:1.4;margin:0 0 8px}
+.paywall p{font-size:16px;line-height:1.7;color:var(--ink2);margin:0 0 18px}
+.paywall .cap{width:100%;min-height:50px;border-radius:14px;font-size:17px}
+.paywall .login{display:block;width:100%;text-align:center;min-height:44px;margin-top:6px;font-size:15px;font-weight:600;color:var(--lav-ink)}
+.locked-list{list-style:none;margin:0 0 8px;padding:0}
+.locked-list li{display:flex;align-items:center;gap:10px;min-height:44px;font-size:17px;color:var(--ink2)}
+.locked-list svg{width:15px;height:15px;flex:none}
+
+.a-foot{margin-top:48px}
+.a-foot .disclaimer{font-size:13px;color:var(--ink2);margin:0;padding-bottom:24px;border-bottom:1px solid var(--sep)}
+.a-foot .disclaimer+h2{margin-top:28px}
+.a-foot h2{font-size:20px;margin:0 0 12px}
+.rec-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:4px}
+.rec-row::-webkit-scrollbar{display:none}
+.rec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.a-foot .rec-head h2{margin:0}
+.rec-nav{display:flex;gap:8px}
+.a-foot .disclaimer+.rec-head{margin-top:28px}
+.rec{flex:none;width:min(260px,74vw);scroll-snap-align:start;background:var(--bg2);border-radius:16px;padding:14px 16px 16px;text-decoration:none;display:flex;flex-direction:column;gap:6px}
+
+.rec .kind{font-size:13px;font-weight:600;color:var(--lav-ink)}
+.rec .rec-t{font-size:16px;line-height:1.45;font-weight:600;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rec .rec-x{flex:none;font-size:14px;line-height:1.6;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:12;-webkit-box-orient:vertical;overflow:hidden}
+.rec .rec-m{font-size:13px;color:var(--ink2);margin-top:auto}
+@media(max-width:759px){.rec-row{margin:0 calc(-1*max(5vw,16px));padding-left:max(5vw,16px);padding-right:max(5vw,16px);scroll-padding-left:max(5vw,16px)}}
+
+/* TOC */
+.toc{display:none}
+.toc-list{list-style:none;margin:0;padding:0}
+.toc-list a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:6px 12px;border-radius:10px;text-decoration:none;font-size:15px;line-height:1.4}
+
+.toc-list a.cur{color:var(--ink);font-weight:600}
+.toc-list a small{font-size:13px;color:var(--ink2);white-space:nowrap;font-weight:400}
+.toc-list a.cur small{color:var(--ink2)}
+.toc-list svg{width:13px;height:13px;color:var(--ink2);flex:none}
+.toc-tags{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px;margin-top:-4px;position:relative;z-index:1;pointer-events:none}
+.toc-tags .vt{pointer-events:auto}
+/* the whole row (title + tags) is one target; the tags stay separately tappable above it */
+.toc-list li{position:relative;border-radius:10px}
+.toc-list li>a[data-sec]{position:static}
+.toc-list li>a[data-sec]::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.toc-list a.cur{background:transparent}
+.toc-list li:has(>a.cur){background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+.toc-inline .toc-list li:has(>a.cur){background-color:transparent}
+.vt{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;font-variant-numeric:tabular-nums}
+.vt-bull{background:var(--lav);color:var(--lav-ink)}
+.vt-split{background:var(--bg3);color:var(--lav-ink)}
+
+@media(min-width:1100px){
+  .article{grid-template-columns:680px 240px}
+  .toc{display:block;position:sticky;top:88px;align-self:start;max-height:calc(100vh - 110px);overflow:auto;padding-top:28px}
+  .toc h4{font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 8px 12px}
+  .toc-inline{display:none!important}
+}
+@media(min-width:760px){.a-title{font-size:36px}.a-tickers,.related .chips{flex-wrap:wrap;overflow:visible}}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.32);z-index:40;opacity:0;transition:opacity .25s;pointer-events:none}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--elev);border-radius:16px 16px 0 0;max-height:82vh;overflow:hidden;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);padding:8px 0 0;visibility:hidden;pointer-events:none;--sx:max(20px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
+/* one layout for every sheet: fixed header (title left, close right), body scrolls under it */
+.sheet>.grabber{flex:none}
+.sheet>.sheet-head{flex:none;padding:0 var(--sx)}
+.sheet-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 var(--sx) calc(24px + env(safe-area-inset-bottom,0px))}
+.sheet.on{transform:none;visibility:visible;pointer-events:auto}
+.sheet:focus{outline:none}
+.grabber{width:36px;height:5px;border-radius:3px;background:var(--bg3);margin:0 auto 10px;position:relative;touch-action:none;cursor:grab}
+.grabber::after{content:"";position:absolute;inset:-14px -80px -8px}
+.sheet-head{touch-action:none}
+.sheet-sub{font-size:13px;color:var(--ink2);margin:0 0 4px}
+.qgrp{font-size:13px;font-weight:600;color:var(--ink2);margin:18px 0 2px}
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) 64px auto;align-items:center;gap:12px;min-height:64px;padding:8px 0;text-decoration:none;position:relative}
+.qrow-list{grid-template-columns:minmax(0,1fr) auto;min-height:56px}
+.qrow-list svg{width:14px;height:14px;color:var(--ink2);flex:none}
+.qrow+.qrow::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:var(--sep)}
+.qlogo{width:40px;height:40px;border-radius:50%;background:var(--bg3);display:grid;place-items:center;font-size:15px;font-weight:700;color:var(--ink2)}
+.qname b{display:block;font-size:17px;font-weight:600;line-height:1.3}
+.qname small{display:block;font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spark{width:64px;height:30px;display:block}
+.qpx{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qpx b{display:block;font-size:17px;font-weight:600;line-height:1.3}
+.qpx small{display:block;font-size:13px;font-weight:500}
+.q-red{color:var(--up-tw)}.q-green{color:var(--dn-tw)}
+
+@media(max-width:360px){.qrow{grid-template-columns:minmax(0,1fr) auto}.spark{display:none}}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sheet-head h3{font-size:17px;font-weight:600;margin:0}
+.x-btn{width:44px;height:44px;margin-right:-7px;display:grid;place-items:center;flex:none}
+.x-btn svg{width:30px;height:30px;padding:8px;border-radius:15px;background:var(--xbtn,light-dark(#f5f5f7,#2c2c2e));color:var(--ink2);box-sizing:border-box}
+
+.acct-btn .avatar{width:30px;height:30px;border-radius:50%;display:block;object-fit:cover}
+.acct-btn .acct-ic{width:24px;height:24px}
+.acct-head{display:flex;align-items:center;gap:14px;margin:8px 0 6px}
+.acct-head img{width:56px;height:56px;border-radius:50%}
+.acct-head b{display:block;font-size:17px}
+.acct-head small{display:block;font-size:15px;color:var(--ink2)}
+.acct-list{list-style:none;margin:16px 0 0;padding:0;background:var(--sheet-fill);border-radius:14px;overflow:hidden}
+.acct-list+.acct-list{margin-top:12px}
+.acct-list li{position:relative}
+.acct-list button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;padding:0 16px;font-size:17px;text-align:left}
+.acct-list li+li::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--sep);z-index:1}
+.acct-list svg{width:14px;height:14px;color:var(--ink2)}
+.acct-list .danger{color:var(--st-err-ink)}
+.acct-list .accent{color:var(--lav-ink)}
+/* share */
+.sheet{--sheet-fill:light-dark(var(--bg2),var(--bg3))}
+.share-btn{flex:none;width:44px;height:44px;border-radius:22px;background:var(--bg2);color:var(--ink);display:inline-grid;place-items:center;transition:background-color .15s}
+.share-btn svg{width:20px;height:20px;margin-top:-2px}
+.sh-link{display:flex;align-items:center;gap:8px;background:var(--sheet-fill);border-radius:14px;padding:6px 6px 6px 16px;margin:4px 0 0}
+.sh-url{flex:1;min-width:0;font-size:15px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-copy{flex:none;min-height:40px;padding:0 16px;border-radius:20px;background:var(--accent);color:#1d1d1f;font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:background-color .15s;--hov:rgba(0,0,0,.08);--press:rgba(0,0,0,.16)}
+.sh-copy svg{width:16px;height:16px}
+.sh-grid{display:flex;gap:4px;margin:10px calc(-1*var(--sx)) 4px;padding:0 var(--sx) 4px;list-style:none;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 var(--sx);scrollbar-width:none;overscroll-behavior-x:contain}
+.sh-grid::-webkit-scrollbar{display:none}
+.sh-grid>li{flex:none;width:76px;scroll-snap-align:start}
+.sh-item{display:flex;flex-direction:column;align-items:center;gap:8px;font:inherit;font-size:13px;line-height:1.3;padding:0;color:var(--ink);text-decoration:none;width:100%;-webkit-tap-highlight-color:transparent}
+.sh-ic{width:52px;height:52px;border-radius:50%;background:var(--sheet-fill);display:grid;place-items:center;transition:background-color .15s}
+.sh-ic svg{width:24px;height:24px}
+@media(hover:hover){.share-btn:hover,.sh-copy:hover,.sh-item:hover .sh-ic{background-image:linear-gradient(var(--hov),var(--hov))}}
+.share-btn:active,.sh-copy:active,.sh-item:active .sh-ic{background-image:linear-gradient(var(--press),var(--press))}
+.sh-head{display:flex;align-items:center;justify-content:space-between;min-height:36px;margin:18px 0 0}
+.sh-grp{font-size:13px;font-weight:600;color:var(--ink2);margin:0}
+.sh-nav{display:flex;gap:8px}
+#shareSheet .fn-arrow{background:var(--sheet-fill)}
+.sh-qr{display:flex;align-items:center;gap:16px;margin:20px 0 4px;padding:16px;border-radius:14px;background:var(--sheet-fill)}
+.sh-qr-code{flex:none;width:120px;height:120px;padding:8px;border-radius:10px;background:#fff;box-sizing:border-box}
+.sh-qr-code svg{width:100%;height:100%;display:block}
+.sh-qr p{margin:0;font-size:15px;line-height:1.5}
+.sh-qr small{display:block;margin-top:4px;font-size:13px;color:var(--ink2)}
+.sh-item:focus-visible{outline:none}.sh-item:focus-visible .sh-ic{outline:2px solid var(--accent2);outline-offset:2px}
+
+.acct-cta{display:grid;gap:10px;margin-top:12px}
+.acct-cta .cap{min-height:48px;border-radius:14px;font-size:17px}
+.acct-cta p{font-size:15px;color:var(--ink2);margin:0 0 6px;line-height:1.6}
+.admin-fab{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:15;width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--elev);color:var(--ink2);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 1px var(--sep)}
+.admin-fab svg{width:20px;height:20px}
+
+
+/* interaction states: one system for every control
+   hover (mouse only) = light tint over the control's own fill; pressed = stronger tint;
+   text-only controls turn lavender on hover and dim when pressed; focus = 2px lavender ring */
+:root{--hov:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.1));--press:light-dark(rgba(0,0,0,.1),rgba(255,255,255,.18))}
+/* lavender fills always darken, so the change reads in both themes */
+.cap-accent,.play,.seg button[aria-pressed=true]{--hov:rgba(0,0,0,.08);--press:rgba(0,0,0,.16)}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.icon-btn,.cap,.chip,.note-card,.focus-card,.tk,.kind-pill,.rec,.fn-arrow,.tk-card,.quote-btn,.play,.vt,.admin-fab,.rel-all,.seg button,.toc-list li,.qrow,.ep-link,.acct-list button,.focus-dots button,.x-btn svg{transition:background-color .15s,color .15s,transform .2s}
+@media(hover:hover){.icon-btn:hover:not(:disabled),.cap:hover:not(:disabled),.chip:hover:not(:disabled),.note-card:hover:not(:disabled),.focus-card:hover:not(:disabled),.tk:hover:not(:disabled),.kind-pill:hover:not(:disabled),.rec:hover:not(:disabled),.fn-arrow:hover:not(:disabled),.tk-card:hover:not(:disabled),.toc-inline>summary:hover,.quote-btn:hover:not(:disabled),.play:hover:not(:disabled),.vt:hover:not(:disabled),.admin-fab:hover:not(:disabled),.rel-all:hover:not(:disabled),.seg button:hover:not(:disabled),.toc-list li:hover:not(:has(.vt:hover)),.qrow:hover:not(:disabled),.ep-link:hover:not(:disabled),.acct-list button:hover:not(:disabled),.focus-dots button:hover:not(:disabled),.x-btn:hover svg{background-image:linear-gradient(var(--hov),var(--hov))}
+.a-series a:hover,.login:hover,.terms:hover,.nav-title:hover,.brand:hover,.disclaimer a:hover{color:var(--lav-ink)}}
+.icon-btn:active:not(:disabled),.cap:active:not(:disabled),.chip:active:not(:disabled),.note-card:active:not(:disabled),.focus-card:active:not(:disabled),.tk:active:not(:disabled),.kind-pill:active:not(:disabled),.rec:active:not(:disabled),.fn-arrow:active:not(:disabled),.tk-card:active:not(:disabled),.toc-inline>summary:active,.quote-btn:active:not(:disabled),.play:active:not(:disabled),.vt:active:not(:disabled),.admin-fab:active:not(:disabled),.rel-all:active:not(:disabled),.seg button:active:not(:disabled),.toc-list li:active:not(:has(.vt:active)),.qrow:active:not(:disabled),.ep-link:active:not(:disabled),.acct-list button:active:not(:disabled),.focus-dots button:active:not(:disabled),.x-btn:active svg{background-image:linear-gradient(var(--press),var(--press))}
+.a-series a:active,.login:active,.terms:active,.nav-title:active,.brand:active,.disclaimer a:active{opacity:.6}
+.qrow{margin-inline:-8px;padding-inline:8px;border-radius:12px}
+/* list rows: the whole row takes the hover/press tint, not just the link box */
+.ep-link:hover,.ep-link:active{background-image:none!important}
+.ep{transition:background-color .15s}
+@media(hover:hover){.ep:has(>.ep-link:hover){background-image:linear-gradient(var(--hov),var(--hov))}}
+.ep:has(>.ep-link:active){background-image:linear-gradient(var(--press),var(--press))}
+.focus-dots button{border-radius:50%}
+/* site footer */
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+#app{flex:1 0 auto;width:100%;box-sizing:border-box}
+.site-foot{flex:none}
+.site-foot{margin-top:56px;background:var(--bg2);padding-bottom:env(safe-area-inset-bottom,0px)}
+.site-foot .foot-in{display:flex;align-items:center;gap:6px;min-height:48px;max-width:1120px;margin:0 auto;font-size:14px;color:var(--ink2)}
+.site-foot .copy{white-space:nowrap}
+.site-foot .terms{min-height:44px;padding:0 6px;color:var(--ink2);white-space:nowrap}
+
+.site-foot .social{margin-left:auto;display:flex;gap:2px}
+.site-foot .icon-btn{color:var(--ink2)}
+
+.site-foot .icon-btn svg{width:20px;height:20px}
+.terms-body h4{font-size:15px;margin:18px 0 4px}
+.terms-body p{font-size:15px;line-height:1.6;color:var(--ink2);margin:0}
+
+.set-group{margin:18px 0 0}
+.pal-group{display:grid;grid-template-rows:0fr;opacity:0;margin:0 -5px;padding:0 5px;overflow:hidden;visibility:hidden;transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1),opacity .22s ease,margin-top .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
+.pal-group.open{grid-template-rows:1fr;opacity:1;margin-top:18px;visibility:visible;transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1),opacity .24s ease .04s,margin-top .3s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.pal-group-in{min-height:0;overflow:hidden;padding-bottom:6px;margin-bottom:-6px;transform:translateY(-10px);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.pal-group.open .pal-group-in{transform:translateY(0)}
+.sheet:not(.on) .pal-group.open{visibility:hidden}
+.set-group .glbl{font-size:13px;color:var(--ink2);margin:0 0 8px 4px}
+.swatches{display:flex;gap:20px}
+.swatch{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--ink2);min-width:56px;padding:2px 0}
+.swatch i{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px light-dark(rgba(0,0,0,.12),rgba(255,255,255,.18))}
+.swatch i b{width:18px;height:4px;border-radius:2px;opacity:.7}
+.swatch[aria-checked=true]{color:var(--ink);font-weight:600}
+.swatch[aria-checked=true] i{outline:2px solid var(--accent2);outline-offset:3px}
+.set-note{font-size:13px;color:var(--ink2);margin:8px 4px 0;line-height:1.5}
+.set-div{height:1px;background:var(--sep);margin:26px 0 4px}
+@media(min-width:700px){.sheet{left:50%;right:auto;bottom:auto;top:50%;width:440px;border-radius:16px;transform:translate(-50%,-46%);opacity:0;transition:opacity .2s,transform .2s;padding-top:13px}.sheet.on{transform:translate(-50%,-50%);opacity:1}.grabber{display:none}}
+html.kn-theming *,html.kn-theming *::before,html.kn-theming *::after{transition:none!important}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.4s;animation-timing-function:cubic-bezier(.4,0,.2,1)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:380px){.a-title{font-size:26px}}
+</style>
+
+<header class="nav" id="nav">
+  <div class="nav-in wrap">
+    <a class="brand" href="#home" aria-label="KaiNotes 首頁" data-i18n-aria="home"><img id="logo" alt=""><b>KaiNotes</b></a>
+    <button class="nav-title" id="navTitle" tabindex="-1"></button>
+    <div class="nav-actions">
+      <button class="icon-btn" id="settingsBtn" aria-label="顯示設定" data-i18n-aria="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
+      <button class="icon-btn acct-btn" id="acctBtn" aria-label="會員"><svg class="acct-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.4c1.3-2.3 3.4-3.4 5.8-3.4s4.5 1.1 5.8 3.4" stroke-linecap="round"/></svg><img class="avatar" id="acctAvatar" alt="" hidden></button>
+      <a class="cap cap-accent" id="subBtn" href="#home" data-i18n="subscribe">訂閱</a>
+    </div>
+  </div>
+  <div class="progress" id="progress"></div>
+</header>
+
+<main class="wrap" id="app" aria-live="polite"><p class="sub" style="padding-top:24px">載入中…</p></main>
+
+<footer class="site-foot" id="siteFoot">
+  <div class="foot-in wrap">
+    <span class="copy">© 2026 KaiNotes</span><span aria-hidden="true">·</span>
+    <button class="terms" id="termsBtn">條款</button>
+    <div class="social">
+      <a class="icon-btn" href="#" data-soc="threads" aria-label="在 Threads 追蹤 KaiNotes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M16.6 11.3c-.4-2.6-2.1-3.9-4.5-3.9-2.2 0-3.7 1.2-4 2.8"/><path d="M16.6 11.3c-2.9-.9-7-.6-7 2.1 0 1.5 1.4 2.3 2.9 2.2 2.3-.1 3.7-1.7 4.1-4.3Z"/><path d="M16.6 11.3c2.6.8 3.3 3.3 2.2 5.4-1.3 2.4-3.8 3.5-6.7 3.5-4.6 0-7.7-3-7.7-8.2S7.5 3.8 12.1 3.8c3.4 0 5.8 1.6 6.9 4.4"/></svg></a>
+      <a class="icon-btn" href="#" data-soc="telegram" aria-label="訂閱 KaiNotes Telegram 頻道"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20.5 4.2 3.4 10.9c-.8.3-.8 1.4 0 1.7l4.3 1.5 1.6 5c.2.7 1.1.9 1.6.4l2.4-2.3 4.4 3.2c.6.4 1.4.1 1.6-.6l2.6-14.4c.1-.8-.6-1.4-1.4-1.2Z"/><path d="m7.7 14.1 9.1-6.2-6.9 7.3"/></svg></a>
+    </div>
+  </div>
+</footer>
+<div class="sheet" id="termsSheet" role="dialog" aria-modal="true" aria-labelledby="termsTitle">
+  <div class="grabber"></div>
+  <div class="sheet-head"><h3 id="termsTitle">條款</h3><button class="x-btn" data-close aria-label="關閉" data-i18n-aria="close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <div class="terms-body">
+    <h4>內容性質</h4><p>KaiNotes 的筆記由 AI 依公開節目與貼文整理，僅供參考，不構成投資建議。投資前請自行查證並評估風險。</p>
+    <h4>版權</h4><p>筆記內容 © 2026 KaiNotes，未經同意請勿轉載。節目與原始內容的權利屬於原作者。</p>
+    <h4>訂閱與隱私</h4><p>付費訂閱的扣款、取消與退款方式，以及會員資料的使用方式，會在正式站的完整條款中說明。</p>
+  </div>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="grabber"></div>
+  <div class="sheet-head"><h3 id="setTitle" data-i18n="settings">顯示設定</h3><button class="x-btn" data-close aria-label="關閉" data-i18n-aria="close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <div class="set-group"><p class="glbl" data-i18n="appearance">外觀</p><div class="seg" data-set="theme"><button data-v="auto" data-i18n="auto">自動</button><button data-v="light" data-i18n="light">淺色</button><button data-v="dark" data-i18n="dark">深色</button></div></div>
+  <div class="set-group pal-group" id="lightPalGroup" aria-hidden="true"><div class="pal-group-in"><p class="glbl">淺色主題</p><div class="swatches" data-pal="light" role="radiogroup" aria-label="淺色主題"></div></div></div>
+  <div class="set-group pal-group" id="darkPalGroup" aria-hidden="true"><div class="pal-group-in"><p class="glbl">深色主題</p><div class="swatches" data-pal="dark" role="radiogroup" aria-label="深色主題"></div></div></div>
+</div>
+<div class="sheet" id="adminSheet" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+  <div class="grabber"></div>
+  <div class="sheet-head"><h3 id="adminTitle" data-i18n="adminTitle">管理者預覽</h3><button class="x-btn" data-close aria-label="關閉" data-i18n-aria="close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <div class="set-group"><p class="glbl" data-i18n="cutLbl">付費切點</p><div class="seg" data-set="cut"><button data-v="summary" data-i18n="cutSummary">摘要後</button><button data-v="key-data" data-i18n="cutKey">關鍵數據後</button><button data-v="none" data-i18n="cutNone">全文免費</button></div></div>
+  <div class="set-group"><p class="glbl" data-i18n="memberLbl">以讀者身分檢視</p><div class="seg" data-set="member"><button data-v="guest" data-i18n="guest">未訂閱</button><button data-v="member" data-i18n="member">訂閱者</button></div>
+  <p class="set-note" data-i18n="note">正式網站只有管理者登入時才會出現這個面板；付費段落由伺服器端移除。</p></div>
+</div>
+<button class="admin-fab" id="adminBtn" aria-label="管理" data-i18n-aria="adminBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></button>
+<div class="sheet" id="tocSheet" role="dialog" aria-modal="true" aria-labelledby="tocTitle">
+  <div class="grabber"></div>
+  <div class="sheet-head"><h3 id="tocTitle" data-i18n="toc">段落</h3><button class="x-btn" data-close aria-label="關閉" data-i18n-aria="close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <ul class="toc-list" id="tocSheetList"></ul>
+</div>
+<div class="sheet" id="quoteSheet" role="dialog" aria-modal="true" aria-labelledby="quoteTitle">
+  <div class="grabber"></div>
+  <div class="sheet-head"><h3 id="quoteTitle" data-i18n="quotes">相關個股</h3><button class="x-btn" data-close aria-label="關閉" data-i18n-aria="close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <p class="sheet-sub" id="quoteSub"></p>
+  <div id="quoteList"></div>
+</div>
+<div class="sheet" id="acctSheet" role="dialog" aria-modal="true" aria-labelledby="acctTitle">
+  <div class="grabber"></div>
+  <div class="sheet-head"><h3 id="acctTitle">會員</h3><button class="x-btn" data-close aria-label="關閉" data-i18n-aria="close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <div id="acctBody"></div>
+</div>
+<div class="sheet" id="shareSheet" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+  <div class="grabber"></div>
+  <div class="sheet-head"><h3 id="shareTitle">分享</h3><button class="x-btn" data-close aria-label="關閉" data-i18n-aria="close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <div id="shareBody"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="text/markdown" id="md-yu-20261202">---
+id: yu-20261202
+type: podcast-notes
+title: 巴菲特辭世 老黃新起點？股神落幕 AI 盛世能否延續？
+series: 游庭皓的財經皓角
+episode: "1796173618"
+source_url: https://soundcloud.com/l9j0totnyhgh/2026-12-2-ai
+host: 游庭皓
+published_at: 2026-12-02T09:06+08:00
+tickers: [BRK.B, AAPL, GOOGL, AXP, KO, "2330", NVDA]
+topics: [價值投資, AI 監管]
+access: { free_until: key-data }
+related: [yu-20261201]
+---
+
+## 摘要 {#summary}
+
+- **整體盤勢**：美股經歷震盪後迅速 V 轉，VIX 指數重回 20 以下；臺股大漲 1,067 點收在 42,616 點，創下本年度第三次低基期乖離回調後的強勁反彈。12 月行情處於期中選舉漲勢補漲與上半年漲幅過大需收斂的折衷拉鋸中。
+- **股神落幕與啟示**：巴菲特（Warren Buffett）以 96 歲高齡辭世。波克夏（Berkshire Hathaway）過去透過約 1.71 倍的低成本槓桿（保險浮存金、高評級發債、稅收折舊）實現超額回報。巴菲特指標因美股市值全球化外溢效應而常態偏高，不可單點套用。
+- **AI 監管與地緣政治**：黃仁勳赴美國眾議院參加閉門聽證會，美方針對國安與外國影響力展開調查。華府在「生態系主導」與「技術拒止」戰略間更偏向國安鷹派，並研議先進晶片禁令、定位追蹤與遠端算力存取等四大管制法案。
+
+## 關鍵數據 {#key-data}
+
+| 名稱 | 數值/狀態 |
+| --- | --- |
+| 臺股加權指數 | 上漲 1,067 點，收在 42,616 點 |
+| VIX 恐慌指數 | 回到 20 以下 |
+| 波克夏股票投資組合市值 (Q3) | 3,042 億美元 |
+| 波克夏持有蘋果 (AAPL) 佔比 | 由約 50% 下滑至 24% (市值約 759 億美元) |
+| 波克夏持有 Alphabet (GOOGL) 佔比 | 約 11.96% |
+| 美國巴菲特指標 (市值/GDP) | 約 240% - 250% (歷史適宜區間為 100% - 150%) |
+| 臺灣巴菲特指標 | 約 150% - 200% 以上 |
+| 輝達 (NVDA) 本益比 | 一度降至 8 - 9 倍 |
+| 美股七巨頭平均本益比 | 回到約 16 - 17 倍 |
+| 波克夏過去 40 年平均資金槓桿比率 | 約 1.71 倍 |
+| 巴菲特不同時期年化報酬率 | 1957–1975 年：約 22%<br>1976–1998 年：約 42%<br>2000 年後：約 9.2% |
+
+```chart
+type: range
+title: 巴菲特指標（市值／GDP）
+unit: "%"
+source: 游庭皓 12/02
+band: { from: 100, to: 150, label: 歷史適宜區間 }
+data:
+  - { x: 美國, low: 240, high: 250 }
+  - { x: 臺灣, low: 150, high: 200, open: true }
+```
+
+## 整體盤勢 {#market}
+
+美股出現快速 V 轉，臺股亦走出強烈反彈。當前市場處於美國期中選舉年份的季節性矛盾：歷史上 10 至 11 月應漲而未漲的不確定性消除，促使 12 月具備補漲動能；但上半年累積漲幅偏大導致技術面修正壓力猶存，預期 12 月行情將呈現溫和折衷走勢。
+
+### 利多
+
+- **選後不確定性消除**：歷史期中選舉年第四季多呈現多頭走勢，10 月與 11 月未顯現的漲幅有機會集中在 12 月聖誕行情中釋放。
+- **乖離修正完畢**：臺股經歷 3–4 月、7 月及 10–11 月三次回調後均展現極佳韌性，本次再度展現強勁 V 轉。
+
+### 中立
+
+- **估值與成長拉鋸**：上半年資產價格漲幅已大，抑制了年底爆發性大漲的空間，盤面偏向震盪走堅。
+
+## 波克夏與價值投資哲學 {#berkshire}
+
+股神巴菲特辭世，波克夏 (BRK.B) 由接班人阿貝爾（Greg Abel）逐步動用龐大現金儲備進場買股。巴菲特的成功本質在於嚴守能力圈、適度集中投資，並藉由獨特的保險負債端優勢獲取超額報酬。相關個股：波克夏 (BRK.B), 蘋果 (AAPL), 字母榜 (GOOGL), 美國運通 (AXP), 可口可樂 (KO), 台積電 (2330)
+
+### 利多
+
+- **超額報酬來源拆解**：波克夏並非單純依靠選股，而是藉由極低成本的負債端槓桿（平均約 1.71 倍），包括高信用評級（AAA）低利發債、日圓負利率發債，以及龐大且無償付剛性利息壓力的保險浮存金，使 10% 的資產報酬率放大至約 17%–18% 的股價成長。
+- **接班人積極布局科技股**：波克夏近期回補 Alphabet 等科技龍頭，顯示投資組合逐步順應新時代產業結構。
+
+```chart
+type: bar
+title: 巴菲特不同時期的年化報酬率
+unit: "%"
+source: 游庭皓 12/02
+data:
+  - { x: 1957–1975 年, y: 22 }
+  - { x: 1976–1998 年, y: 42 }
+  - { x: 2000 年後, y: 9.2 }
+```
+
+### 中立
+
+- **巴菲特指標的現代局限性**：巴菲特指標居高不下（240%–250%）主因美股具備全球資金外溢效應（外資皆能買美股，但 GDP 屬地計算），加上美股實行 23 小時交易制，造成市值與本土 GDP 脫鉤；同時龍頭股獲利快速擴張壓低了本益比（如輝達 (NVDA) 本益比降至 8–9 倍），呈現「巴菲特指標偏貴但企業本益比合理」的雙重視角。
+
+## 人工智慧與半導體監管 {#ai-policy}
+
+輝達執行長黃仁勳出席美國眾議院閉門聽證會，說明出口合規狀況。華府對中戰略出現質變，國安鷹派占據上風，跨國技術圍堵更加嚴格。相關個股：輝達 (NVDA)
+
+### 利空
+
+- **國安鷹派政策主導**：華府戰略思維由「生態系主導（透過軟體綁定客戶）」轉向「技術拒止（全面切斷關鍵軟硬體供應）」。
+- **四大管制法案壓力**：美方研議「Match 法案（盟友同步管制）」、「先進 AI 晶片全面禁令（包括延遲 24 個月供應先進架構）」、「180 天晶片定位追蹤機制」以及「遠端算力存取限制」，將持續壓縮大中華市場的灰色地帶與海外算力中心調度彈性。
+
+### 中立
+
+- **聽證會反成利多解讀**：市場預期在面對地緣政治博弈時，美國官方與產業鏈仍需高度仰賴輝達的技術核心，聽證會明朗化後反而消除部分市場觀望情緒。
+
+## 投資策略 {#strategy}
+
+- **被動擇股，主動擇時**：普通投資人難以長期在個股選擇上擊敗大盤，宜採用指數型標的作為核心配置；若欲創造超額報酬，應將價值投資思維落實於「逆向擇時」，在情緒指標陷入極度恐慌時主動加大部位。
+- **長線持有避免錯失暴利**：股市長期累積的絕大部分回報往往由少數幾個交易日貢獻（「閃電」現象）。頻繁進出容易錯過最關鍵的大漲階段，若非極端風險應維持在場內滾動複利。
+- **理解能力邊界與拒絕誘惑**：學習巴菲特在 2000 年網路泡沫時的克制，僅聚焦於具備持續現金流與護城河的商業模式，不輕易跟風不熟悉的產業。
+
+## 生活觀點 {#life}
+
+- 主持人提及巴菲特即便年過九旬仍維持喝可樂、吃漢堡的個人愛好，且至離世前生活皆具備自理能力與高度活力。這反映出個人健康與生活方式存在個體差異，在追求健康長壽的同時，維持身心愉快、建立自己的原則與樂觀生活態度同樣具備重要價值。
+
+## 笑話 {#joke}
+
+- **本文**：主持人分享了一個商場與職場上的諷刺概念——「禮貌性上床」：在極為隱密或涉及重大共同利益（甚至不法把柄）的情境中，當雙方把所有關鍵底牌與把柄都交代完畢後，現場氣氛已烘托至極致，為了徹底消除信任赤字並進一步牽制彼此，雙方選擇發生關係。這種行為無關愛情或喜好，單純是將彼此的把柄抓得更深，確保誰也不敢出賣對方，本質上是一種社交與防禦策略。主持人隨後開玩笑引申：若在職場中發現女同事抓到你翹班，而你也恰好發現對方虛報公帳與浮報加班，雙方互有把柄又怕被背叛時，最好的解決方式就是問對方要不要「禮貌性發生關係」，把把柄抓牢以求自保。
+- **傳達概念**：以黑色幽默隱喻複雜商業關係與地緣政治審查中的「利益捆綁與信任機制」。國會關注的不僅僅是表面上的禁令條文，更是跨國科技巨頭高層在私領域中是否與特殊客戶建立了深度的利益交換或相互牽制關係，藉此凸顯在巨額商業利益與監管紅線之間，人性與商業博弈的幽微複雜性。
+
+## 複習與思考 {#review}
+
+1. **波克夏槓桿機制**：波克夏在過去數十年中，主要透過哪些管道獲得成本遠低於市場利率的資金，進而放大其投資報酬？ [答案段落](#berkshire)
+2. **巴菲特指標的解讀轉變**：為何當前美股的巴菲特指標與企業本益比（PE）呈現脫鉤走勢？這項指標在評估跨國科技龍頭主導的市場時有哪些盲點？ [答案段落](#berkshire)
+3. **長期持有的「閃電效應」**：根據統計，若投資人在大牛市週期中錯過績效最佳的數十個交易日，將對其總體年化報酬產生何種具體影響？ [答案段落](#strategy)
+</script>
+
+<script type="text/markdown" id="md-yu-20261202-en">---
+id: yu-20261202
+type: podcast-notes
+title: Buffett Dies, a New Start for Jensen Huang? The Oracle Exits — Can the AI Boom Last?
+series: 游庭皓的財經皓角
+episode: "1796173618"
+source_url: https://soundcloud.com/l9j0totnyhgh/2026-12-2-ai
+host: 游庭皓
+published_at: 2026-12-02T09:06+08:00
+tickers: [BRK.B, AAPL, GOOGL, AXP, KO, "2330", NVDA]
+topics: [Value investing, AI regulation]
+access: { free_until: key-data }
+related: [yu-20261201]
+---
+
+## Summary {#summary}
+
+- **Market overview**: US stocks made a quick V-shaped rebound after the sell-off, and the VIX fell back below 20. Taiwan's TAIEX jumped 1,067 points to close at 42,616, a strong bounce after the year's third pullback from a stretched level. December is caught between a post-midterm catch-up rally and the need to digest large first-half gains.
+- **The Oracle's exit and its lessons**: Warren Buffett died at 96. Berkshire Hathaway earned its excess returns through roughly 1.71x low-cost leverage (insurance float, high-grade bonds, tax deferral). The Buffett Indicator runs structurally high because US market value draws on global capital, so it should not be read on its own.
+- **AI regulation and geopolitics**: Jensen Huang attended a closed-door US House hearing on national security and foreign influence. Washington is leaning toward security hawks, favouring "technology denial" over "ecosystem dominance", and is weighing four bills covering advanced-chip bans, location tracking and remote compute access.
+
+## Key data {#key-data}
+
+| Item | Value |
+| --- | --- |
+| TAIEX | Up 1,067 points, closed at 42,616 |
+| VIX | Back below 20 |
+| Berkshire equity portfolio value (Q3) | US$304.2 billion |
+| Berkshire's Apple (AAPL) weight | Down from about 50% to 24% (about US$75.9 billion) |
+| Berkshire's Alphabet (GOOGL) weight | About 11.96% |
+| US Buffett Indicator (market cap / GDP) | About 240%–250% (historical fair range 100%–150%) |
+| Taiwan Buffett Indicator | About 150%–200% or higher |
+| NVIDIA (NVDA) P/E | Briefly fell to 8–9x |
+| Magnificent Seven average P/E | Back to about 16–17x |
+| Berkshire average leverage, past 40 years | About 1.71x |
+| Buffett's annualised return by period | 1957–1975: about 22%<br>1976–1998: about 42%<br>After 2000: about 9.2% |
+
+```chart
+type: range
+title: Buffett Indicator (market cap / GDP)
+unit: "%"
+source: 游庭皓 12/02
+band: { from: 100, to: 150, label: Historical fair range }
+data:
+  - { x: US, low: 240, high: 250 }
+  - { x: Taiwan, low: 150, high: 200, open: true }
+```
+
+## Market overview {#market}
+
+US stocks staged a fast V-shaped rebound and Taiwan followed with a strong bounce. The market sits in a seasonal contradiction of a US midterm year: the gains that usually come in October and November never arrived, and with the uncertainty gone December has room to catch up. But large first-half gains still weigh on the technical picture, so December is expected to be a moderate, mixed month.
+
+### Bullish
+
+- **Post-election uncertainty cleared**: Q4 of a midterm year has historically been bullish, and the gains missing in October and November may arrive together in a December Santa rally.
+- **Overextension corrected**: Taiwan stocks recovered well after pullbacks in March–April, July and October–November, and once again bounced sharply.
+
+### Neutral
+
+- **Valuation versus growth**: First-half gains were already large, which limits room for an explosive year-end rally; expect choppy but firm trading.
+
+## Berkshire and value investing {#berkshire}
+
+With Buffett gone, Berkshire (BRK.B) under successor Greg Abel is gradually deploying its large cash pile into stocks. Buffett's success rested on staying within his circle of competence, concentrating moderately and using the unique advantage of insurance liabilities. Related tickers: Berkshire (BRK.B), Apple (AAPL), Alphabet (GOOGL), American Express (AXP), Coca-Cola (KO), TSMC (2330)
+
+### Bullish
+
+- **Where the excess return came from**: Berkshire did not rely on stock picking alone. Very cheap liability-side leverage (about 1.71x on average) from AAA-rated low-rate bonds, negative-rate yen bonds and large interest-free insurance float turned a 10% return on assets into roughly 17%–18% share-price growth.
+- **Successor moving into tech**: Berkshire recently added back Alphabet and other tech leaders, adapting the portfolio to the new industry structure.
+
+```chart
+type: bar
+title: Buffett's annualised return by period
+unit: "%"
+source: 游庭皓 12/02
+data:
+  - { x: 1957–1975, y: 22 }
+  - { x: 1976–1998, y: 42 }
+  - { x: After 2000, y: 9.2 }
+```
+
+### Neutral
+
+- **Limits of the Buffett Indicator today**: The indicator stays high (240%–250%) because US stocks attract global capital while GDP is counted domestically, and 23-hour US trading further decouples market value from domestic GDP. Meanwhile fast earnings growth at the leaders has pushed P/E down (NVIDIA (NVDA) fell to 8–9x), so the indicator looks expensive while company valuations look reasonable.
+
+## AI and semiconductor regulation {#ai-policy}
+
+NVIDIA CEO Jensen Huang appeared at a closed-door House hearing to explain export compliance. Washington's China strategy has shifted: security hawks have the upper hand and cross-border technology containment is tightening. Related tickers: NVIDIA (NVDA)
+
+### Bearish
+
+- **Security hawks in charge**: Washington's thinking has moved from "ecosystem dominance" (locking in customers through software) to "technology denial" (cutting off key hardware and software entirely).
+- **Pressure from four control bills**: The US is weighing the MATCH Act (allied controls in step), a full ban on advanced AI chips (including a 24-month delay on advanced architectures), 180-day chip location tracking and limits on remote compute access, squeezing grey-market channels in Greater China and the flexibility of overseas data centres.
+
+### Neutral
+
+- **Hearing read as a positive**: The market expects US officials and the supply chain to keep relying on NVIDIA's core technology amid geopolitical bargaining, so clarity from the hearing removed some wait-and-see sentiment.
+
+## Investment strategy {#strategy}
+
+- **Passive picking, active timing**: Most investors cannot beat the index by picking stocks over the long run, so index products should be the core holding. To earn excess returns, apply value thinking to contrarian timing and add size when sentiment indicators show extreme fear.
+- **Stay invested to catch the big days**: Most long-run returns come from a handful of trading days. Frequent trading risks missing the key rallies, so unless risk is extreme, stay in the market and let returns compound.
+- **Know your limits and resist temptation**: Learn from Buffett's restraint in the 2000 dot-com bubble. Focus on businesses with steady cash flow and a moat, and avoid chasing industries you do not understand.
+
+## Life notes {#life}
+
+- The host noted that Buffett kept drinking Coke and eating burgers into his nineties and stayed independent and energetic to the end. Health and lifestyle vary by person; alongside living long and healthy, staying cheerful, keeping your own principles and an optimistic outlook matter just as much.
+
+## Joke {#joke}
+
+- **The joke**: The host described a satirical idea from business and office life, "courtesy sex": when two parties in a secretive deal have laid out every card and every piece of leverage on each other, they sleep together to close the trust gap and bind each other further. It has nothing to do with love; it simply deepens the mutual leverage so neither dares betray the other. He then joked that if a colleague catches you skipping work and you catch her padding expenses and overtime, the safest fix is to suggest the same arrangement.
+- **The point**: Dark humour about "bundled interests and trust" in business relationships and geopolitical scrutiny. Congress cares not only about the text of the bans but about whether tech executives have built private ties of mutual leverage with special customers, showing how human and commercial games play out between huge profits and regulatory red lines.
+
+## Review and reflection {#review}
+
+1. **Berkshire's leverage**: Over the decades, through which channels did Berkshire obtain funding far cheaper than market rates to amplify its returns? [Answer](#berkshire)
+2. **Rethinking the Buffett Indicator**: Why do the US Buffett Indicator and company P/E ratios now diverge? What blind spots does the indicator have in a market led by multinational tech giants? [Answer](#berkshire)
+3. **The "lightning" effect of staying invested**: Statistically, what happens to an investor's annualised return if they miss the dozens of best trading days in a long bull market? [Answer](#strategy)
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script>
+{
+const LOGO = "data:image/webp;base64,UklGRvQKAABXRUJQVlA4IOgKAAAwOACdASqgAKAAPj0aikMiIaEW7BVkIAPEsYBoKSeu72Vvv0Xx2J+T0w/4Ddk89B6cN579C/pk/8LkiPo3vue69409mvbh7Nf3bMwOYeX5NEV5Ty/f8V9qPQPAehv6LPp6c53hZYXiOt/rt+Nw5dEgEbipKpIvi+dDbs5SzqE3A4q69fjbm/qtIPv2LvXtXewcfkreSEK87+YVc1BGgH9EqYmJ08fReCl6J/snRk6yo/dpaCMW09CvvRnbIG4ru6gWQxfhs9WyKm2mwEODX9o/rlgcoBlW7XhuO0qW5V5j+YHiFicwbs0Wr/Cq/uBkDHkadM2czNlUEULFfvbx6QSYlEittVOHNNDKKP4airJLg+zDOHKxVLBE7Y3T5YOGwTf34/OmCggplwNTHCIFSKNoU2o+MUFCCs4831cdl6DrVbCmfOQNxnxfbJuhkoZ+Qe3/aHf5ReRzqL28tdJlYU+MPedvESfFFtetOLMF8jPPCrtt8HPObCLqz23kMgNBNnjBt2hEk8n/ZJXzCgYAuixYz04GFyfzhcnPY46ZF2rZwoe5+0kc9ILlKUuezbGA366Qpf8Orsv8UgX4tuVLbvVxK7v7qr0K8/Y2AAD++XWB1FTniBa3bhwZZ50ZMXyh/+Hg/VN/HBx5cSFleauWnQygb2C6BV6+u1WSJkvad0XFQuiXk3ro5AkzlW4cM/c3qM/68z7NC70CP5V9WGXldSbgobiWufy7zITwNmBOJEeOV0qldF6Od9HX2bGBmLrN0A9ubC4TDfB9q6HDLCdb92CzUv86xJTG05Si3tgD7BQEEDx4mCEVEt1O/gtttyQcIIYlCyzVoN/neRLDLqsyDxa4MXUCeNYqPswvTHwnDEGidfaxGHHqfKWnfoZv6TjeQPvk7B9RlLCItCl8QdG1FTQD3krufqcsg+qvAf8T3TcDL/LMslda39Wx8ptfk/udYYHj33mVdczptGKtLo4+wxHg9pydZrDq5y+ijhJHlou6gQpBXqY6QdmifPyyWKZ2so4fnbDnk0VphJ9+GaOM9ynAjFjGMFsASnvoreloAyDF5MnDGApjsK5bv8hO+FhnoPN7sj2NuufNhuelrZYQpvEro9Ln7e+irirhQUnPuMnWvCnF1S6+QEkZAKydJqECuFoeGAkhCoCIE/aaCmlQnII3g1n3S72eEc2mD6QkIAgG+t+VsWrAT1YdR3/d5faeaxAcz1Iff/TVIeYpccKKZ9OEJ84rWu6O8ocu+XsPq4XAyYFk+ry5EU8zBPuJnDXUyn1vyO1lHmpKuVQtRiVy+qNy0boBkHpfez92ohNzuMJtFPtnQi3qI3B8M+6eMECkSbvckWAS3aHlKBr71fzRfvZDGKYI2hH68DI30vGFVnkcS0sFgoXXwd0s80aXt9cvJwP2LCVptvBTd9ahe1gb9PpSOqa7vsSq77HtpoIin5zyA86K98sn/XszfSflHnfXi3zTZhCijfNJAev7NvQKX9WQki5d/Qx0FvqLAjGZ7yeGwrufCumVQJXO0SoGS5pyE5tnrr4W/Gs6YoexiUsk0qBFy/IXXJ59dxzfMdixQFKZP7aXVMV0W75YOgGgZ8vF4MMekr9JLA3LU8JSQjPTf927OqZk6cnsSxeumniZVs1p4wZ0M8aUfooAev81g5BAgNT8omf8wX4Y+eIHlp4hIvtY3juegZkGxsLW66GZ1XGpAE8DvZyEQxOF18/X3zi/X778VKpsm1KaXsZMoQqh1OkjN6GuhOzDrqSRAeiL+7LaDo+eI7Mf5EIKrE5uv+2WMXq9vaOlnHOYzYZYH8A97EAM4jo5JJSHiVYmNjCTwvxeWlPSxEPGea+4H7aOBiZmKZWv8vxbvTUesVihW0Bl768VOc1ocObQfqx65ZRSNxA5yTGeaVIEh/ETbyiK39oqozaRJUDBajO1O/VpWo3g8xNw8/IJB+q+HfMRnXzYvljZk5iPyxighV9upbhB+k7lV9g6OH8RhMEIcWCjHgxqXuNr7F4BaxkkhnrHMmtF7AdXGKrIxy8XBTEZ8C4fq4RrgZ3Kz3KCI/6Kk/PMqrHCYTNR6L3gvLS0DfMOrJXd1JuahueH/OovOjh/IL3ial+1WrvOqXoC9j1ShPnz00k+hJtykXoyXs2zk7/HbubRaFTV8diRqzMvpC2HnzsCjDn9eej6POaO+yqcfJvtXwiwNYqDH6ZCBm1JWunUa7ZEIXRs5XBQRymdxpAzuzh3NABo5JvmTJatGlYkQ5Ei7JQV8Kqt5vlmBK5YZFK+aot5HnM3pfwCrZ3pDFQ8/22h1x6kDpAzWjNfz5ztdrNGNsEcfxvksvHMr16inwc+yKNIRlzC1slYujANicxJ3GQ18AeTgCtOH+0RqapIU4X0AJQ9o+4mYel+EfAfZmF4dNROREQTzoD+2Fda1dCp1UtzCNFL3dKeMBycbucTrQWOuzTDlRg24DZ/e53EGobxm7gc4eNBEkZoTa5kemfiVYksay7CWCiqzCglWXSY7nVbGX/hN8yxNq85TP6T4pRwKl2sh6dOQVf0UE6cN/G5QG1xJ7/9x78j0th2kKjRja0rFkGrHGlqGVG8g/7YhRIHOBEAwKICO6VxfsunPZ5iNEHAVrM9y9MChmyUXgbMZ9EJsCaZFa3bIuLATMANyW6GEaKfLuD2se+SbzjYrC3tQBvntSOu+HenHk2gLh0WWI3upVjtU9kYJEen3+EOfWrCTVGcrAk8beIEUuO5KPOj/GYGZn/RdSAQTUoBwgQqjav6HN2WH7Id8ogzRGopWAdx6udOlCt5Y+FspdhGnT6gmD8M3dQfks48KcutH+UGmCFbtCRgjcewUcQXAJbU7WYJt+jvAW0WMwSWCYw9aoOxsU3C2OlkoKdwEB9Ey96FldYWfMC9pCqM/r4CuSj0b9FbzutvL+5ZLI0x20OfZ89VAqUGj6mqKVbE+fzsIxpqE3fqJhpQCLjKyhF8uQlTVfnAQvCzwJySJh+2bgzDNRkWHHwF3RcWRQEilloTkNgno+wn3zdOfYjVz1aUPr40E+gQAWDW7pmRkrYnVrdVtp6KJWBBU/84DO7XCgMLyri5E4QeJ2NGjrjcf9iHF72FrtRt/ymUC35liCLmbzaOGI+EPB+lNOtAIwSDTK53ol4T4l30DCUvgnewbk8Zh9LFt/u5QrDXUmGHPb2D8/iNmpV2jhk34TRvIHzLK6+vyfk3189csdm67UQ8PhPisvvxEX2y3On6oIfRFHaregcOCgrcWay29ZhWyFOl5E4+DR1Tx1tJj/R0H9C1djOC59enIn+llRueIWIJkJUvUMjUw04Ltf165qfXEUhaG8AwR4uHKk8B7N0LLacn5oJTiHlv5p/S7Ki7YSbc8Yang9GR2xfl1vop3Z4jRzRMcaNRETSgDCdRUmU+8ZLiq3NTavNDzUto34Psw74R4c3bHKlQWM7tl+aEEk7NSVy6aEaoOrQt4vBhj0lfoF90DBbn4kFIXPJI0gLa2WczbiodEFTb3ygATDeETCSuVhY76bi++ZRN9UAUpB8b0Ljg6bmrRs2A7K5tA6mWrtyun84DX8h8y1t6wUukb+lKvrMI//2Uymd2fY9lr13y8oCt+u8JxujflAfEyR3TGzsUpJ+m0CHQLj544DouXlmsZhqhvMATFUMx7PEaLJXCEoM1FVFBWhkxEL8/e5guFAVAMc9WvKBIf1CHdSrI5dteBOkD5iPVjn8AAA==";
+document.getElementById('logo').src = LOGO;
+document.querySelectorAll('.sheet').forEach(sh=>{const head=sh.querySelector('.sheet-head');if(!head)return;const body=document.createElement('div');body.className='sheet-body';while(head.nextSibling)body.appendChild(head.nextSibling);sh.appendChild(body)});
+
+const I18N = {
+ zh:{
+  kinds:{'podcast-notes':'Podcast','social-digest':'社群焦點','weekly':'週報','transcript':'逐字稿','broker-report':'券商報告'},
+  types:{'podcast-notes':'Podcast 筆記','social-digest':'社群財經焦點','weekly':'財經週報','transcript':'逐字稿','broker-report':'券商報告'},
+  view:{bull:'利多',bear:'利空',neutral:'中立',split:'分歧',advice:'建議',wrap:'小結'},
+  subscribe:'訂閱', home:'KaiNotes 首頁', settings:'顯示設定', done:'完成', toc:'段落', sections:'段落',
+  appearance:'外觀', auto:'自動', light:'淺色', dark:'深色', size:'字級', s:'小', m:'標準', l:'大', language:'語言',
+  cutLbl:'付費切點（預設值來自這篇的 frontmatter）', cutSummary:'摘要後', cutKey:'關鍵數據後', cutNone:'全文免費',
+  memberLbl:'以讀者身分檢視', guest:'未訂閱', member:'訂閱者', note:'正式網站只有管理者登入時才會出現這個面板；付費段落由伺服器端移除。', adminTitle:'管理者預覽', adminBtn:'管理', close:'關閉',
+  loading:'載入中…', today:'今日焦點', readMore:'閱讀全文', hot:'本週熱門個股', nNotes:n=>`${n} 篇`, filters:[['all','全部'],['podcast-notes','Podcast'],['social-digest','社群焦點'],['weekly','週報']],
+  filterAria:'篩選類型', free:'免費', listen:'收聽原集', listenShort:'收聽', transcript:'逐字稿', minutes:n=>`閱讀約 ${n} 分鐘`,
+  related:'相關個股', answerIn:'答案在', relatedSection:'相關段落', source:'資料：', approx:'約 ', orMore:' 以上',
+  pwTitle:'訂閱後閱讀完整筆記', pwBody:p=>`本篇還有 ${p.join('、')}。`, pwSub:'訂閱 KaiNotes', pwLogin:'已經訂閱？登入',
+  pTopics:(n,d)=>`${n} 個主題段（${d}）`, pPoint:(l,n)=>`${l} ${n} 點`, pJoin:'、', pCharts:n=>`${n} 張圖表`, pStrategy:n=>`投資策略 ${n} 點`, pQuestions:n=>`複習問題 ${n} 題`,
+  disclaimer:'KaiNotes 整理，僅供參考。', sameShow:'推薦閱讀', prevEp:'上一集', nextEp:'下一集', quotes:'相關個股', nTk:n=>`${n} 檔`, quotesAria:'查看相關個股', quoteAsOf:d=>`${d}收盤`, nSec:n=>`${n} 段`,
+  tw:'台股', us:'美股', mentioned:n=>`${n} 篇筆記提及`, noMention:'這週沒有筆記提到這檔個股。',
+  podcasts:'Podcast 節目', nShows:n=>`${n} 個節目`, nNotesLong:n=>`${n} 篇筆記`, latest:'最新：',
+  stubTitle:'這篇的完整內文不在原型裡', stubBody:'原型只收錄 12 月 2 日《游庭皓的財經皓角》一篇完整筆記，其他文章用來示範列表與個股頁。', stubCta:'看完整範例', summary:'摘要',
+  tSub:'訂閱與付款流程不在這版原型範圍內', tTranscript:'逐字稿頁會在下一版加入', tMember:'已切換為訂閱者預覽', loadFail:'頁面載入失敗：', chartFail:'圖表載入失敗',
+  up:'漲', down:'跌', rise:'漲', fall:'跌', flat:'平', lang:'zh-Hant-TW'
+ },
+ en:{
+  kinds:{'podcast-notes':'Podcast','social-digest':'Social','weekly':'Weekly','transcript':'Transcript','broker-report':'Broker'},
+  types:{'podcast-notes':'Podcast notes','social-digest':'Social digest','weekly':'Weekly review','transcript':'Transcript','broker-report':'Broker report'},
+  view:{bull:'Bullish',bear:'Bearish',neutral:'Neutral',split:'Divergence',advice:'Advice',wrap:'Takeaway'},
+  subscribe:'Subscribe', home:'KaiNotes home', settings:'Display', done:'Done', toc:'Contents', sections:'Sections',
+  appearance:'Appearance', auto:'Auto', light:'Light', dark:'Dark', size:'Text size', s:'Small', m:'Default', l:'Large', language:'Language',
+  cutLbl:'Paywall cut (default comes from the note\'s frontmatter)', cutSummary:'After summary', cutKey:'After key data', cutNone:'All free',
+  memberLbl:'View as', guest:'Not subscribed', member:'Subscriber', note:'On the live site this panel only appears when an admin is signed in, and paid sections are removed on the server.', adminTitle:'Admin preview', adminBtn:'Admin', close:'Close',
+  loading:'Loading…', today:'Today', readMore:'Read the digest', hot:'Trending tickers this week', nNotes:n=>`${n} ${n>1?'notes':'note'}`, filters:[['all','All'],['podcast-notes','Podcasts'],['social-digest','Social'],['weekly','Weekly']],
+  filterAria:'Filter by type', free:'Free', listen:'Listen', listenShort:'Listen', transcript:'Transcript', minutes:n=>`${n} min read`,
+  related:'Related tickers', answerIn:'Answer in', relatedSection:'related section', source:'Source: ', approx:'About ', orMore:' or more',
+  pwTitle:'Subscribe to read the full note', pwBody:p=>`This note also has ${p.join(', ')}.`, pwSub:'Subscribe to KaiNotes', pwLogin:'Already subscribed? Sign in',
+  pTopics:(n,d)=>`${n} topic sections (${d})`, pPoint:(l,n)=>`${n} ${l.toLowerCase()}`, pJoin:', ', pCharts:n=>`${n} ${n>1?'charts':'chart'}`, pStrategy:n=>`${n} strategy points`, pQuestions:n=>`${n} review questions`,
+  disclaimer:'Notes compiled by KaiNotes from the episode, for reference only and not investment advice.', sameShow:'Recommended', prevEp:'Previous episode', nextEp:'Next episode', quotes:'Tickers in this note', nTk:n=>`${n}`, quotesAria:'Show related tickers', quoteAsOf:d=>`Close, ${d}`, nSec:n=>`${n} sections`,
+  tw:'Taiwan', us:'US', mentioned:n=>`mentioned in ${n} ${n>1?'notes':'note'}`, noMention:'No notes mentioned this ticker this week.',
+  podcasts:'Podcasts', nShows:n=>`${n} shows`, nNotesLong:n=>`${n} ${n>1?'notes':'note'}`, latest:'Latest: ',
+  stubTitle:'This note is not in the prototype', stubBody:'The prototype includes one full note (游庭皓的財經皓角, Dec 2). The others show how lists and ticker pages work.', stubCta:'See the full example', summary:'Summary',
+  tSub:'Subscription and payment are not part of this prototype', tTranscript:'The transcript page comes in the next version', tMember:'Now previewing as a subscriber', loadFail:'Page failed to load: ', chartFail:'Chart failed to load',
+  up:'Up', down:'Down', rise:'Up', fall:'Down', flat:'Flat', lang:'en'
+ }
+};
+const NAMES = {zh:{'2330':'台積電','NVDA':'輝達','AAPL':'蘋果','GOOGL':'Alphabet','BRK.B':'波克夏','AXP':'美國運通','KO':'可口可樂','META':'Meta','2454':'聯發科','AVGO':'博通','MRVL':'邁威爾','2383':'台光電','3017':'奇鋐','2324':'仁寶','5904':'寶雅','3443':'創意'},
+ en:{'2330':'TSMC','NVDA':'NVIDIA','AAPL':'Apple','GOOGL':'Alphabet','BRK.B':'Berkshire','AXP':'American Express','KO':'Coca-Cola','META':'Meta','2454':'MediaTek','AVGO':'Broadcom','MRVL':'Marvell','2383':'Elite Material','3017':'Asia Vital Components','2324':'Compal','5904':'Poya','3443':'GUC'}};
+const VIEW = {'利多':'bull','利空':'bear','中立':'neutral','分歧':'split','建議':'advice','小結':'wrap','Bullish':'bull','Bearish':'bear','Neutral':'neutral','Divergence':'split','Advice':'advice','Takeaway':'wrap'};
+const KIND_BY_ID = {'summary':'summary','key-data':'keydata','strategy':'strategy','review':'questions','life':'appendix','joke':'appendix','books':'appendix','food':'appendix'};
+const SHOWS = {'游庭皓的財經皓角':'yu','博音':'boyin','科技浪 Tech.wav':'techwav','財報狗':'cbdog','韭菜畢業班':'leek'};
+const showSlug=n=>SHOWS[n]||'';
+/* Podcast cover art: production fills this from the show's RSS <itunes:image> (n8n already reads the feed)
+   or from the note frontmatter `show_cover`. Empty → the initial-letter tile is shown instead. */
+const SHOW_COVERS={};
+const showCover=(name,eps=[])=>(eps.find(e=>e.show_cover)||{}).show_cover||SHOW_COVERS[name]||'';
+const coverTile=(name,eps)=>{const c=showCover(name,eps);return `<span class="mono" aria-hidden="true">${c?`<img src="${esc(c)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}${esc(name.slice(0,1))}</span>`};
+
+let LIST = [
+ {id:'social-20261202-0934',type:'social-digest',title:'社群財經焦點',published_at:'2026-12-02T09:34+08:00',coverage:'12/01 17:23 – 12/02 09:34',excerpt:'本期市場聚焦於美股總體去槓桿結束後的反彈拐點、AI 運算架構的典範轉移，以及太空基礎設施的前瞻博弈。大摩 Michael Wilson 與 Bill Ackman 一致看多美股啟動新一輪攻勢，但市場對 AI 表外融資疑慮與 2027 年政經監管仍抱持警戒。',
+  en:{excerpt:'This edition focuses on the rebound turning point after US market deleveraging, a paradigm shift in AI compute architecture and the race for space infrastructure. Morgan Stanley\'s Michael Wilson and Bill Ackman both see a new leg up for US stocks, while the market stays wary of off-balance-sheet AI financing and 2027 regulation.'},tickers:['NVDA','2330'],free_until:'key-data'},
+ {id:'yu-20261202',full:true},
+ {id:'social-20261201-1723',type:'social-digest',title:'社群財經焦點',published_at:'2026-12-01T17:23+08:00',coverage:'12/01 09:05 – 12/01 17:23',excerpt:'近期市場焦點聚集於美股微觀結構演變、年末反彈的可持續性，以及半導體與 AI 算力供應鏈的瓶頸。',
+  en:{excerpt:'Attention is on shifts in US market microstructure, whether the year-end rebound can last, and bottlenecks in the semiconductor and AI compute supply chain.'},tickers:['NVDA'],free_until:'key-data'},
+ {id:'yu-20261201',type:'podcast-notes',source_url:'https://soundcloud.com/l9j0totnyhgh/2026-12-1-12-ai',series:'游庭皓的財經皓角',host:'游庭皓',title:'美股止跌了！12 月能解套嗎？老黃闖國會 AI 能翻身？',published_at:'2026-12-01T09:10+08:00',excerpt:'美股 11 月收長下影線，標普等權指數（RSP）已收復月內跌幅，市場呈現顯著的內部「校正回歸」與防禦輪動，大型科技權值股承壓而多數成分股維持平穩。',
+  en:{title:'US Stocks Stop Falling! Can December Bring Relief? Jensen Huang Goes to Congress — Can AI Recover?',excerpt:'US stocks closed November with a long lower shadow and the equal-weight S&P 500 (RSP) recovered its monthly loss, a clear internal rotation into defence while mega-cap tech stayed under pressure.'},tickers:['NVDA','META'],free_until:'key-data'},
+ {id:'social-20261201-0905',type:'social-digest',title:'社群財經焦點',published_at:'2026-12-01T09:05+08:00',coverage:'11/30 17:31 – 12/01 09:05',excerpt:'本期市場聚焦於 AI 算力基礎設施與硬體供應鏈的結構性變化、網路安全與密碼學的技術典範轉移，以及加密貨幣生態向傳統金融資產與「全資產品類」的靠攏。',
+  en:{excerpt:'This edition covers structural change in AI compute infrastructure and the hardware supply chain, a paradigm shift in security and cryptography, and crypto moving closer to traditional assets and "all asset classes".'},tickers:['NVDA','3443'],free_until:'key-data'},
+ {id:'boyin-253',type:'podcast-notes',source_url:'https://open.firstory.fm/story/cmwyfly9l02en01x3bw9f1sn5',series:'博音',host:'曾博恩',title:'股市裡，每個人都覺得自己是對的 ft. Vincent',published_at:'2026-11-30T16:02+08:00',excerpt:'本集邀請前 J.P. Morgan 執行董事、慢報共同創辦人 Vincent（余鎮文），深入探討個股研究框架、財報解讀方法與投資心態。',
+  en:{title:'In the Stock Market, Everyone Thinks They Are Right ft. Vincent',excerpt:'Former J.P. Morgan executive director and Slow Daily co-founder Vincent (余鎮文) on stock research frameworks, reading financial statements and investor mindset.'},tickers:['5904'],free_until:'none'},
+ {id:'techwav-31',type:'podcast-notes',source_url:'https://open.firstory.fm/story/cmx2qra3109ru01zfeqcpbxr4',series:'科技浪 Tech.wav',host:'哈利',title:'看多 AI，為什麼反而看空輝達和台積電？拆解 Leopold 的投資人信',published_at:'2026-11-30T12:02+08:00',excerpt:'本集探討知名避險基金 Situational Awareness LP 釋出的投資人信，以及 Google 推出的最新中型模型 Gemini 4 Neon。',
+  en:{title:'Bullish on AI, So Why Bearish on NVIDIA and TSMC? Unpacking Leopold\'s Investor Letter',excerpt:'A look at the investor letter from hedge fund Situational Awareness LP and Google\'s new mid-size model, Gemini 4 Neon.'},tickers:['NVDA','2330','GOOGL'],free_until:'summary'},
+ {id:'yu-20261130',type:'podcast-notes',source_url:'https://soundcloud.com/l9j0totnyhgh/2026-11-30',series:'游庭皓的財經皓角',host:'游庭皓',title:'台韓國家隊大護盤 誰能擋外資？恐慌退潮！低點已浮現？',published_at:'2026-11-30T09:03+08:00',excerpt:'美股感恩節後迎來顯著反彈，恐慌指數（VIX）單週暴跌 34%，顯示「殺估值」階段接近尾聲；然而信用市場避險情緒依然高漲。',
+  en:{title:'Taiwan and Korea Step In to Defend Markets. Can They Hold Off Foreign Selling? Panic Fades — Is the Bottom In?',excerpt:'US stocks rebounded sharply after Thanksgiving and the VIX fell 34% in a week, suggesting the de-rating phase is nearly over, though risk aversion in credit markets remains high.'},tickers:[],free_until:'key-data'},
+ {id:'cbdog-583',type:'podcast-notes',source_url:'https://open.firstory.fm/story/cmx20teo508pu01xkcso6gous',series:'財報狗',host:'財報狗',title:'長照產業輪廓，如何導入 AI 解決缺工現況 ft. Jubo 智齡科技康仕仲',published_at:'2026-11-30T07:02+08:00',excerpt:'臺灣已邁入超高齡社會（65 歲以上人口達 20%），預估 2035 年將攀升至 29%；臺灣長照整體產值目前約 3,500 億元，預期 10 年內將倍增至 6,500 億元。',
+  en:{title:'The Long-Term Care Industry and How AI Can Ease Staff Shortages ft. Jubo\'s 康仕仲',excerpt:'Taiwan is now a super-aged society (20% aged 65+), expected to reach 29% by 2035; long-term care is worth about NT$350 billion today and may reach NT$650 billion within 10 years.'},tickers:['2324'],free_until:'none'},
+ {id:'leek-279',type:'podcast-notes',source_url:'https://player.soundon.fm/p/70907bd6-d0ae-4b64-bc38-2bf48ae4fc36/episodes/53a4f16e-95ac-4013-a353-25b8f19ed171',series:'韭菜畢業班',host:'叔叔',title:'台股震盪不止！拆解馬斯克從地面算力到太空 AI 的布局，台灣誰能受惠？',published_at:'2026-11-29T13:25+08:00',excerpt:'SpaceX 獲 FCC 核准最多部署 100 萬顆衛星建立「Star Cloud」，以繞過地面算力面臨的電力、水資源與環保等瓶頸。',
+  en:{title:'Taiwan Stocks Keep Swinging! Musk\'s Move from Ground Compute to Space AI — Who in Taiwan Benefits?',excerpt:'SpaceX won FCC approval for up to 1 million satellites in a "Star Cloud" to get around the power, water and environmental limits of ground-based compute.'},tickers:['2383','3017'],free_until:'key-data'},
+ {id:'weekly-20261129',type:'weekly',title:'財經週報',published_at:'2026-11-29T09:56+08:00',coverage:'11/22 – 11/28',excerpt:'本週全球金融市場面臨極端流動性擠壓與去槓桿風暴。臺股經歷單週暴跌 7,641 點後上演千點急漲急跌的「猴市」洗盤。',
+  en:{excerpt:'Global markets faced an extreme liquidity squeeze and deleveraging this week. Taiwan stocks fell 7,641 points in a week, then swung by a thousand points a day in a choppy "monkey market".'},tickers:['2330','2454','AAPL','AVGO','MRVL'],free_until:'summary'}
+];
+
+/* ---------- settings ---------- */
+const store = {get(k,d){try{return localStorage.getItem('kn-'+k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem('kn-'+k,v)}catch(e){}}};
+
+/* =====================================================================
+   BACKEND INTEGRATION POINTS
+   Everything the page needs from a server goes through KN_API / api below.
+   KN_API.base empty  → prototype mode: embedded sample data, simulated login.
+   KN_API.base set    → every call goes to `${base}${path}`; see docs/04-api/api-contract.md
+   ===================================================================== */
+const KN_API={
+  base:'',                                   // e.g. 'https://kainotes.tw/wp-json/kainotes/v1'
+  paths:{
+    notes:'/notes',                          // GET  → NoteMeta[]            (list, newest first)
+    note:'/notes/{id}',                      // GET  → {id, markdown}        (paid sections already removed server-side)
+    quotes:'/quotes?symbols={symbols}',      // GET  → {asof, d:{SYM:{c,ch,intraday?:number[]}}}
+    me:'/me',                                // GET  → {member:'guest'|'member'|'admin', name?, avatar?, plan?, next_charge?}
+  },
+  links:{                                    // plain page links handled by WordPress / WooCommerce
+    login:'', logout:'', subscribe:'', profile:'', billing:'',
+    threads:'', telegram:'',
+  },
+  canonical:'',                              // e.g. 'https://kainotes.tw' — share links use `${canonical}/notes/{id}`
+};
+const MD_CACHE={};
+const api={
+  on:()=>!!KN_API.base,
+  url(key,vars={}){return KN_API.base+KN_API.paths[key].replace(/\{(\w+)\}/g,(_,k)=>encodeURIComponent(vars[k]??''))},
+  async get(key,vars){const r=await fetch(api.url(key,vars),{credentials:'include',headers:{Accept:'application/json'}});if(!r.ok)throw new Error(`${key} ${r.status}`);return r.json()},
+  /* boot: replace the embedded sample data with server data; any failed call keeps the sample */
+  async boot(){
+    if(!api.on()) return;
+    const [notes,me]=await Promise.allSettled([api.get('notes'),api.get('me')]);
+    if(notes.status==='fulfilled'&&Array.isArray(notes.value)) LIST=notes.value.map(n=>({...n,tickers:(n.tickers||[]).map(String)}));
+    if(me.status==='fulfilled'&&me.value){S.member=me.value.member==='guest'?'guest':'member';S.admin=me.value.member==='admin';S.me=me.value;}
+    const syms=[...new Set(LIST.flatMap(n=>n.tickers||[]))];
+    if(SHOW_QUOTES&&syms.length){try{const q=await api.get('quotes',{symbols:syms.join(',')});if(q&&q.d)QUOTES=q}catch(e){console.warn(e)}}
+    LIST.forEach(n=>{if(n.show_cover&&n.series&&!SHOW_COVERS[n.series])SHOW_COVERS[n.series]=n.show_cover});
+  },
+  /* make sure a note's markdown is available before rendering its page */
+  async note(id){
+    if(!api.on()||MD_CACHE[id]) return;
+    const r=await api.get('note',{id}); MD_CACHE[id]=r.markdown;
+    const it=LIST.find(x=>x.id===id); if(it) it.full=true;
+  },
+  link(name){return api.on()&&KN_API.links[name]||''},
+  shareUrl(id){return KN_API.canonical?`${KN_API.canonical}/notes/${encodeURIComponent(id)}`:location.href},
+};
+const S = {theme:store.get('theme','auto'),size:store.get('size','m'),cut:store.get('cut','key-data'),member:store.get('member','guest'),lang:'zh'}  /* English UI parked: Kai chose browser translation (2026-12-02) */;
+const L=()=>I18N[S.lang]||I18N.zh;
+const TN=t=>(NAMES[S.lang]||NAMES.zh)[t]||t;
+const root = document.documentElement;
+function applyTheme(){
+  if(S.theme==='auto') root.removeAttribute('data-kn-theme'); else root.setAttribute('data-kn-theme',S.theme);
+  root.lang=L().lang;
+  document.getElementById('subBtn').hidden = S.member==='member';
+  if(typeof renderAcct==='function') renderAcct();
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const v=L()[el.dataset.i18n]; if(typeof v==='string') el.textContent=v;});
+  document.querySelectorAll('[data-i18n-aria]').forEach(el=>{const v=L()[el.dataset.i18nAria]; if(typeof v==='string') el.setAttribute('aria-label',v);});
+  document.querySelectorAll('[data-set]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(S[g.dataset.set]===b.dataset.v))));
+  redrawCharts();
+}
+/* ---------- colour themes ----------
+   Each palette fills the same token set. Light and dark are chosen separately and remembered
+   (kn-light / kn-dark); "auto" follows the system and uses whichever of the two applies.
+   Add a palette here to add a theme; the settings sheet lists them automatically. */
+const PALETTES={
+  light:{
+    white:{name:'白色',bg:'#ffffff',bg2:'#f5f5f7',bg3:'#e9e9ee',elev:'#ffffff',ink:'#1d1d1f',ink2:'#6e6e73',nav:'rgba(255,255,255,.82)',tagBear:'#dcdce2',tagNeutral:'#ffffff',xbtn:'#f5f5f7'},
+    grey: {name:'淺灰',bg:'#ececee',bg2:'#e1e1e5',bg3:'#d5d5db',elev:'#f4f4f6',ink:'#1d1d1f',ink2:'#5f5f65',nav:'rgba(236,236,238,.85)',tagBear:'#c8c8cf',tagNeutral:'#f4f4f6',xbtn:'#e1e1e5'},
+    warm: {name:'米色',bg:'#f6f1e7',bg2:'#ece5d6',bg3:'#e0d7c4',elev:'#fbf8f1',ink:'#2b2620',ink2:'#6a6154',nav:'rgba(246,241,231,.85)',tagBear:'#d4c9b3',tagNeutral:'#fbf8f1',xbtn:'#ece5d6'}
+  },
+  dark:{
+    black:{name:'黑色',bg:'#141414',bg2:'#1f1f21',bg3:'#2c2c2e',elev:'#1f1f21',ink:'#f5f5f7',ink2:'#a1a1a6',nav:'rgba(20,20,20,.8)',tagBear:'#0e0e0f',tagNeutral:'#2c2c2e',xbtn:'#2c2c2e'},
+    contrast:{name:'高對比',bg:'#000000',bg2:'#141416',bg3:'#242428',elev:'#121214',ink:'#ffffff',ink2:'#c7c7cc',nav:'rgba(0,0,0,.86)',tagBear:'#000000',tagNeutral:'#242428',xbtn:'#242428'}
+  }
+};
+const PAL_VARS={bg:'--bg',bg2:'--bg2',bg3:'--bg3',elev:'--elev',ink:'--ink',ink2:'--ink2',nav:'--nav',tagBear:'--tag-bear',tagNeutral:'--tag-neutral',xbtn:'--xbtn'};
+S.light=PALETTES.light[store.get('light','white')]?store.get('light','white'):'white';
+S.dark=PALETTES.dark[store.get('dark','black')]?store.get('dark','black'):'black';
+const darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const effectiveTheme=()=>(S.theme==='dark'||(S.theme==='auto'&&darkMQ.matches))?'dark':'light';
+function syncPalGroups(){
+  const mode=effectiveTheme();
+  const showL=mode==='light'&&Object.keys(PALETTES.light).length>1;
+  const showD=mode==='dark'&&Object.keys(PALETTES.dark).length>1;
+  const l=document.getElementById('lightPalGroup'), d=document.getElementById('darkPalGroup');
+  l.classList.toggle('open',showL); l.setAttribute('aria-hidden',String(!showL));
+  d.classList.toggle('open',showD); d.setAttribute('aria-hidden',String(!showD));
+}
+darkMQ.addEventListener('change',()=>{ if(S.theme==='auto'){ syncPalGroups(); redrawCharts(); } });
+function applyPalette(deferVis){
+  const l=PALETTES.light[S.light], d=PALETTES.dark[S.dark];
+  for(const [k,v] of Object.entries(PAL_VARS)) root.style.setProperty(v,`light-dark(${l[k]},${d[k]})`);
+  root.dataset.knLight=S.light; root.dataset.knDark=S.dark;
+  document.querySelectorAll('.swatches').forEach(g=>{const mode=g.dataset.pal;
+    if(!g.children.length) g.innerHTML=Object.entries(PALETTES[mode]).map(([id,p])=>`<button class="swatch" role="radio" data-id="${id}"><i style="background:${p.bg}"><b style="background:${p.ink2}"></b></i>${p.name}</button>`).join('');
+    g.querySelectorAll('.swatch').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.id===S[mode])));});
+  // palette choices only appear under the mode they belong to, to keep the sheet short
+  if(!deferVis) syncPalGroups();
+}
+document.querySelectorAll('.swatches').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('.swatch');if(!b)return;
+  const mode=g.dataset.pal; if(S[mode]===b.dataset.id) return; S[mode]=b.dataset.id; store.set(mode,S[mode]);
+  if(S.theme!==mode&&S.theme!=='auto'){ S.theme=mode; store.set('theme',mode); }
+  switchTheme();}));
+/* theme change: the whole page cross-fades at once instead of each element changing colour on its own timer */
+function switchTheme(){
+  const apply=()=>{ root.classList.add('kn-theming'); applyPalette(true); applyTheme(); redrawCharts(); };
+  const done=()=>requestAnimationFrame(()=>{ root.classList.remove('kn-theming'); requestAnimationFrame(syncPalGroups); });
+  if(!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches){ applyPalette(); applyTheme(); redrawCharts(); return; }
+  document.startViewTransition(apply).finished.finally(done);
+}
+document.querySelectorAll('[data-set]').forEach(g=>g.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  const k=g.dataset.set; S[k]=b.dataset.v; store.set(k,S[k]); if(k==='theme') switchTheme(); else applyTheme();
+  if(k==='cut'||k==='member'||k==='lang'){ const y=scrollY; route(); if(k==='lang') scrollTo(0,0); else scrollTo(0,y); }
+}));
+
+/* ---------- sheets & toast ---------- */
+const scrim=document.getElementById('scrim');
+let openSheet=null, lastFocus=null;
+function showSheet(id){ lastFocus=document.activeElement; openSheet=document.getElementById(id); openSheet.classList.add('on'); scrim.classList.add('on'); openSheet.setAttribute('tabindex','-1'); openSheet.focus({preventScroll:true}); }
+function hideSheet(){ if(!openSheet) return; openSheet.classList.remove('on'); scrim.classList.remove('on'); openSheet=null; lastFocus&&lastFocus.focus&&lastFocus.focus({preventScroll:true}); }
+scrim.addEventListener('click',hideSheet);
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',hideSheet));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideSheet()});
+document.getElementById('settingsBtn').addEventListener('click',()=>showSheet('settingsSheet'));
+document.getElementById('adminBtn').addEventListener('click',()=>showSheet('adminSheet'));
+/* account: guest → person icon; signed in → avatar (live site: WordPress profile photo) */
+const AVATAR="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><rect width="60" height="60" fill="#dec7f6"/><text x="30" y="39" font-family="-apple-system,Helvetica,sans-serif" font-size="26" font-weight="600" text-anchor="middle" fill="#5b3d8a">K</text></svg>');
+function renderAcct(){
+  const m=S.member==='member', btn=document.getElementById('acctBtn'), av=document.getElementById('acctAvatar');
+  av.hidden=!m; btn.querySelector('.acct-ic').style.display=m?'none':''; if(m) av.src=S.me?.avatar||AVATAR; btn.setAttribute('aria-label',m?'會員：Kai':'登入或註冊');
+  document.getElementById('acctBody').innerHTML=m
+    ?`<div class="acct-head"><img src="${esc(S.me?.avatar||AVATAR)}" alt=""><div><b>${esc(S.me?.name||'Kai')}</b><small>${esc(S.me?(S.me.plan||'')+(S.me.next_charge?` · 下次扣款 ${fmtDate(S.me.next_charge,false)}`:''):'月訂閱 · 下次扣款 1月2日')}</small></div></div>
+      <ul class="acct-list"><li><button data-a="profile">個人資料${ICON.chev}</button></li><li><button data-a="plan">訂閱與付款${ICON.chev}</button></li></ul>
+      <ul class="acct-list"><li><button data-a="out" class="accent">登出</button></li></ul>`
+    :`<div class="acct-cta"><p>登入後可以閱讀已訂閱的完整筆記，也能管理訂閱與付款。</p><button class="cap cap-accent" data-a="login">登入</button><button class="cap cap-grey" data-a="sub">訂閱 KaiNotes</button></div>`;
+}
+document.getElementById('termsBtn').addEventListener('click',()=>showSheet('termsSheet'));
+document.querySelectorAll('[data-soc]').forEach(a=>{const href=KN_API.links[a.dataset.soc];if(href){a.href=href;a.target='_blank';a.rel='noopener';return}a.addEventListener('click',e=>{e.preventDefault();toast(a.dataset.soc==='threads'?'正式站會連到 KaiNotes 的 Threads 帳號':'正式站會連到 KaiNotes 的 Telegram 頻道')})});
+{const fab=document.getElementById('adminBtn'),ft=document.getElementById('siteFoot');const lift=()=>{const v=Math.max(0,Math.ceil(innerHeight-ft.getBoundingClientRect().top));fab.style.transform=v?`translateY(-${v}px)`:''};addEventListener('scroll',lift,{passive:true});addEventListener('resize',lift);new ResizeObserver(lift).observe(document.body);lift();}
+document.getElementById('acctBtn').addEventListener('click',()=>{renderAcct();showSheet('acctSheet')});
+document.getElementById('acctBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  const go={login:'login',out:'logout',sub:'subscribe',profile:'profile',plan:'billing'}[a]; if(api.link(go)){location.href=api.link(go);return}
+  if(a==='login'){S.member='member';store.set('member','member');hideSheet();applyTheme();route();toast('已登入（原型模擬）')}
+  else if(a==='out'){S.member='guest';store.set('member','guest');hideSheet();applyTheme();route();toast('已登出')}
+  else toast(a==='sub'?L().tSub:'會員資料頁不在這版原型範圍內');});
+document.getElementById('navTitle').addEventListener('click',()=>{ if(document.getElementById('art')) showSheet('tocSheet'); });
+/* drag a sheet down by its handle to close (phone layout) */
+document.querySelectorAll('.sheet').forEach(sh=>{
+  let y0=null,dy=0,t0=0;
+  sh.addEventListener('pointerdown',e=>{ if(innerWidth>=700||!e.target.closest('.grabber,.sheet-head')||e.target.closest('button')) return; y0=e.clientY;t0=performance.now();dy=0;sh.style.transition='none';try{sh.setPointerCapture(e.pointerId)}catch(_){} });
+  sh.addEventListener('pointermove',e=>{ if(y0===null) return; dy=Math.max(0,e.clientY-y0); sh.style.transform=`translateY(${dy}px)`; });
+  const end=()=>{ if(y0===null) return; y0=null; const v=dy/Math.max(1,performance.now()-t0); sh.style.transition=''; sh.style.transform=''; if(dy>90||(dy>24&&v>.5)) hideSheet(); };
+  sh.addEventListener('pointerup',end); sh.addEventListener('pointercancel',end);
+});
+/* stock quotes disabled until a free commercial US market data API is confirmed */
+const SHOW_QUOTES=false;
+/* sample closing quotes: the live site fills these from a market data API */
+let QUOTES={asof:'2026-12-01T14:30+08:00',d:{'2330':{c:1450,ch:25},'BRK.B':{c:498.2,ch:-1.85},'AAPL':{c:281.4,ch:1.12},'GOOGL':{c:296.19,ch:-3.79},'AXP':{c:368.5,ch:2.4},'KO':{c:70.85,ch:-0.31},'NVDA':{c:152.56,ch:-3.86},'META':{c:642.3,ch:-5.1},'2454':{c:1385,ch:-15},'AVGO':{c:333.55,ch:-8.31},'MRVL':{c:141.29,ch:-12.38},'2383':{c:612,ch:9},'3017':{c:1080,ch:-20},'2324':{c:33.1,ch:0.25},'5904':{c:402.5,ch:-2},'3443':{c:1525,ch:35}}};
+const isTW=t=>/^\d{4}$/.test(t);
+function sparkSVG(sym,q){
+  if(Array.isArray(q.intraday)&&q.intraday.length>1) return sparkPath(q.intraday,q.c-q.ch);
+  let seed=[...sym].reduce((a,c)=>a*31+c.charCodeAt(0),7)>>>0; const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+  // intraday: one point per 5 minutes of the session (TW 09:00-13:30 = 54, US 09:30-16:00 = 78); baseline = previous close
+  const n=isTW(sym)?55:79, prev=q.c-q.ch, amp=Math.max(Math.abs(q.ch),q.c*.006)*.28; const w=[0]; let m=0;
+  for(let i=1;i<n;i++){ m=m*.7+(rnd()-.5)*amp; w.push(w[i-1]+m); }
+  const v=w.map((x,i)=>prev+x+(q.ch-w[n-1])*i/(n-1));
+  return sparkPath(v,prev);
+}
+/* draws an intraday line against the previous close (dashed). `v` = prices in time order */
+function sparkPath(v,prev){
+  const n=v.length;
+  const lo=Math.min(prev,...v), hi=Math.max(prev,...v), H=30, W=64, pad=2;
+  const y=x=>pad+(H-2*pad)*(1-(x-lo)/Math.max(1e-9,hi-lo));
+  const pts=v.map((x,i)=>`${(i*W/(n-1)).toFixed(1)},${y(x).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" x2="${W}" y1="${y(prev).toFixed(1)}" y2="${y(prev).toFixed(1)}" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity=".35"/><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+function openQuotes(tickers){
+  const T=L(); const sub=document.getElementById('quoteSub');
+  const tw=tickers.filter(isTW), us=tickers.filter(t=>!isTW(t));
+  if(!SHOW_QUOTES){
+    sub.textContent=''; sub.hidden=true;
+    const row=t=>{ const tw=isTW(t);
+      return `<a class="qrow qrow-list" href="#stock-${slugTk(t)}" translate="no"><span class="qname"><b>${esc(tw?TN(t):t)}</b><small>${esc(tw?t:TN(t))}</small></span>${ICON.chev}</a>`; };
+    document.getElementById('quoteList').innerHTML=(tw.length?`<p class="qgrp">${T.tw}</p>${tw.map(row).join('')}`:'')+(us.length?`<p class="qgrp">${T.us}</p>${us.map(row).join('')}`:'');
+    showSheet('quoteSheet');
+    return;
+  }
+  sub.hidden=false;
+  const fmt=(x,tw)=>x.toLocaleString('en-US',{minimumFractionDigits:tw&&x>=100?0:2,maximumFractionDigits:2});
+  const sign=x=>x>0?'+':x<0?'−':'';
+  const row=t=>{ const q=QUOTES.d[t]; if(!q) return ''; const tw=isTW(t); const up=q.ch>0, flat=q.ch===0;
+    const cls=flat?'':(up===tw?'q-red':'q-green'); const pct=Math.abs(q.ch/(q.c-q.ch)*100).toFixed(2);
+    return `<a class="qrow" href="#stock-${slugTk(t)}" translate="no"><span class="qname"><b>${esc(tw?TN(t):t)}</b><small>${esc(tw?t:TN(t))}</small></span><span class="${cls}">${sparkSVG(t,q)}</span><span class="qpx"><b>${fmt(q.c,tw)}</b><small class="${cls}">${sign(q.ch)}${fmt(Math.abs(q.ch),tw)} (${sign(q.ch)}${pct}%)</small></span></a>`; };
+  sub.textContent=T.quoteAsOf(fmtDate(QUOTES.asof,false));
+  document.getElementById('quoteList').innerHTML=(tw.length?`<p class="qgrp">${T.tw}</p>${tw.map(row).join('')}`:'')+(us.length?`<p class="qgrp">${T.us}</p>${us.map(row).join('')}`:'');
+  showSheet('quoteSheet');
+}
+let toastT;
+function bindHScroll(row,nav,stepFn,ctrl){
+  const max=()=>row.scrollWidth-row.clientWidth;
+  const upd=()=>{const m=max();(ctrl||nav).hidden=m<4;const [p,n]=nav.querySelectorAll('button');p.disabled=row.scrollLeft<4;n.disabled=row.scrollLeft>m-4};
+  nav.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)row.scrollBy({left:+b.dataset.d*stepFn(),behavior:'smooth'})});
+  row.addEventListener('scroll',()=>requestAnimationFrame(upd),{passive:true});
+  new ResizeObserver(upd).observe(row); requestAnimationFrame(upd);
+}
+function bindRecRow(row,nav){
+  const step=()=>{const c=row.querySelector('.rec');return c?c.getBoundingClientRect().width+12:240};
+  const max=()=>row.scrollWidth-row.clientWidth;
+  bindHScroll(row,nav,step);
+  let lock=0;
+  row.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.shiftKey)return;const d=Math.sign(e.deltaY);if(!d)return;const m=max();if((d<0&&row.scrollLeft<4)||(d>0&&row.scrollLeft>m-4))return;e.preventDefault();const now=Date.now();if(now-lock<280)return;lock=now;row.scrollBy({left:d*step(),behavior:'smooth'})},{passive:false});
+}
+
+/* ---------- share sheet ---------- */
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(_){}
+  try{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(_){return false}
+}
+let qrLib=null;
+function loadQr(){return qrLib||(qrLib=new Promise((ok,no)=>{if(window.qrcode)return ok();const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.onload=ok;sc.onerror=()=>{qrLib=null;no()};document.head.appendChild(sc)}))}
+async function showQr(url){
+  const box=document.getElementById('shQr');
+  try{await loadQr()}catch(_){const ok=await copyText(url);toast(ok?'已複製連結，可貼到微信':'無法載入 QR Code');return}
+  const q=qrcode(0,'M');q.addData(url);q.make();
+  document.getElementById('shQrCode').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
+  box.hidden=false; box.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+/* IG story card: 1080×1920 PNG shared as a file (web can't open the Stories composer directly) */
+function wrapLines(ctx,text,maxW,maxLines){
+  const out=[];let line='';
+  const NOHEAD='，。、？！：；）」』…,.?!:;)%';
+  for(const ch of String(text)){ if(ctx.measureText(line+ch).width>maxW&&line&&!NOHEAD.includes(ch)){out.push(line);line=ch.trim()?ch:'';if(out.length===maxLines)break}else line+=ch }
+  if(out.length<maxLines&&line) out.push(line);
+  if(out.length===maxLines&&out.join('').length<String(text).length){let l=out[maxLines-1];while(l&&ctx.measureText(l+'…').width>maxW)l=l.slice(0,-1);out[maxLines-1]=l+'…'}
+  return out;
+}
+async function storyCard(title,meta){
+  const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const F='-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#eee0fa');g.addColorStop(1,'#f6effd');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const cx=72,cw=W-144,cy=360;
+  x.fillStyle='#ffffff';x.beginPath();x.roundRect(cx,cy,cw,1080,48);x.fill();
+  const pad=72,tx=cx+pad,tw=cw-pad*2;let y=cy+pad;
+  x.font=`600 34px ${F}`;const kw=x.measureText(meta.kind||'').width+48;
+  x.fillStyle='#eee0fa';x.beginPath();x.roundRect(tx,y,kw,64,32);x.fill();x.fillStyle='#5b3d8a';x.textBaseline='middle';x.fillText(meta.kind||'',tx+24,y+33);
+  y+=64+48;x.textBaseline='top';x.fillStyle='#1d1d1f';x.font=`700 76px ${F}`;
+  for(const l of wrapLines(x,title,tw,4)){x.fillText(l,tx,y);y+=100}
+  y+=24;x.font=`600 38px ${F}`;x.fillStyle='#1d1d1f';if(meta.series){x.fillText(meta.series,tx,y);y+=56}
+  x.font=`400 34px ${F}`;x.fillStyle='#6e6e73';x.fillText(meta.date||'',tx,y);y+=80;
+  if(meta.excerpt){x.font=`400 38px ${F}`;x.fillStyle='#3a3a3c';for(const l of wrapLines(x,meta.excerpt,tw,cy+1080-pad-y>=0?Math.max(1,Math.floor((cy+1080-pad-y)/60)):1)){x.fillText(l,tx,y);y+=60}}
+  try{const im=new Image();im.src=LOGO;await im.decode();x.save();x.beginPath();x.arc(cx+44,180,44,0,Math.PI*2);x.clip();x.drawImage(im,cx,136,88,88);x.restore()}catch(_){}
+  x.textBaseline='middle';x.font=`700 44px ${F}`;x.fillStyle='#1d1d1f';x.fillText('KaiNotes',cx+112,182);
+  x.textAlign='center';x.font=`400 32px ${F}`;x.fillStyle='#6e6e73';x.fillText('KaiNotes 整理，僅供參考。',W/2,cy+1080+80);
+  return new Promise(r=>c.toBlob(b=>r(b),'image/png'));
+}
+/* region from browser timezone + language only (no IP lookup, no extra cost) */
+function shareRegion(){
+  let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(_){}
+  const langs=(navigator.languages||[navigator.language||'']).join(',').toLowerCase();
+  if(/Asia\/(Taipei)/.test(tz)||/zh-tw/.test(langs)&&!/Asia\/(Hong_Kong|Macau|Shanghai|Chongqing|Urumqi)/.test(tz)) return 'tw';
+  if(/Asia\/(Hong_Kong|Macau)/.test(tz)||/zh-(hk|mo)/.test(langs)) return 'hk';
+  if(/Asia\/(Shanghai|Chongqing|Harbin|Urumqi)/.test(tz)||/zh-cn|zh-hans/.test(langs)) return 'cn';
+  if(/Asia\/Tokyo/.test(tz)||/^ja/.test(langs)) return 'jp';
+  if(/Asia\/Bangkok/.test(tz)||/^th/.test(langs)) return 'th';
+  return 'global';
+}
+const SHARE_ORDER={
+  tw:['line','facebook','messenger','instagram','threads','telegram','x','whatsapp','mail','wechat','weibo','qq'],
+  hk:['whatsapp','facebook','instagram','wechat','messenger','telegram','threads','x','mail','line','weibo','qq'],
+  cn:['wechat','weibo','qq','mail','telegram','whatsapp','x','facebook','instagram','threads','messenger','line'],
+  jp:['line','x','instagram','facebook','threads','messenger','whatsapp','telegram','mail','wechat','weibo','qq'],
+  th:['line','facebook','messenger','instagram','x','threads','whatsapp','telegram','mail','wechat','weibo','qq'],
+  global:['whatsapp','facebook','messenger','x','instagram','threads','telegram','line','mail','wechat','weibo','qq'],
+};
+function openShare(title,url,meta={}){
+  const u=encodeURIComponent(url), t=encodeURIComponent(title), tu=encodeURIComponent(title+'\n'+url);
+  const touch=matchMedia('(pointer:coarse)').matches;
+  const all={
+    line:{n:'LINE',href:`https://social-plugins.line.me/lineit/share?url=${u}`},
+    facebook:{n:'Facebook',href:`https://www.facebook.com/sharer/sharer.php?u=${u}`},
+    messenger:{n:'Messenger',...(touch?{href:`fb-messenger://share/?link=${u}`}:{act:'msg'})},
+    instagram:{n:'Instagram',act:'ig'},
+    threads:{n:'Threads',href:`https://www.threads.net/intent/post?text=${tu}`},
+    whatsapp:{n:'WhatsApp',href:`https://wa.me/?text=${tu}`},
+    telegram:{n:'Telegram',href:`https://t.me/share/url?url=${u}&text=${t}`},
+    x:{n:'X',href:`https://x.com/intent/post?text=${t}&url=${u}`},
+    wechat:{n:'微信',act:'wechat'},
+    weibo:{n:'微博',href:`https://service.weibo.com/share/share.php?url=${u}&title=${t}`},
+    qq:{n:'QQ',href:`https://connect.qq.com/widget/shareqq/index.html?url=${u}&title=${t}`},
+    mail:{n:'Email',href:`mailto:?subject=${t}&body=${tu}`},
+  };
+  const last=store.get('share-last','');
+  const order=[...new Set([...(all[last]?[last]:[]),...SHARE_ORDER[shareRegion()],...Object.keys(all)])];
+  const items=order.map(k=>({k,...all[k]}));
+  if(navigator.share) items.push({k:'more',n:'更多',act:'more'});
+  const cell=i=>i.href
+    ?`<li><a class="sh-item" data-k="${i.k}" href="${esc(i.href)}" target="_blank" rel="noopener noreferrer"><span class="sh-ic">${ICON[i.k]}</span>${i.n}</a></li>`
+    :`<li><button class="sh-item" data-k="${i.k}" data-act="${i.act}"><span class="sh-ic">${ICON[i.k]}</span>${i.n}</button></li>`;
+  const body=document.getElementById('shareBody');
+  body.innerHTML=`<div class="sh-link"><span class="sh-url" translate="no">${esc(url)}</span><button class="sh-copy" id="shCopy">${ICON.link}<span>複製連結</span></button></div><div class="sh-head"><h4 class="sh-grp">分享到</h4><div class="sh-nav" hidden><button class="fn-arrow" data-d="-1" aria-label="往前" disabled>${ICON.chev}</button><button class="fn-arrow" data-d="1" aria-label="往後">${ICON.chev}</button></div></div><ul class="sh-grid" id="shGrid">${items.map(cell).join('')}</ul><div class="sh-qr" id="shQr" hidden><div class="sh-qr-code" id="shQrCode"></div><p>用微信掃描 QR Code<small>開啟頁面後，點右上角「…」分享給朋友或朋友圈</small></p></div>`;
+  body.querySelectorAll('.sh-grid').forEach(g=>g.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<=Math.abs(e.deltaX)||g.scrollWidth<=g.clientWidth)return;const max=g.scrollWidth-g.clientWidth;if((e.deltaY<0&&g.scrollLeft<=0)||(e.deltaY>0&&g.scrollLeft>=max-1))return;e.preventDefault();g.scrollLeft+=e.deltaY},{passive:false}));
+  const grid=body.querySelector('#shGrid'), nav=body.querySelector('.sh-nav');
+  body.querySelectorAll('.sh-item').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.k!=='more')store.set('share-last',b.dataset.k)}));
+  const syncNav=()=>{const max=grid.scrollWidth-grid.clientWidth;nav.hidden=!matchMedia('(hover:hover)').matches||max<=1;nav.children[0].disabled=grid.scrollLeft<=1;nav.children[1].disabled=grid.scrollLeft>=max-1};
+  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>grid.scrollBy({left:+b.dataset.d*grid.clientWidth*.8,behavior:'smooth'}));
+  grid.addEventListener('scroll',syncNav,{passive:true});
+  const cp=body.querySelector('#shCopy');
+  cp.onclick=async()=>{const ok=await copyText(url);if(ok){cp.innerHTML=`${ICON.check}<span>已複製</span>`;setTimeout(()=>{cp.innerHTML=`${ICON.link}<span>複製連結</span>`},2000)}else toast('無法自動複製，請長按網址手動複製')};
+  const sys=()=>navigator.share({title,url}).catch(()=>{});
+  body.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
+    const a=b.dataset.act;
+    if(a==='more') return sys();
+    if(a==='ig'&&navigator.share&&touch){
+      const copied=await copyText(url);
+      try{
+        const ex=twoSentences((document.querySelector('#body p')||{}).textContent||'');
+        const blob=await storyCard(title,{...meta,excerpt:ex});
+        const file=new File([blob],'kainotes-story.png',{type:'image/png'});
+        if(navigator.canShare&&navigator.canShare({files:[file]})){
+          toast(copied?'已複製連結，在限時動態加上「連結」貼紙即可貼上':'在限時動態加上「連結」貼紙並貼上網址');
+          return navigator.share({files:[file]}).catch(()=>{});
+        }
+      }catch(_){}
+      return sys();
+    }
+    if(a==='wechat'&&!touch) return showQr(url);
+    const ok=await copyText(url);
+    const app_={ig:'Instagram 限時動態或私訊',msg:'Messenger',wechat:'微信'}[a];
+    toast(ok?`已複製連結，可貼到 ${app_}`:'無法自動複製，請手動複製網址');
+  });
+  body.querySelectorAll('a.sh-item').forEach(a=>a.addEventListener('click',()=>setTimeout(hideSheet,150)));
+  showSheet('shareSheet');
+  grid.scrollLeft=0; requestAnimationFrame(syncNav);
+}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
+document.getElementById('subBtn').addEventListener('click',e=>{if(api.link('subscribe')){e.currentTarget.href=api.link('subscribe');return}e.preventDefault();toast(L().tSub)});
+
+/* ---------- helpers ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slugTk=t=>t.replace('.','-');
+const unslugTk=s=>Object.keys(NAMES.zh).find(k=>slugTk(k)===s)||s;
+const ICON={
+ lock:'<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5Zm1.4 0h3.2V5a1.6 1.6 0 0 0-3.2 0v2Z"/></svg>',
+ chev:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>',
+ play:'<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.8v10.4a.8.8 0 0 0 1.2.7l8.6-5.2a.8.8 0 0 0 0-1.4L5.2 2.1a.8.8 0 0 0-1.2.7Z"/></svg>',
+ share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11M8 7.5l4-4 4 4M8.5 10.5H7a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1.5"/></svg>',
+ link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.1 1.1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.1-1.1"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+ facebook:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M13.4 21v-7.6H16l.4-3h-3V8.5c0-.9.3-1.5 1.5-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H7.8v3h2.6V21z"/></svg>',
+ threads:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M15.4 12v1.6a2.4 2.4 0 0 0 4.8 0V12a8.2 8.2 0 1 0-3.2 6.5"/></svg>',
+ instagram:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.8"/><circle cx="12" cy="12" r="3.7"/><circle cx="16.9" cy="7.1" r=".9" fill="currentColor" stroke="none"/></svg>',
+ telegram:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 4.5 3.5 11.2l5.6 2.1M20.5 4.5l-3 15-6.1-4.6M20.5 4.5 9.1 13.3v5l2.3-3.4"/></svg>',
+ x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4h4.2l10.8 16h-4.2z"/><path d="M19.2 4l-6 6.9M10.8 13.1 4.8 20"/></svg>',
+ whatsapp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-3.9A8.2 8.2 0 1 1 8.1 19z"/><path d="M9.4 8.3c.4-.3.8-.3 1 .1l.7 1.4c.1.3 0 .5-.2.7l-.5.5c.6 1.2 1.5 2.1 2.6 2.7l.5-.5c.2-.2.5-.3.7-.2l1.4.7c.4.2.4.7.1 1-.9.9-2.2 1-3.8-.2a9 9 0 0 1-2.4-2.4c-1.2-1.6-1.1-2.9-.1-3.8z" fill="currentColor" stroke="none"/></svg>',
+ messenger:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6c-4.7 0-8.4 3.4-8.4 7.9 0 2.4 1 4.5 2.8 6v3l2.9-1.6c.9.3 1.8.4 2.7.4 4.7 0 8.4-3.4 8.4-7.9S16.7 3.6 12 3.6z"/><path d="m7.6 13.6 3.2-3.4 2.5 2.3 3.1-3.3"/></svg>',
+ mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.2"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5"/></svg>',
+ line:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4C7.3 4 3.5 7 3.5 10.8c0 3.4 3 6.2 7.1 6.7.6.1.5.6.4 1.3l-.2 1c-.1.4.2.7.6.5 2.5-1.3 7.1-4.3 8.6-6.6.8-1 1.5-2 1.5-2.9C21.5 7 16.7 4 12 4z"/><text x="12" y="12.9" font-size="5.2" fill="currentColor" stroke="none" text-anchor="middle" font-weight="800" font-family="-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif">LINE</text></svg>',
+ wechat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 4.6c-3.6 0-6.5 2.4-6.5 5.4 0 1.7.9 3.2 2.4 4.2l-.6 2 2.3-1.2c.6.2 1.3.3 2 .3"/><path d="M15.2 9.6c3.2 0 5.8 2.1 5.8 4.7 0 1.4-.8 2.7-2 3.6l.5 1.8-2.1-1.1c-.7.2-1.4.3-2.2.3-3.2 0-5.8-2.1-5.8-4.7s2.6-4.6 5.8-4.6z"/><circle cx="7.4" cy="8.6" r=".9" fill="currentColor" stroke="none"/><circle cx="11.6" cy="8.6" r=".9" fill="currentColor" stroke="none"/><circle cx="13.4" cy="13.4" r=".8" fill="currentColor" stroke="none"/><circle cx="17" cy="13.4" r=".8" fill="currentColor" stroke="none"/></svg>',
+ weibo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 9.4c-3.9.7-6.8 3.4-6.4 6 .4 2.7 4 4.3 8 3.6 4-.6 6.9-3.3 6.5-5.9-.3-1.8-1.9-2.6-3.3-2.6"/><ellipse cx="10.8" cy="15.1" rx="2.7" ry="2.1"/><path d="M15.6 4.4a4.6 4.6 0 0 1 4.4 5.7M15.3 7.1a1.9 1.9 0 0 1 2 2.4"/></svg>',
+ qq:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><text x="12" y="16.2" font-size="11" fill="currentColor" stroke="none" text-anchor="middle" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,PingFang TC,Noto Sans TC,sans-serif">QQ</text></svg>',
+ more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>'
+};
+function fmtDate(iso,withTime=true){
+  const d=new Date(iso); const tz='Asia/Taipei';
+  const t=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:tz});
+  if(S.lang==='en'){ const s=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:tz}); return s+(withTime?`, ${t}`:''); }
+  const p=new Intl.DateTimeFormat('zh-TW',{month:'numeric',day:'numeric',weekday:'short',timeZone:tz}).formatToParts(d);
+  const g=k=>p.find(x=>x.type===k).value; return `${g('month')}月${g('day')}日 ${g('weekday')}`+(withTime?` ${t}`:'');
+}
+function dayKey(iso){return new Date(iso).toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'})}
+const loc=it=>S.lang==='en'&&it.en?{...it,...it.en}:it;
+
+/* ---------- markdown → article model ---------- */
+function parseDoc(id){
+  const el=(S.lang==='en'&&document.getElementById('md-'+id+'-en'))||document.getElementById('md-'+id);
+  const raw=(MD_CACHE[id]??el.textContent).replace(/^\s+/,'');
+  const m=raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+  const fm=jsyaml.load(m[1]); const body=m[2];
+  fm.tickers=(fm.tickers||[]).map(String);
+  const charts=[];
+  const renderer=new marked.Renderer();
+  const baseCode=renderer.code.bind(renderer);
+  renderer.code=(code,lang)=>{ if((lang||'').trim()==='chart'){charts.push(jsyaml.load(code));return `<div data-chart="${charts.length-1}"></div>`} return baseCode(code,lang) };
+  const html=marked.parse(body,{renderer,gfm:true});
+  const cjk=(body.match(/[一-鿿]/g)||[]).length; const words=(body.match(/[A-Za-z]+/g)||[]).length;
+  const minutes=S.lang==='en'?Math.max(1,Math.round(words/220)):Math.max(1,Math.round(cjk/450));
+  return {fm,html,charts,minutes};
+}
+function tickerize(root,known){
+  const codes=new Set([...known,...Object.keys(NAMES.zh)]);
+  const re=/[  ]?[(（]([A-Z]{1,5}(?:\.[A-Z])?|\d{4})[)）]/g;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(n=>{
+    const s=n.nodeValue; if(!re.test(s)) return; re.lastIndex=0;
+    const frag=document.createDocumentFragment(); let last=0,mm;
+    while((mm=re.exec(s))){ if(!codes.has(mm[1])) continue;
+      frag.append(s.slice(last,mm.index));
+      const a=document.createElement('a');a.className='tk';a.href='#stock-'+slugTk(mm[1]);a.setAttribute('translate','no');a.textContent=mm[1];
+      frag.append(a); last=mm.index+mm[0].length; }
+    if(last===0) return; frag.append(s.slice(last)); n.replaceWith(frag);
+  });
+}
+function leadSplit(li){
+  const st=li.querySelector(':scope > strong, :scope > p > strong'); if(!st) return;
+  const parent=st.parentNode; const rest=document.createElement('span'); rest.className='lead-rest';
+  let n=st.nextSibling; while(n){const nx=n.nextSibling; rest.append(n); n=nx;}
+  parent.append(rest);
+  if(li.closest('.summary')&&rest.firstChild&&rest.firstChild.nodeType===3) rest.firstChild.nodeValue=rest.firstChild.nodeValue.replace(/^\s*[：:]\s*/,'');
+}
+function buildSections(doc){
+  const tpl=document.createElement('div'); tpl.innerHTML=doc.html;
+  const sections=[]; let cur=null;
+  [...tpl.childNodes].forEach(node=>{
+    if(node.nodeType===1&&node.tagName==='H2'){
+      let t=node.textContent; let id=''; const mm=t.match(/\s*\{#([\w-]+)\}\s*$/); if(mm){id=mm[1];t=t.replace(mm[0],'')}
+      cur={id:id||'s'+sections.length,title:t.trim(),nodes:[]}; sections.push(cur);
+    } else if(cur) cur.nodes.push(node);
+  });
+  sections.forEach(s=>{
+    s.kind = KIND_BY_ID[s.id]||'topic';
+    s.counts={bull:0,bear:0,neutral:0,split:0}; s.charts=0;
+    s.el=renderSection(s,doc);
+  });
+  return sections;
+}
+function chartFigure(spec,idx){
+  return `<figure class="chart" data-ci="${idx}"><figcaption><div class="ct">${esc(spec.title||'')}</div></figcaption><div class="cv" role="img" aria-label="${esc(spec.title||'')}"></div><figcaption><div class="cs">${L().source}${esc(spec.source||'')}</div></figcaption></figure>`;
+}
+const RELATED_RE=/相關個股：|Related tickers:\s*/;
+function renderSection(s,doc){
+  const sec=document.createElement('section'); sec.id=s.id; sec.dataset.kind=s.kind;
+  const box=document.createElement('div'); s.nodes.forEach(n=>box.append(n.cloneNode(true)));
+  box.querySelectorAll('[data-chart]').forEach(ph=>{const i=+ph.dataset.chart;s.charts++;const w=document.createElement('div');w.className='chart-wrap';w.innerHTML=chartFigure(doc.charts[i],i);ph.replaceWith(w)});
+  const h2=`<h2><span>${esc(s.title)}</span>${s.id?`<button class="sec-link" type="button" data-sec-link="${esc(s.id)}" aria-label="複製段落連結" title="複製段落連結">${ICON.link}</button>`:''}</h2>`;
+  if(s.kind==='summary'){
+    sec.innerHTML=h2; const c=document.createElement('div'); c.className='summary'; c.append(...box.childNodes); sec.append(c);
+  } else if(s.kind==='keydata'){
+    sec.innerHTML=h2;
+    const tbl=box.querySelector('table'); const list=document.createElement('div'); list.className='kd';
+    tbl.querySelectorAll('tbody tr').forEach(tr=>{
+      const [a,b]=tr.children; const row=document.createElement('div'); row.className='kd-row';
+      const name=a.textContent.replace(/\*\*/g,'').trim(); const valHtml=b.innerHTML.replace(/\*\*/g,'');
+      let mv=''; const v=b.textContent;
+      const tw=/臺股|台股|加權|TAIEX/.test(name); const us=/美股|道瓊|那斯達克|標普|費城|Dow|Nasdaq|S&P/.test(name);
+      const up=/^(上漲|Up)/.test(v), dn=/^(下跌|Down)/.test(v);
+      if((tw||us)&&/^(持平|平盤|Flat|Unchanged)/i.test(v)) mv=`<span class="mv fl" title="${L().flat}" aria-hidden="true">=</span><span class="sr">${L().flat}</span>`;
+      else if((tw||us)&&(up||dn)){ const cls=up?'up':'dn'; mv=`<span class="mv ${cls}" title="${up?L().up:L().down}" aria-hidden="true">${up?'▲':'▼'}</span><span class="sr">${up?L().up:L().down}</span>`; }
+      else if(!tw&&!us){ const dDn=/^(回到.*以下|跌破|下滑|下降|一度降至|降至)|由.*下滑|^(Back below|Down from|Briefly fell|Fell)/i.test(v), dUp=/^(回升|上升|升至|升破|站上|突破)|^(Back above|Rose|Climbed|Up from)/i.test(v);
+        const dFl=/^(持平|平盤|大致持平|維持)|^(Flat|Unchanged|Steady)/i.test(v);
+        if(dFl) mv=`<span class="mv fl" title="${L().flat}" aria-hidden="true">=</span><span class="sr">${L().flat}</span>`; else if(dDn||dUp) mv=`<span class="mv ${dUp?'up':'dn'}" title="${dUp?L().rise:L().fall}" aria-hidden="true">${dUp?'▲':'▼'}</span><span class="sr">${dUp?L().rise:L().fall}</span>`; }
+      row.innerHTML=`<div class="kd-name">${esc(name)}</div><div class="kd-val">${valHtml.split(/<br\s*\/?>/i).map((x,i)=>`<span class="line">${i===0?mv:''}${x}</span>`).join('')}</div>`;
+      list.append(row);
+    });
+    tbl.replaceWith(list); sec.append(...box.childNodes);
+  } else if(s.kind==='topic'){
+    sec.innerHTML=h2; let card=null; const charts=[];
+    [...box.childNodes].forEach(n=>{
+      if(n.nodeType!==1){ if(n.textContent.trim()) (card||sec).append(n); return; }
+      if(n.tagName==='H3'&&VIEW[n.textContent.trim()]){
+        const k=VIEW[n.textContent.trim()]; card=document.createElement('div'); card.className='card view-'+k;
+        card.innerHTML=`<span class="lbl lbl-${k}">${esc(n.textContent.trim())}</span>`; sec.append(card); card.dataset.k=k; if(!sec.querySelector('#'+s.id+'-'+k)) card.id=s.id+'-'+k; return;
+      }
+      if(n.tagName==='P'&&!card&&RELATED_RE.test(n.textContent)){
+        const [intro,rel]=n.innerHTML.split(RELATED_RE); n.innerHTML=intro; n.classList.add('intro'); sec.append(n);
+        const codes=[...rel.matchAll(/[(（]([A-Z]{1,5}(?:\.[A-Z])?|\d{4})[)）]/g)].map(x=>x[1]);
+        const r=document.createElement('div'); r.className='related';
+        r.setAttribute('aria-label',L().related);r.setAttribute('role','group');
+        r.innerHTML=`<div class="chips">${codes.map(c=>`<a class="chip" translate="no" href="#stock-${slugTk(c)}">${esc(TN(c))} <small>${esc(c)}</small></a>`).join('')}</div><button class="rel-all" hidden aria-label="${L().quotesAria}">${L().nTk(codes.length)}${ICON.chev}</button>`;
+        const chips=r.querySelector('.chips'), allBtn=r.querySelector('.rel-all');
+        const upd=()=>{const over=chips.scrollWidth-chips.clientWidth>=4;allBtn.hidden=!over;r.classList.toggle('over',over)};
+        new ResizeObserver(upd).observe(chips); requestAnimationFrame(upd);
+        allBtn.addEventListener('click',()=>openQuotes(codes));
+        sec.append(r); return;
+      }
+      if(n.tagName==='P'&&!card){ n.classList.add('intro'); sec.append(n); return; }
+      if(n.classList&&n.classList.contains('chart-wrap')){ charts.push(n); card=null; return; }
+      if(card){ card.append(n); if(n.tagName==='UL'||n.tagName==='OL'){ s.counts[card.dataset.k]=(s.counts[card.dataset.k]||0)+n.children.length; } }
+      else sec.append(n);
+    });
+    if(charts.length){ const firstCard=sec.querySelector('.card'); charts.forEach(ch=>firstCard?sec.insertBefore(ch,firstCard):sec.append(ch)); }
+  } else if(s.kind==='strategy'){
+    sec.innerHTML=h2; sec.append(...box.childNodes);
+    s.counts.items=sec.querySelectorAll('li').length;
+  } else if(s.id==='joke'){
+    sec.innerHTML=h2;
+    let card=null;
+    const ensureCard=()=>{ if(!card){ card=document.createElement('div'); card.className='joke-card'; sec.append(card); } return card; };
+    const addItem=(li,isExt)=>{
+      const p=document.createElement('div'); p.className=isExt?'joke-ext':'joke-main';
+      p.innerHTML=li.innerHTML.replace(/^\s*(?:<strong>\s*)?(?:本文|傳達概念|延伸|寓意|Text|Joke|Takeaway|Concept)\s*(?:<\/strong>)?\s*[：:]\s*/i,'');
+      ensureCard().append(p);
+    };
+    [...box.childNodes].forEach(n=>{
+      if(n.nodeType!==1){ if(n.textContent.trim()) ensureCard().append(n); return; }
+      if(n.tagName==='H3'){ card=document.createElement('div'); card.className='joke-card'; sec.append(card); return; }
+      if(n.tagName==='UL'||n.tagName==='OL'){
+        [...n.children].forEach(li=>{
+          const t=li.textContent.trim();
+          const isExt=/^(傳達概念|延伸|寓意|Takeaway|Concept)\s*[：:]/i.test(t);
+          const sub=li.querySelector(':scope > ul, :scope > ol');
+          if(sub) sub.remove();
+          if(!isExt&&card&&card.querySelector('.joke-main')) card=null;
+          addItem(li,isExt);
+          if(sub) [...sub.children].forEach(sli=>addItem(sli,true));
+        });
+      } else ensureCard().append(n);
+    });
+  } else if(s.kind==='appendix'){
+    sec.innerHTML=h2; sec.append(...box.childNodes);
+  } else if(s.kind==='questions'){
+    sec.className='questions'; sec.innerHTML=h2;
+    const items=[...box.querySelectorAll('ol > li')]; s.counts.items=items.length;
+    const ol=document.createElement('ol');
+    items.forEach((li,i)=>{
+      const a=li.querySelector('a[href^="#"]'); const target=a?a.getAttribute('href').slice(1):''; if(a) a.remove();
+      const d=document.createElement('li'); d.innerHTML=`<details class="q"><summary><span class="n">${i+1}</span><span class="qt"></span>${ICON.chev}</summary><div class="ans"></div></details>`;
+      d.querySelector('.qt').innerHTML=li.innerHTML.trim().replace(/<\/strong>\s*[：:]\s*/,'</strong>');
+      if(target){ const sec2=doc._titles[target]; d.querySelector('.ans').innerHTML=`${L().answerIn} <a href="#${esc(target)}" data-jump="${esc(target)}">${esc(sec2||L().relatedSection)}</a>`; }
+      ol.append(d);
+    });
+    sec.append(ol);
+  } else { sec.innerHTML=h2; sec.append(...box.childNodes); }
+  sec.querySelectorAll('li').forEach(leadSplit);
+  return sec;
+}
+
+/* ---------- charts ---------- */
+const liveCharts=[];
+function resolveColor(v){const p=document.createElement('span');p.style.color=v;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c}
+function drawChart(el,spec){
+  if(!window.echarts) { el.textContent=L().chartFail; return; }
+  const ink=resolveColor('var(--ink)'), ink2=resolveColor('var(--ink2)'), sep=resolveColor('var(--sep)'), bg2=resolveColor('var(--bg3)');
+  const dark=(()=>{const m=resolveColor('var(--bg)').match(/\d+(\.\d+)?/g)||[255,255,255];return (0.299*m[0]+0.587*m[1]+0.114*m[2])<128})();
+  const main=dark?'#c9afe9':'#b694e8';
+  const unit=spec.unit||''; const narrow=el.clientWidth<420; const ap=L().approx;
+  const font={fontFamily:getComputedStyle(document.body).fontFamily,fontSize:13,color:ink2};
+  const cats=spec.data.map(d=>String(d.x));
+  let opt;
+  if(spec.type==='bar'){
+    const max=Math.max(...spec.data.map(d=>d.y));
+    opt={animation:false,grid:{left:8,right:80,top:4,bottom:4,containLabel:true},
+      xAxis:{type:'value',min:0,max:max*1.05,show:false},
+      yAxis:{type:'category',data:cats,inverse:true,axisTick:{show:false},axisLine:{show:false},axisLabel:{...font,color:ink,fontSize:14}},
+      tooltip:{trigger:'item',confine:true,backgroundColor:resolveColor('var(--elev)'),borderWidth:0,textStyle:{...font,color:ink},formatter:p=>`${esc(p.name)}<br><b>${ap}${p.value}${unit}</b>`},
+      series:[{type:'bar',data:spec.data.map(d=>d.y),barWidth:22,itemStyle:{color:main,borderRadius:[0,6,6,0]},label:{show:true,position:'right',...font,color:ink,fontSize:14,fontWeight:600,formatter:p=>ap+p.value+unit}}]};
+  } else if(spec.type==='range'){
+    const band=spec.band;
+    const hi=Math.max(...spec.data.map(d=>d.high));
+    opt={animation:false,grid:{left:8,right:narrow?64:96,top:28,bottom:8,containLabel:true},
+      xAxis:{type:'value',min:0,max:Math.ceil(hi*1.1/50)*50,interval:50,axisLabel:{...font,formatter:v=>(narrow&&v%100)?'':v+unit},splitLine:{lineStyle:{color:sep}},axisLine:{show:false}},
+      yAxis:{type:'category',data:cats,inverse:true,axisTick:{show:false},axisLine:{show:false},axisLabel:{...font,color:ink,fontSize:14}},
+      tooltip:{trigger:'item',confine:true,backgroundColor:resolveColor('var(--elev)'),borderWidth:0,textStyle:{...font,color:ink},formatter:p=>{const d=spec.data[p.dataIndex];return `${esc(d.x)}<br><b>${ap}${d.low}–${d.high}${unit}${d.open?L().orMore:''}</b>`}},
+      series:[
+        {type:'bar',stack:'r',data:spec.data.map(d=>d.low),itemStyle:{color:'transparent'},barWidth:22,silent:true,tooltip:{show:false},
+          markArea:band?{silent:true,itemStyle:{color:bg2,opacity:.7},label:{show:true,position:'top',...font,formatter:band.label+` ${band.from}–${band.to}${unit}`},data:[[{xAxis:band.from},{xAxis:band.to}]]}:undefined},
+        {type:'bar',stack:'r',data:spec.data.map(d=>Math.max(d.high-d.low,3)),barWidth:22,itemStyle:{color:main,borderRadius:6},
+          label:{show:true,position:'right',...font,color:ink,fontSize:14,fontWeight:600,formatter:p=>{const d=spec.data[p.dataIndex];return `${d.low}–${d.high}${unit}${d.open?'+':''}`}}}
+      ]};
+  }
+  let c=echarts.getInstanceByDom(el); if(c) c.dispose();
+  c=echarts.init(el,null,{renderer:'svg'}); c.setOption(opt);
+  liveCharts.push({el,spec});
+}
+let ro=null;
+function mountCharts(doc,scope){
+  liveCharts.length=0;
+  scope.querySelectorAll('figure.chart').forEach(f=>{const spec=doc.charts[+f.dataset.ci];const cv=f.querySelector('.cv');cv.style.height=(spec.type==='range'?60+spec.data.length*48:40+spec.data.length*44)+'px';drawChart(cv,spec)});
+  if(ro) ro.disconnect(); ro=new ResizeObserver(()=>liveCharts.forEach(x=>{const c=echarts.getInstanceByDom(x.el);c&&c.resize()}));
+  scope.querySelectorAll('figure.chart .cv').forEach(el=>ro.observe(el));
+}
+function redrawCharts(){ const list=liveCharts.filter(x=>x.el.isConnected); liveCharts.length=0; list.forEach(x=>drawChart(x.el,x.spec)); }
+new MutationObserver(()=>redrawCharts()).observe(root,{attributes:true,attributeFilter:['data-theme','data-kn-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawCharts);
+
+/* ---------- views ---------- */
+const app=document.getElementById('app');
+const navTitle=document.getElementById('navTitle');
+function itemMeta(it){ return it.full? (()=>{const d=parseDoc(it.id);return {...d.fm,id:it.id,excerpt:null,_doc:d}})() : loc(it); }
+function allItems(){ return LIST.map(itemMeta); }
+function firstSummary(doc){const t=document.createElement('div');t.innerHTML=doc.html;const li=t.querySelector('ul li');return li?li.textContent.replace(/^[^：:]*[：:]\s*/,''):''}
+function cardHTML(it,opts={}){
+  const free=(it.access?it.access.free_until:it.free_until)==='none';
+  const ex=it.excerpt||(it._doc?firstSummary(it._doc):'');
+  const pod=it.type==='podcast-notes';
+  const title=it.title;
+  const meta=pod?`<span>${esc(it.series)}</span><span>${fmtDate(it.published_at)}</span>`:(it.coverage?`<span>${esc(it.coverage)}</span>`:'');
+  const freeTag=free&&S.member!=='member'?`<span class="free">${L().free}</span>`:'';
+  return `<div class="note-card"><div class="kind">${L().kinds[it.type]}${freeTag}</div><h3><a class="card-link" href="#note-${esc(it.id)}">${esc(title)}</a></h3>${meta?`<div class="meta">${meta}</div>`:''}${ex?`<p>${esc(ex)}</p>`:''}${opts.extra||''}${(it.tickers||[]).length&&!opts.noTk?`<div class="tks">${it.tickers.slice(0,5).map(t=>`<a class="tk" translate="no" href="#stock-${slugTk(t)}" aria-label="${esc(TN(t))} ${esc(t)}">${esc(t)}</a>`).join('')}</div>`:''}</div>`;
+}
+
+function viewHome(filter){
+  document.title='KaiNotes';
+  const items=allItems();
+  const latestDay=items.map(i=>dayKey(i.published_at)).sort().pop();
+  const today=items.filter(i=>dayKey(i.published_at)===latestDay).sort((a,b)=>b.published_at.localeCompare(a.published_at));
+  const f=filter||'all';
+  const shown=items.filter(i=>(f==='all'?!today.includes(i):i.type===f));
+  const groups={}; shown.forEach(i=>{(groups[dayKey(i.published_at)]=groups[dayKey(i.published_at)]||[]).push(i)});
+  const counts={}; items.forEach(i=>(i.tickers||[]).forEach(t=>counts[t]=(counts[t]||0)+1));
+  let hot=Object.entries(counts).sort((a,b)=>b[1]-a[1]); if(hot.filter(x=>x[1]>1).length>=3) hot=hot.filter(x=>x[1]>1); hot=hot.slice(0,8);
+  app.innerHTML=`<div class="home">
+    <h1 class="large-title">${L().today}</h1>
+    <div class="focus-row${today.length>1?' multi':''}">${today.map(t=>{const pod=t.type==='podcast-notes';const ex=t.excerpt||(t._doc?firstSummary(t._doc):'');return `<a class="focus-card" href="#note-${esc(t.id)}"><div class="kind">${L().kinds[t.type]}</div><h2>${esc(t.title)}</h2>${pod?`<div class="meta">${esc(t.series)}　${fmtDate(t.published_at)}</div>`:(t.coverage?`<div class="meta">${esc(t.coverage)}</div>`:'')}<p>${esc(twoSentences(ex))}</p><span class="more">${L().readMore}</span></a>`}).join('')}</div>
+    ${today.length>1?`<div class="focus-nav"><button class="fn-arrow" data-d="-1" aria-label="上一張" disabled>${ICON.chev}</button><div class="focus-dots">${today.map((t,i)=>`<button data-i="${i}" aria-label="${i+1} / ${today.length}"><span${i?'':' class="on"'}></span></button>`).join('')}</div><button class="fn-arrow" data-d="1" aria-label="下一張">${ICON.chev}</button></div>`:''}
+    <div class="filters"><div class="seg has-thumb" id="typeSeg" role="group" aria-label="${L().filterAria}"><span class="seg-thumb" aria-hidden="true"></span>${L().filters.map(([v,l])=>`<button data-v="${v}" aria-pressed="${v===f}">${l}</button>`).join('')}</div></div>
+    <div id="homeList">${Object.entries(groups).map(([k,arr])=>`<h2 class="day">${fmtDate(arr[0].published_at,false)}</h2><div class="home-grid">${arr.map(i=>cardHTML(i)).join('')}</div>`).join('')}</div>
+  </div>`;
+  const fr=app.querySelector('.focus-row.multi'); if(fr){ let cur=0; const go=i=>{i=Math.max(0,Math.min(fr.children.length-1,i));const c=fr.children[i];fr.scrollTo({left:c.offsetLeft-fr.firstElementChild.offsetLeft,behavior:'smooth'})};
+  app.querySelector('.focus-nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d)go(cur+ +b.dataset.d);else go(+b.dataset.i)}); fr.addEventListener('scroll',()=>{const cards=[...fr.children];const x=fr.scrollLeft;let k=0;cards.forEach((c,i)=>{if(Math.abs(c.offsetLeft-fr.offsetLeft-x)<Math.abs(cards[k].offsetLeft-fr.offsetLeft-x))k=i});cur=k;app.querySelectorAll('.focus-dots span').forEach((d,i)=>d.classList.toggle('on',i===k));const ar=app.querySelectorAll('.fn-arrow');ar[0].disabled=k===0;ar[1].disabled=k===cards.length-1},{passive:true}); }
+  {const seg=app.querySelector('#typeSeg'), thumb=seg.querySelector('.seg-thumb'), btns=[...seg.querySelectorAll('button')];
+   const place=b=>{ thumb.style.width=b.offsetWidth+'px'; thumb.style.transform=`translateX(${b.offsetLeft}px)`; };
+   const renderList=v=>{
+     const sub=LIST.filter(i=>v==='all'||i.type===v); const gr={}; sub.forEach(i=>{if(!i.published_at)return;const k=i.published_at.slice(0,10);(gr[k]=gr[k]||[]).push(i)});
+     app.querySelector('#homeList').innerHTML=Object.entries(gr).map(([k,arr])=>`<h2 class="day">${fmtDate(arr[0].published_at,false)}</h2><div class="home-grid">${arr.map(i=>cardHTML(i)).join('')}</div>`).join('');
+   };
+   const setFilter=(v,refresh)=>{
+     homeFilter=v; btns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
+     place(btns.find(b=>b.dataset.v===v)||btns[0]);
+     renderList(v);
+     if(refresh&&api.on()){ api.get('notes').then(rows=>{ if(Array.isArray(rows)){ LIST=rows.map(n=>({...n,tickers:(n.tickers||[]).map(String)})); renderList(homeFilter); toast('已更新筆記列表'); } }).catch(e=>console.warn('refresh notes',e)); }
+     else if(refresh) toast('已重新整理');
+   };
+   const active=btns.find(b=>b.getAttribute('aria-pressed')==='true')||btns[0];
+   thumb.style.transition='none'; place(active); requestAnimationFrame(()=>{thumb.style.transition=''});
+   new ResizeObserver(()=>place(btns.find(b=>b.getAttribute('aria-pressed')==='true')||btns[0])).observe(seg);
+   let drag=null, justDragged=false;
+   seg.addEventListener('pointerdown',e=>{
+     if(e.button>0) return;
+     const act=btns.find(b=>b.getAttribute('aria-pressed')==='true')||btns[0];
+     drag={id:e.pointerId,x0:e.clientX,left0:act.offsetLeft,w:act.offsetWidth,moved:false,btn:e.target.closest('button')};
+   });
+   seg.addEventListener('pointermove',e=>{
+     if(!drag) return; const dx=e.clientX-drag.x0;
+     if(!drag.moved&&Math.abs(dx)>8){ drag.moved=true; seg.classList.add('dragging'); try{seg.setPointerCapture(drag.id)}catch(_){} }
+     if(!drag.moved) return;
+     const x=Math.max(2,Math.min(seg.clientWidth-2-drag.w,drag.left0+dx));
+     thumb.style.transform=`translateX(${x}px)`;
+     const cx=x+drag.w/2; let near=btns[0],best=1e9;
+     btns.forEach(b=>{const d=Math.abs(b.offsetLeft+b.offsetWidth/2-cx);if(d<best){best=d;near=b}});
+     drag.near=near; btns.forEach(b=>b.setAttribute('aria-pressed',String(b===near)));
+   });
+   const endDrag=()=>{
+     if(!drag) return; const d=drag; drag=null; seg.classList.remove('dragging');
+     if(d.moved){ justDragged=true; setTimeout(()=>{justDragged=false},50); const t=d.near||btns[0]; setFilter(t.dataset.v,false); }
+   };
+   seg.addEventListener('pointerup',endDrag); seg.addEventListener('pointercancel',endDrag);
+   seg.addEventListener('click',e=>{
+     if(justDragged) return;
+     const b=e.target.closest('button'); if(!b) return;
+     setFilter(b.dataset.v, b.dataset.v===homeFilter);
+   });
+  }
+  const hc=app.querySelector('#hotChips'), hn=app.querySelector('#hotNav'); if(hc&&hn) bindHScroll(hc,hn,()=>Math.max(160,hc.clientWidth*.75));
+  navTitle.textContent='';
+}
+let homeFilter='all';
+
+function viewStock(code){
+  const items=allItems().filter(i=>(i.tickers||[]).includes(code));
+  const name=TN(code);
+  document.title=`${name} ${code}｜KaiNotes`;
+  const full=items.find(i=>i._doc);
+  let extraFor={};
+  if(full){
+    const secs=buildSections(prepDoc(full._doc));
+    const rows=[];
+    secs.forEach(s=>s.el.querySelectorAll('.card').forEach(card=>{
+      const k=card.dataset.k; const lbl=card.querySelector('.lbl'); if(!lbl) return;
+      const relHas=s.el.querySelector('.related')&&s.el.querySelector('.related').textContent.includes(code);
+      card.querySelectorAll('li').forEach(li=>{ if(li.textContent.includes(code)||relHas) { const st=li.querySelector('strong'); rows.push({k,l:lbl.textContent,t:st?st.textContent.replace(/[：:]$/,''):li.textContent.slice(0,30)}) } });
+    }));
+    if(rows.length) extraFor[full.id]=`<div style="margin-top:12px;display:grid;gap:8px">${rows.slice(0,4).map(r=>`<div style="font-size:15px;line-height:1.5"><span class="lbl lbl-${r.k}" style="display:inline-block;font-size:13px;font-weight:600;border-radius:7px;padding:1px 8px;margin-right:8px">${esc(r.l)}</span>${esc(r.t)}</div>`).join('')}</div>`;
+  }
+  app.innerHTML=`<div class="home"><h1 class="large-title" translate="no">${esc(name)}</h1><p class="sub" translate="no">${esc(code)}　${/^\d{4}$/.test(code)?L().tw:L().us}　${L().mentioned(items.length)}</p>
+  <div class="home-grid" style="margin-top:24px">${items.map(i=>cardHTML(i,{extra:extraFor[i.id]||'',noTk:true})).join('')||`<p class="sub">${L().noMention}</p>`}</div></div>`;
+  navTitle.textContent='';
+}
+
+function viewPodcasts(){
+  const items=allItems().filter(i=>i.type==='podcast-notes');
+  const shows=Object.keys(SHOWS).map(name=>{const eps=items.filter(i=>i.series===name).sort((a,b)=>b.published_at.localeCompare(a.published_at));return {name,eps}}).filter(x=>x.eps.length).sort((a,b)=>b.eps[0].published_at.localeCompare(a.eps[0].published_at));
+  document.title=`${L().podcasts}｜KaiNotes`;
+  app.innerHTML=`<div class="home"><h1 class="large-title">${L().podcasts}</h1><p class="sub">${L().nShows(shows.length)}</p>
+  <div class="ep-list">${shows.map(sh=>`<div class="ep show-row"><a class="ep-link" href="#show-${showSlug(sh.name)}">${coverTile(sh.name,sh.eps)}<span style="flex:1;min-width:0"><span class="ep-title" style="display:block;margin:0">${esc(sh.name)}</span><span class="ep-date" style="display:block">${esc(sh.eps[0].host)}　${L().nNotesLong(sh.eps.length)}</span><span class="ep-ex">${L().latest}${esc(sh.eps[0].title)}</span></span>${ICON.chev.replace('<svg','<svg class="chev"')}</a></div>`).join('')}</div></div>`;
+  navTitle.textContent='';
+}
+
+function viewShow(slug){
+  const name=Object.keys(SHOWS).find(k=>SHOWS[k]===slug); if(!name) return viewHome();
+  const items=allItems().filter(i=>i.series===name).sort((a,b)=>b.published_at.localeCompare(a.published_at));
+  const host=items[0]&&items[0].host;
+  document.title=`${name}｜KaiNotes`;
+  app.innerHTML=`<div class="home"><h1 class="large-title">${esc(name)}</h1><p class="sub">${esc(host||'')}　${L().nNotesLong(items.length)}</p>
+  <div class="ep-list">${items.map(i=>{const ex=i.excerpt||(i._doc?firstSummary(i._doc):'');return `<div class="ep"><a class="ep-link" href="#note-${esc(i.id)}"><div class="ep-date">${fmtDate(i.published_at)}</div><div class="ep-title">${esc(i.title)}</div>${ex?`<div class="ep-ex">${esc(ex)}</div>`:''}</a>${i.source_url?`<a class="play" href="${esc(i.source_url)}" aria-label="${L().listenShort}: ${esc(i.title)}">${ICON.play}<span>${L().listenShort}</span></a>`:''}</div>`}).join('')}</div></div>`;
+  navTitle.textContent='';
+}
+
+function prepDoc(doc){
+  doc._titles={}; const t=document.createElement('div'); t.innerHTML=doc.html;
+  t.querySelectorAll('h2').forEach(h=>{const m=h.textContent.match(/\{#([\w-]+)\}/); if(m) doc._titles[m[1]]=h.textContent.replace(m[0],'').trim()});
+  return doc;
+}
+
+function viewArticle(id){
+  const it=LIST.find(x=>x.id===id); if(!it) return viewHome();
+  if(!it.full) return viewStub(loc(it));
+  const doc=prepDoc(parseDoc(id)); const fm=doc.fm; const T=L();
+  document.title=`${fm.title}｜KaiNotes`;
+  const sections=buildSections(doc);
+  sections.forEach(s=>tickerize(s.el,fm.tickers));
+  const cutAfter={summary:'summary','key-data':'keydata',none:null}[S.cut];
+  let cutIdx=sections.length; if(cutAfter){ const i=sections.findIndex(s=>s.kind===cutAfter); if(i>=0) cutIdx=i+1; }
+  const locked=S.member!=='member'&&cutIdx<sections.length;
+  app.innerHTML=`<div class="article"><article class="col" lang="${T.lang}" id="art">
+    <header class="a-head">
+      <a class="kind-pill" href="#type-${fm.type}">${T.kinds[fm.type]}</a>
+      <h1 class="a-title">${esc(fm.title)}</h1>
+      <div class="a-src"><div class="a-src-l"><p class="a-series"><a href="#show-${showSlug(fm.series)}">${esc(fm.series)}</a></p>
+      <p class="a-meta"><span>${esc(fm.host)}</span><span>${fmtDate(fm.published_at)}</span></p></div>
+      <button class="share-btn" id="shareBtn" aria-label="分享" title="分享">${ICON.share}</button>
+      <a class="play" href="${esc(fm.source_url)}" aria-label="${T.listen}" title="${T.listen}">${ICON.play}</a></div>
+      <button class="tk-card" id="quoteBtn" aria-label="${T.quotesAria}"><span class="tk-card-l"><span class="tk-card-t">${T.quotes}</span><span class="tk-card-s" translate="no">${fm.tickers.map(t=>esc(TN(t))).join(T.pJoin)}</span></span><span class="tk-card-n">${T.nTk(fm.tickers.length)}</span>${ICON.chev}</button>
+      <details class="toc-inline"><summary><span class="ti-t">${T.sections}</span><small>${T.nSec(sections.length)}</small>${ICON.chev}</summary><ul class="toc-list" id="tocInline"></ul></details>
+    </header>
+    <div class="body" id="body"></div>
+    <footer class="a-foot" id="foot"></footer>
+  </article><nav class="toc" aria-label="${T.toc}"><h4>${T.toc}</h4><ul class="toc-list" id="tocList"></ul></nav></div>`;
+  const body=app.querySelector('#body');
+  sections.forEach((s,i)=>{
+    if(!locked||i<cutIdx){ body.append(s.el); return; }
+    if(i===cutIdx){
+      const prev=document.createElement('section'); prev.id=s.id; prev.innerHTML=`<h2>${esc(s.title)}</h2>`;
+      const fade=document.createElement('div'); fade.className='paywall-fade';
+      const intro=s.el.querySelector('.intro')||s.el.querySelector('.card')||s.el.children[1]; if(intro) fade.append(intro.cloneNode(true));
+      prev.append(fade); body.append(prev);
+      const rest=sections.slice(cutIdx);
+      const topics=rest.filter(x=>x.kind==='topic'); const sum=k=>topics.reduce((a,x)=>a+(x.counts[k]||0),0);
+      const parts=[]; if(topics.length) parts.push(T.pTopics(topics.length,['bull','bear','neutral','split'].filter(k=>sum(k)).map(k=>T.pPoint(T.view[k],sum(k))).join(T.pJoin)));
+      const ch=rest.reduce((a,x)=>a+x.charts,0); if(ch) parts.push(T.pCharts(ch));
+      const st=rest.find(x=>x.kind==='strategy'); if(st) parts.push(T.pStrategy(st.counts.items));
+      const q=rest.find(x=>x.kind==='questions'); if(q) parts.push(T.pQuestions(q.counts.items));
+      const pw=document.createElement('div'); pw.className='paywall'; pw.id='paywall';
+      pw.innerHTML=`<h3>${T.pwTitle}</h3><p>${esc(T.pwBody(parts))}</p><ul class="locked-list">${rest.map(x=>`<li>${ICON.lock}${esc(x.title)}</li>`).join('')}</ul><button class="cap cap-accent" id="pwSub">${T.pwSub}</button><button class="login" id="pwLogin">${T.pwLogin}</button>`;
+      body.append(pw);
+    }
+  });
+  const recs=recommend(it,fm);
+  app.querySelector('#foot').innerHTML=`<p class="disclaimer">${T.disclaimer}</p>${recs.length?`<div class="rec-head"><h2>${T.sameShow}</h2><div class="rec-nav" hidden><button class="fn-arrow" data-d="-1" aria-label="往前" disabled>${ICON.chev}</button><button class="fn-arrow" data-d="1" aria-label="往後">${ICON.chev}</button></div></div><div class="rec-row">${recs.map(r=>`<a class="rec" href="#note-${esc(r.it.id)}"><span class="kind">${T.kinds[r.it.type]}${r.next?` · ${T.nextEp}`:r.prev?` · ${T.prevEp}`:''}</span><span class="rec-t">${esc(r.it.title)}</span>${(()=>{const ex=r.it.excerpt||(r.it._doc?firstSummary(r.it._doc):'');const t=twoSentences(ex);return t?`<span class="rec-x">${esc(t)}</span>`:''})()}<span class="rec-m">${r.it.series?esc(r.it.series)+' · '+fmtDate(r.it.published_at,false):esc(r.it.coverage||fmtDate(r.it.published_at,false))}</span></a>`).join('')}</div>`:''}`;
+  const rr=app.querySelector('.rec-row'); if(rr) bindRecRow(rr, app.querySelector('.rec-nav'));
+  app.querySelector('#quoteBtn').addEventListener('click',()=>openQuotes(fm.tickers));
+  app.querySelector('#shareBtn').addEventListener('click',()=>openShare(fm.title,api.shareUrl(id),{kind:T.kinds[fm.type],series:fm.series,date:fmtDate(fm.published_at,false)}));
+  const tocItems=sections.map((s,i)=>{const isLocked=locked&&i>=cutIdx;const c=s.counts;const tags=s.kind==='topic'&&!isLocked?['bull','bear','neutral','split'].filter(k=>c[k]).map(k=>`<a class="vt vt-${k}" href="#${s.id}-${k}" data-jump="${s.id}-${k}">${T.view[k]} ${c[k]}</a>`).join(''):'';return `<li><a href="#${s.id}" data-jump="${isLocked&&i>cutIdx?'paywall':s.id}" data-sec="${s.id}"><span>${esc(s.title)}</span>${isLocked?ICON.lock:''}</a>${tags?`<div class="toc-tags">${tags}</div>`:''}</li>`}).join('');
+  app.querySelector('#tocList').innerHTML=tocItems; document.getElementById('tocSheetList').innerHTML=tocItems;
+  app.querySelector('#tocInline').innerHTML=tocItems;
+  const pwSub=app.querySelector('#pwSub'); if(pwSub){pwSub.onclick=()=>toast(T.tSub);app.querySelector('#pwLogin').onclick=()=>{S.member='member';store.set('member','member');applyTheme();route();toast(L().tMember)}}
+  spyTitles={}; sections.forEach(x=>spyTitles[x.id]=x.title);
+  navTitle.innerHTML='';
+  mountCharts(doc,body);
+  setupScrollSpy(sections.filter((s,i)=>!locked||i<=cutIdx).map(s=>s.id));
+}
+
+function twoSentences(t){ if(!t) return ''; const m=String(t).match(/[^。！？!?]+[。！？!?]?|[^.]+(?:\.(?=\s|$))?/g)||[]; const parts=String(t).split(/(?<=[。！？!?])|(?<=\.)\s+/).filter(x=>x.trim()); return parts.slice(0,2).join(S.lang==='en'?' ':'').trim(); }
+function recommend(it,fm){
+  const all=LIST.filter(x=>x.id!==it.id).map(loc); const t0=fm.published_at; const out=[];
+  const prev=all.filter(x=>x.series===fm.series&&x.published_at<t0).sort((a,b)=>b.published_at.localeCompare(a.published_at))[0];
+  const next=all.filter(x=>x.series===fm.series&&x.published_at>t0).sort((a,b)=>a.published_at.localeCompare(b.published_at))[0];
+  if(next) out.push({it:next,next:true});
+  if(prev) out.push({it:prev,prev:true});
+  all.filter(x=>dayKey(x.published_at)===dayKey(t0)&&x!==prev&&x!==next).forEach(x=>out.push({it:x}));
+  all.filter(x=>x.published_at<t0&&!out.some(o=>o.it===x)).sort((a,b)=>b.published_at.localeCompare(a.published_at)).forEach(x=>{ if(out.length<5) out.push({it:x}); });
+  return out.slice(0,5);
+}
+function viewStub(it){
+  const T=L();
+  document.title=`${it.title}｜KaiNotes`;
+  app.innerHTML=`<div class="article"><article class="col" lang="${T.lang}"><header class="a-head"><a class="kind-pill" href="#type-${it.type}">${T.kinds[it.type]}</a><h1 class="a-title">${esc(it.title||T.types[it.type])}</h1>${it.series?`<p class="a-series"><a href="#show-${showSlug(it.series)}">${esc(it.series)}</a></p><p class="a-meta"><span>${esc(it.host)}</span><span>${fmtDate(it.published_at)}</span></p>`:`<p class="a-meta"><span>${esc(it.coverage)}</span></p>`}</header>
+  <section id="summary"><h2>${T.summary}</h2><div class="summary"><p style="margin:0 0 16px;line-height:1.75">${esc(it.excerpt)}</p></div></section>
+  <div class="paywall" style="margin-top:20px"><h3>${T.stubTitle}</h3><p>${T.stubBody}</p><a class="cap cap-accent" href="#note-yu-20261202">${T.stubCta}</a></div></article></div>`;
+  navTitle.textContent=it.title;
+}
+
+/* ---------- scroll: nav state, progress, toc highlight ---------- */
+let spyIds=[], spyTitles={};
+function setupScrollSpy(ids){spyIds=ids;onScroll()}
+function onScroll(){
+  const nav=document.getElementById('nav'); nav.classList.toggle('scrolled',scrollY>4);
+  const art=document.getElementById('art'); const prog=document.getElementById('progress');
+  if(art){ const h=art.querySelector('.a-title'); const secOn=!!(h&&h.getBoundingClientRect().bottom<56); navTitle.classList.toggle('on',secOn); nav.classList.toggle('sec-on',secOn);
+    const r=art.getBoundingClientRect(); const p=Math.min(1,Math.max(0,(-r.top)/Math.max(1,r.height-innerHeight))); prog.style.width=(p*100)+'%';
+    let cur=spyIds[0]; spyIds.forEach(id=>{const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<120)cur=id});
+    document.querySelectorAll('.toc-list a[data-sec]').forEach(a=>a.classList.toggle('cur',a.dataset.sec===cur));
+    const lbl=spyTitles[cur]||''; if(navTitle.dataset.cur!==lbl){ navTitle.dataset.cur=lbl; navTitle.innerHTML=lbl?`<span>${esc(lbl)}</span>${ICON.chev}`:''; navTitle.setAttribute('aria-label',`${L().toc}: ${lbl}`); }
+  } else { navTitle.classList.remove('on'); nav.classList.remove('sec-on'); prog.style.width='0'; }
+}
+addEventListener('scroll',onScroll,{passive:true});
+document.addEventListener('click',e=>{
+  const sl=e.target.closest('[data-sec-link]');
+  if(sl){
+    const sid=sl.dataset.secLink, secEl=document.getElementById(sid);
+    if(secEl) secEl.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+    const base=KN_API.canonical?`${KN_API.canonical}${location.pathname}`:location.href.split('#')[0]+(location.hash.match(/^#note-[^#]+/)?.[0]||'');
+    navigator.clipboard?.writeText(`${base}#${sid}`).then(()=>toast('已複製段落連結')).catch(()=>toast('已定位到該段落'));
+    return;
+  }
+  const a=e.target.closest('[data-jump]'); if(!a) return; e.preventDefault();
+  const el=document.getElementById(a.dataset.jump); hideSheet();
+  if(el){ const fold=el.closest('details')||el.querySelector(':scope > details.fold'); if(fold&&!fold.open) fold.open=true; }
+  if(el){ el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); }
+});
+
+/* ---------- router ---------- */
+function route(){
+  const h=location.hash.slice(1);
+ spyIds=[]; spyTitles={}; navTitle.dataset.cur='';
+  if(h.startsWith('note-')&&api.on()&&!MD_CACHE[h.slice(5)]){ app.innerHTML=`<p class="sub" style="padding-top:24px">${L().loading||'載入中…'}</p>`; api.note(h.slice(5)).then(route,err=>{console.warn(err);const it=LIST.find(x=>x.id===h.slice(5));if(it)viewStub(loc(it));else app.innerHTML=`<p class="sub" style="padding-top:24px">${L().loadFail}${esc(err.message)}</p>`}); return; }
+  try{
+    if(h.startsWith('note-')) viewArticle(h.slice(5));
+    else if(h.startsWith('stock-')) viewStock(unslugTk(h.slice(6)));
+    else if(h.startsWith('show-')) viewShow(h.slice(5));
+    else if(h==='type-podcast-notes') viewPodcasts();
+    else if(h.startsWith('type-')) { homeFilter=h.slice(5); viewHome(homeFilter); }
+    else viewHome(homeFilter);
+  }catch(err){ console.error(err); app.innerHTML=`<p class="sub" style="padding-top:24px">${L().loadFail}${esc(err.message)}</p>`; }
+  onScroll();
+}
+addEventListener('hashchange',()=>{ hideSheet(); const h=location.hash.slice(1); if(document.getElementById(h)&&!/^(note|stock|home|show|type)/.test(h)) return; route(); scrollTo(0,0); });
+applyPalette(); applyTheme();
+if(!location.hash&&!api.on()) history.replaceState(null,'','#note-yu-20261202');
+api.boot().catch(e=>console.warn('api.boot',e)).finally(()=>{if(api.on())document.getElementById('adminBtn').hidden=!S.admin;applyTheme();route()});
+}
+</script>
+
+</html>

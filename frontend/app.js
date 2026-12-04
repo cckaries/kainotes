@@ -1,0 +1,917 @@
+
+{
+const LOGO = "data:image/webp;base64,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";
+document.getElementById('logo').src = LOGO;
+document.querySelectorAll('.sheet').forEach(sh=>{const head=sh.querySelector('.sheet-head');if(!head)return;const body=document.createElement('div');body.className='sheet-body';while(head.nextSibling)body.appendChild(head.nextSibling);sh.appendChild(body)});
+
+const I18N = {
+ zh:{
+  kinds:{'podcast-notes':'Podcast','social-digest':'社群焦點','weekly':'週報','transcript':'逐字稿','broker-report':'券商報告'},
+  types:{'podcast-notes':'Podcast 筆記','social-digest':'社群財經焦點','weekly':'財經週報','transcript':'逐字稿','broker-report':'券商報告'},
+  view:{bull:'利多',bear:'利空',neutral:'中立',split:'分歧',advice:'建議',wrap:'小結'},
+  subscribe:'訂閱', home:'KaiNotes 首頁', settings:'顯示設定', done:'完成', toc:'段落', sections:'段落',
+  appearance:'外觀', auto:'自動', light:'淺色', dark:'深色', size:'字級', s:'小', m:'標準', l:'大', language:'語言',
+  cutLbl:'付費切點（預設值來自這篇的 frontmatter）', cutSummary:'摘要後', cutKey:'關鍵數據後', cutNone:'全文免費',
+  memberLbl:'以讀者身分檢視', guest:'未訂閱', member:'訂閱者', note:'正式網站只有管理者登入時才會出現這個面板；付費段落由伺服器端移除。', adminTitle:'管理者預覽', adminBtn:'管理', close:'關閉',
+  loading:'載入中…', today:'今日焦點', readMore:'閱讀全文', hot:'本週熱門個股', nNotes:n=>`${n} 篇`, filters:[['all','全部'],['podcast-notes','Podcast'],['social-digest','社群焦點'],['weekly','週報']],
+  filterAria:'篩選類型', free:'免費', listen:'收聽原集', listenShort:'收聽', transcript:'逐字稿', minutes:n=>`閱讀約 ${n} 分鐘`,
+  related:'相關個股', answerIn:'答案在', relatedSection:'相關段落', source:'資料：', approx:'約 ', orMore:' 以上',
+  pwTitle:'訂閱後閱讀完整筆記', pwBody:p=>`本篇還有 ${p.join('、')}。`, pwSub:'訂閱 KaiNotes', pwLogin:'已經訂閱？登入',
+  pTopics:(n,d)=>`${n} 個主題段（${d}）`, pPoint:(l,n)=>`${l} ${n} 點`, pJoin:'、', pCharts:n=>`${n} 張圖表`, pStrategy:n=>`投資策略 ${n} 點`, pQuestions:n=>`複習問題 ${n} 題`,
+  disclaimer:'KaiNotes 整理，僅供參考。', sameShow:'推薦閱讀', prevEp:'上一集', nextEp:'下一集', quotes:'相關個股', nTk:n=>`${n} 檔`, quotesAria:'查看相關個股', quoteAsOf:d=>`${d}收盤`, nSec:n=>`${n} 段`,
+  tw:'台股', us:'美股', mentioned:n=>`${n} 篇筆記提及`, noMention:'這週沒有筆記提到這檔個股。',
+  podcasts:'Podcast 節目', nShows:n=>`${n} 個節目`, nNotesLong:n=>`${n} 篇筆記`, latest:'最新：',
+  stubTitle:'這篇的完整內文不在原型裡', stubBody:'原型只收錄 12 月 2 日《游庭皓的財經皓角》一篇完整筆記，其他文章用來示範列表與個股頁。', stubCta:'看完整範例', summary:'摘要',
+  tSub:'訂閱與付款流程不在這版原型範圍內', tTranscript:'逐字稿頁會在下一版加入', tMember:'已切換為訂閱者預覽', loadFail:'頁面載入失敗：', chartFail:'圖表載入失敗',
+  up:'漲', down:'跌', rise:'漲', fall:'跌', flat:'平', lang:'zh-Hant-TW'
+ },
+ en:{
+  kinds:{'podcast-notes':'Podcast','social-digest':'Social','weekly':'Weekly','transcript':'Transcript','broker-report':'Broker'},
+  types:{'podcast-notes':'Podcast notes','social-digest':'Social digest','weekly':'Weekly review','transcript':'Transcript','broker-report':'Broker report'},
+  view:{bull:'Bullish',bear:'Bearish',neutral:'Neutral',split:'Divergence',advice:'Advice',wrap:'Takeaway'},
+  subscribe:'Subscribe', home:'KaiNotes home', settings:'Display', done:'Done', toc:'Contents', sections:'Sections',
+  appearance:'Appearance', auto:'Auto', light:'Light', dark:'Dark', size:'Text size', s:'Small', m:'Default', l:'Large', language:'Language',
+  cutLbl:'Paywall cut (default comes from the note\'s frontmatter)', cutSummary:'After summary', cutKey:'After key data', cutNone:'All free',
+  memberLbl:'View as', guest:'Not subscribed', member:'Subscriber', note:'On the live site this panel only appears when an admin is signed in, and paid sections are removed on the server.', adminTitle:'Admin preview', adminBtn:'Admin', close:'Close',
+  loading:'Loading…', today:'Today', readMore:'Read the digest', hot:'Trending tickers this week', nNotes:n=>`${n} ${n>1?'notes':'note'}`, filters:[['all','All'],['podcast-notes','Podcasts'],['social-digest','Social'],['weekly','Weekly']],
+  filterAria:'Filter by type', free:'Free', listen:'Listen', listenShort:'Listen', transcript:'Transcript', minutes:n=>`${n} min read`,
+  related:'Related tickers', answerIn:'Answer in', relatedSection:'related section', source:'Source: ', approx:'About ', orMore:' or more',
+  pwTitle:'Subscribe to read the full note', pwBody:p=>`This note also has ${p.join(', ')}.`, pwSub:'Subscribe to KaiNotes', pwLogin:'Already subscribed? Sign in',
+  pTopics:(n,d)=>`${n} topic sections (${d})`, pPoint:(l,n)=>`${n} ${l.toLowerCase()}`, pJoin:', ', pCharts:n=>`${n} ${n>1?'charts':'chart'}`, pStrategy:n=>`${n} strategy points`, pQuestions:n=>`${n} review questions`,
+  disclaimer:'Notes compiled by KaiNotes from the episode, for reference only and not investment advice.', sameShow:'Recommended', prevEp:'Previous episode', nextEp:'Next episode', quotes:'Tickers in this note', nTk:n=>`${n}`, quotesAria:'Show related tickers', quoteAsOf:d=>`Close, ${d}`, nSec:n=>`${n} sections`,
+  tw:'Taiwan', us:'US', mentioned:n=>`mentioned in ${n} ${n>1?'notes':'note'}`, noMention:'No notes mentioned this ticker this week.',
+  podcasts:'Podcasts', nShows:n=>`${n} shows`, nNotesLong:n=>`${n} ${n>1?'notes':'note'}`, latest:'Latest: ',
+  stubTitle:'This note is not in the prototype', stubBody:'The prototype includes one full note (游庭皓的財經皓角, Dec 2). The others show how lists and ticker pages work.', stubCta:'See the full example', summary:'Summary',
+  tSub:'Subscription and payment are not part of this prototype', tTranscript:'The transcript page comes in the next version', tMember:'Now previewing as a subscriber', loadFail:'Page failed to load: ', chartFail:'Chart failed to load',
+  up:'Up', down:'Down', rise:'Up', fall:'Down', flat:'Flat', lang:'en'
+ }
+};
+const NAMES = {zh:{'2330':'台積電','NVDA':'輝達','AAPL':'蘋果','GOOGL':'Alphabet','BRK.B':'波克夏','AXP':'美國運通','KO':'可口可樂','META':'Meta','2454':'聯發科','AVGO':'博通','MRVL':'邁威爾','2383':'台光電','3017':'奇鋐','2324':'仁寶','5904':'寶雅','3443':'創意'},
+ en:{'2330':'TSMC','NVDA':'NVIDIA','AAPL':'Apple','GOOGL':'Alphabet','BRK.B':'Berkshire','AXP':'American Express','KO':'Coca-Cola','META':'Meta','2454':'MediaTek','AVGO':'Broadcom','MRVL':'Marvell','2383':'Elite Material','3017':'Asia Vital Components','2324':'Compal','5904':'Poya','3443':'GUC'}};
+const VIEW = {'利多':'bull','利空':'bear','中立':'neutral','分歧':'split','建議':'advice','小結':'wrap','Bullish':'bull','Bearish':'bear','Neutral':'neutral','Divergence':'split','Advice':'advice','Takeaway':'wrap'};
+const KIND_BY_ID = {'summary':'summary','key-data':'keydata','strategy':'strategy','review':'questions','life':'appendix','joke':'appendix','books':'appendix','food':'appendix'};
+const SHOWS = {'游庭皓的財經皓角':'yu','博音':'boyin','科技浪 Tech.wav':'techwav','財報狗':'cbdog','韭菜畢業班':'leek'};
+const showSlug=n=>SHOWS[n]||'';
+/* Podcast cover art: production fills this from the show's RSS <itunes:image> (n8n already reads the feed)
+   or from the note frontmatter `show_cover`. Empty → the initial-letter tile is shown instead. */
+const SHOW_COVERS={};
+const showCover=(name,eps=[])=>(eps.find(e=>e.show_cover)||{}).show_cover||SHOW_COVERS[name]||'';
+const coverTile=(name,eps)=>{const c=showCover(name,eps);return `<span class="mono" aria-hidden="true">${c?`<img src="${esc(c)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}${esc(name.slice(0,1))}</span>`};
+
+let LIST = [
+ {id:'social-20261202-0934',type:'social-digest',title:'社群財經焦點',published_at:'2026-12-02T09:34+08:00',coverage:'12/01 17:23 – 12/02 09:34',excerpt:'本期市場聚焦於美股總體去槓桿結束後的反彈拐點、AI 運算架構的典範轉移，以及太空基礎設施的前瞻博弈。大摩 Michael Wilson 與 Bill Ackman 一致看多美股啟動新一輪攻勢，但市場對 AI 表外融資疑慮與 2027 年政經監管仍抱持警戒。',
+  en:{excerpt:'This edition focuses on the rebound turning point after US market deleveraging, a paradigm shift in AI compute architecture and the race for space infrastructure. Morgan Stanley\'s Michael Wilson and Bill Ackman both see a new leg up for US stocks, while the market stays wary of off-balance-sheet AI financing and 2027 regulation.'},tickers:['NVDA','2330'],free_until:'key-data'},
+ {id:'yu-20261202',full:true},
+ {id:'social-20261201-1723',type:'social-digest',title:'社群財經焦點',published_at:'2026-12-01T17:23+08:00',coverage:'12/01 09:05 – 12/01 17:23',excerpt:'近期市場焦點聚集於美股微觀結構演變、年末反彈的可持續性，以及半導體與 AI 算力供應鏈的瓶頸。',
+  en:{excerpt:'Attention is on shifts in US market microstructure, whether the year-end rebound can last, and bottlenecks in the semiconductor and AI compute supply chain.'},tickers:['NVDA'],free_until:'key-data'},
+ {id:'yu-20261201',type:'podcast-notes',source_url:'https://soundcloud.com/l9j0totnyhgh/2026-12-1-12-ai',series:'游庭皓的財經皓角',host:'游庭皓',title:'美股止跌了！12 月能解套嗎？老黃闖國會 AI 能翻身？',published_at:'2026-12-01T09:10+08:00',excerpt:'美股 11 月收長下影線，標普等權指數（RSP）已收復月內跌幅，市場呈現顯著的內部「校正回歸」與防禦輪動，大型科技權值股承壓而多數成分股維持平穩。',
+  en:{title:'US Stocks Stop Falling! Can December Bring Relief? Jensen Huang Goes to Congress — Can AI Recover?',excerpt:'US stocks closed November with a long lower shadow and the equal-weight S&P 500 (RSP) recovered its monthly loss, a clear internal rotation into defence while mega-cap tech stayed under pressure.'},tickers:['NVDA','META'],free_until:'key-data'},
+ {id:'social-20261201-0905',type:'social-digest',title:'社群財經焦點',published_at:'2026-12-01T09:05+08:00',coverage:'11/30 17:31 – 12/01 09:05',excerpt:'本期市場聚焦於 AI 算力基礎設施與硬體供應鏈的結構性變化、網路安全與密碼學的技術典範轉移，以及加密貨幣生態向傳統金融資產與「全資產品類」的靠攏。',
+  en:{excerpt:'This edition covers structural change in AI compute infrastructure and the hardware supply chain, a paradigm shift in security and cryptography, and crypto moving closer to traditional assets and "all asset classes".'},tickers:['NVDA','3443'],free_until:'key-data'},
+ {id:'boyin-253',type:'podcast-notes',source_url:'https://open.firstory.fm/story/cmwyfly9l02en01x3bw9f1sn5',series:'博音',host:'曾博恩',title:'股市裡，每個人都覺得自己是對的 ft. Vincent',published_at:'2026-11-30T16:02+08:00',excerpt:'本集邀請前 J.P. Morgan 執行董事、慢報共同創辦人 Vincent（余鎮文），深入探討個股研究框架、財報解讀方法與投資心態。',
+  en:{title:'In the Stock Market, Everyone Thinks They Are Right ft. Vincent',excerpt:'Former J.P. Morgan executive director and Slow Daily co-founder Vincent (余鎮文) on stock research frameworks, reading financial statements and investor mindset.'},tickers:['5904'],free_until:'none'},
+ {id:'techwav-31',type:'podcast-notes',source_url:'https://open.firstory.fm/story/cmx2qra3109ru01zfeqcpbxr4',series:'科技浪 Tech.wav',host:'哈利',title:'看多 AI，為什麼反而看空輝達和台積電？拆解 Leopold 的投資人信',published_at:'2026-11-30T12:02+08:00',excerpt:'本集探討知名避險基金 Situational Awareness LP 釋出的投資人信，以及 Google 推出的最新中型模型 Gemini 4 Neon。',
+  en:{title:'Bullish on AI, So Why Bearish on NVIDIA and TSMC? Unpacking Leopold\'s Investor Letter',excerpt:'A look at the investor letter from hedge fund Situational Awareness LP and Google\'s new mid-size model, Gemini 4 Neon.'},tickers:['NVDA','2330','GOOGL'],free_until:'summary'},
+ {id:'yu-20261130',type:'podcast-notes',source_url:'https://soundcloud.com/l9j0totnyhgh/2026-11-30',series:'游庭皓的財經皓角',host:'游庭皓',title:'台韓國家隊大護盤 誰能擋外資？恐慌退潮！低點已浮現？',published_at:'2026-11-30T09:03+08:00',excerpt:'美股感恩節後迎來顯著反彈，恐慌指數（VIX）單週暴跌 34%，顯示「殺估值」階段接近尾聲；然而信用市場避險情緒依然高漲。',
+  en:{title:'Taiwan and Korea Step In to Defend Markets. Can They Hold Off Foreign Selling? Panic Fades — Is the Bottom In?',excerpt:'US stocks rebounded sharply after Thanksgiving and the VIX fell 34% in a week, suggesting the de-rating phase is nearly over, though risk aversion in credit markets remains high.'},tickers:[],free_until:'key-data'},
+ {id:'cbdog-583',type:'podcast-notes',source_url:'https://open.firstory.fm/story/cmx20teo508pu01xkcso6gous',series:'財報狗',host:'財報狗',title:'長照產業輪廓，如何導入 AI 解決缺工現況 ft. Jubo 智齡科技康仕仲',published_at:'2026-11-30T07:02+08:00',excerpt:'臺灣已邁入超高齡社會（65 歲以上人口達 20%），預估 2035 年將攀升至 29%；臺灣長照整體產值目前約 3,500 億元，預期 10 年內將倍增至 6,500 億元。',
+  en:{title:'The Long-Term Care Industry and How AI Can Ease Staff Shortages ft. Jubo\'s 康仕仲',excerpt:'Taiwan is now a super-aged society (20% aged 65+), expected to reach 29% by 2035; long-term care is worth about NT$350 billion today and may reach NT$650 billion within 10 years.'},tickers:['2324'],free_until:'none'},
+ {id:'leek-279',type:'podcast-notes',source_url:'https://player.soundon.fm/p/70907bd6-d0ae-4b64-bc38-2bf48ae4fc36/episodes/53a4f16e-95ac-4013-a353-25b8f19ed171',series:'韭菜畢業班',host:'叔叔',title:'台股震盪不止！拆解馬斯克從地面算力到太空 AI 的布局，台灣誰能受惠？',published_at:'2026-11-29T13:25+08:00',excerpt:'SpaceX 獲 FCC 核准最多部署 100 萬顆衛星建立「Star Cloud」，以繞過地面算力面臨的電力、水資源與環保等瓶頸。',
+  en:{title:'Taiwan Stocks Keep Swinging! Musk\'s Move from Ground Compute to Space AI — Who in Taiwan Benefits?',excerpt:'SpaceX won FCC approval for up to 1 million satellites in a "Star Cloud" to get around the power, water and environmental limits of ground-based compute.'},tickers:['2383','3017'],free_until:'key-data'},
+ {id:'weekly-20261129',type:'weekly',title:'財經週報',published_at:'2026-11-29T09:56+08:00',coverage:'11/22 – 11/28',excerpt:'本週全球金融市場面臨極端流動性擠壓與去槓桿風暴。臺股經歷單週暴跌 7,641 點後上演千點急漲急跌的「猴市」洗盤。',
+  en:{excerpt:'Global markets faced an extreme liquidity squeeze and deleveraging this week. Taiwan stocks fell 7,641 points in a week, then swung by a thousand points a day in a choppy "monkey market".'},tickers:['2330','2454','AAPL','AVGO','MRVL'],free_until:'summary'}
+];
+
+/* ---------- settings ---------- */
+const store = {get(k,d){try{return localStorage.getItem('kn-'+k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem('kn-'+k,v)}catch(e){}}};
+
+/* =====================================================================
+   BACKEND INTEGRATION POINTS
+   Everything the page needs from a server goes through KN_API / api below.
+   KN_API.base empty  → prototype mode: embedded sample data, simulated login.
+   KN_API.base set    → every call goes to `${base}${path}`; see docs/04-api/api-contract.md
+   ===================================================================== */
+const KN_API={
+  base:'',                                   // e.g. 'https://kainotes.tw/wp-json/kainotes/v1'
+  paths:{
+    notes:'/notes',                          // GET  → NoteMeta[]            (list, newest first)
+    note:'/notes/{id}',                      // GET  → {id, markdown}        (paid sections already removed server-side)
+    quotes:'/quotes?symbols={symbols}',      // GET  → {asof, d:{SYM:{c,ch,intraday?:number[]}}}
+    me:'/me',                                // GET  → {member:'guest'|'member'|'admin', name?, avatar?, plan?, next_charge?}
+  },
+  links:{                                    // plain page links handled by WordPress / WooCommerce
+    login:'', logout:'', subscribe:'', profile:'', billing:'',
+    threads:'', telegram:'',
+  },
+  canonical:'',                              // e.g. 'https://kainotes.tw' — share links use `${canonical}/notes/{id}`
+};
+const MD_CACHE={};
+const api={
+  on:()=>!!KN_API.base,
+  url(key,vars={}){return KN_API.base+KN_API.paths[key].replace(/\{(\w+)\}/g,(_,k)=>encodeURIComponent(vars[k]??''))},
+  async get(key,vars){const r=await fetch(api.url(key,vars),{credentials:'include',headers:{Accept:'application/json'}});if(!r.ok)throw new Error(`${key} ${r.status}`);return r.json()},
+  /* boot: replace the embedded sample data with server data; any failed call keeps the sample */
+  async boot(){
+    if(!api.on()) return;
+    const [notes,me]=await Promise.allSettled([api.get('notes'),api.get('me')]);
+    if(notes.status==='fulfilled'&&Array.isArray(notes.value)) LIST=notes.value.map(n=>({...n,tickers:(n.tickers||[]).map(String)}));
+    if(me.status==='fulfilled'&&me.value){S.member=me.value.member==='guest'?'guest':'member';S.admin=me.value.member==='admin';S.me=me.value;}
+    const syms=[...new Set(LIST.flatMap(n=>n.tickers||[]))];
+    if(SHOW_QUOTES&&syms.length){try{const q=await api.get('quotes',{symbols:syms.join(',')});if(q&&q.d)QUOTES=q}catch(e){console.warn(e)}}
+    LIST.forEach(n=>{if(n.show_cover&&n.series&&!SHOW_COVERS[n.series])SHOW_COVERS[n.series]=n.show_cover});
+  },
+  /* make sure a note's markdown is available before rendering its page */
+  async note(id){
+    if(!api.on()||MD_CACHE[id]) return;
+    const r=await api.get('note',{id}); MD_CACHE[id]=r.markdown;
+    const it=LIST.find(x=>x.id===id); if(it) it.full=true;
+  },
+  link(name){return api.on()&&KN_API.links[name]||''},
+  shareUrl(id){return KN_API.canonical?`${KN_API.canonical}/notes/${encodeURIComponent(id)}`:location.href},
+};
+const S = {theme:store.get('theme','auto'),size:store.get('size','m'),cut:store.get('cut','key-data'),member:store.get('member','guest'),lang:'zh'}  /* English UI parked: Kai chose browser translation (2026-12-02) */;
+const L=()=>I18N[S.lang]||I18N.zh;
+const TN=t=>(NAMES[S.lang]||NAMES.zh)[t]||t;
+const root = document.documentElement;
+function applyTheme(){
+  if(S.theme==='auto') root.removeAttribute('data-kn-theme'); else root.setAttribute('data-kn-theme',S.theme);
+  root.lang=L().lang;
+  document.getElementById('subBtn').hidden = S.member==='member';
+  if(typeof renderAcct==='function') renderAcct();
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const v=L()[el.dataset.i18n]; if(typeof v==='string') el.textContent=v;});
+  document.querySelectorAll('[data-i18n-aria]').forEach(el=>{const v=L()[el.dataset.i18nAria]; if(typeof v==='string') el.setAttribute('aria-label',v);});
+  document.querySelectorAll('[data-set]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(S[g.dataset.set]===b.dataset.v))));
+  redrawCharts();
+}
+/* ---------- colour themes ----------
+   Each palette fills the same token set. Light and dark are chosen separately and remembered
+   (kn-light / kn-dark); "auto" follows the system and uses whichever of the two applies.
+   Add a palette here to add a theme; the settings sheet lists them automatically. */
+const PALETTES={
+  light:{
+    white:{name:'白色',bg:'#ffffff',bg2:'#f5f5f7',bg3:'#e9e9ee',elev:'#ffffff',ink:'#1d1d1f',ink2:'#6e6e73',nav:'rgba(255,255,255,.82)',tagBear:'#dcdce2',tagNeutral:'#ffffff',xbtn:'#f5f5f7'},
+    grey: {name:'淺灰',bg:'#ececee',bg2:'#e1e1e5',bg3:'#d5d5db',elev:'#f4f4f6',ink:'#1d1d1f',ink2:'#5f5f65',nav:'rgba(236,236,238,.85)',tagBear:'#c8c8cf',tagNeutral:'#f4f4f6',xbtn:'#e1e1e5'},
+    warm: {name:'米色',bg:'#f6f1e7',bg2:'#ece5d6',bg3:'#e0d7c4',elev:'#fbf8f1',ink:'#2b2620',ink2:'#6a6154',nav:'rgba(246,241,231,.85)',tagBear:'#d4c9b3',tagNeutral:'#fbf8f1',xbtn:'#ece5d6'}
+  },
+  dark:{
+    black:{name:'黑色',bg:'#141414',bg2:'#1f1f21',bg3:'#2c2c2e',elev:'#1f1f21',ink:'#f5f5f7',ink2:'#a1a1a6',nav:'rgba(20,20,20,.8)',tagBear:'#0e0e0f',tagNeutral:'#2c2c2e',xbtn:'#2c2c2e'},
+    contrast:{name:'高對比',bg:'#000000',bg2:'#141416',bg3:'#242428',elev:'#121214',ink:'#ffffff',ink2:'#c7c7cc',nav:'rgba(0,0,0,.86)',tagBear:'#000000',tagNeutral:'#242428',xbtn:'#242428'}
+  }
+};
+const PAL_VARS={bg:'--bg',bg2:'--bg2',bg3:'--bg3',elev:'--elev',ink:'--ink',ink2:'--ink2',nav:'--nav',tagBear:'--tag-bear',tagNeutral:'--tag-neutral',xbtn:'--xbtn'};
+S.light=PALETTES.light[store.get('light','white')]?store.get('light','white'):'white';
+S.dark=PALETTES.dark[store.get('dark','black')]?store.get('dark','black'):'black';
+const darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const effectiveTheme=()=>(S.theme==='dark'||(S.theme==='auto'&&darkMQ.matches))?'dark':'light';
+function syncPalGroups(){
+  const mode=effectiveTheme();
+  const showL=mode==='light'&&Object.keys(PALETTES.light).length>1;
+  const showD=mode==='dark'&&Object.keys(PALETTES.dark).length>1;
+  const l=document.getElementById('lightPalGroup'), d=document.getElementById('darkPalGroup');
+  l.classList.toggle('open',showL); l.setAttribute('aria-hidden',String(!showL));
+  d.classList.toggle('open',showD); d.setAttribute('aria-hidden',String(!showD));
+}
+darkMQ.addEventListener('change',()=>{ if(S.theme==='auto'){ syncPalGroups(); redrawCharts(); } });
+function applyPalette(deferVis){
+  const l=PALETTES.light[S.light], d=PALETTES.dark[S.dark];
+  for(const [k,v] of Object.entries(PAL_VARS)) root.style.setProperty(v,`light-dark(${l[k]},${d[k]})`);
+  root.dataset.knLight=S.light; root.dataset.knDark=S.dark;
+  document.querySelectorAll('.swatches').forEach(g=>{const mode=g.dataset.pal;
+    if(!g.children.length) g.innerHTML=Object.entries(PALETTES[mode]).map(([id,p])=>`<button class="swatch" role="radio" data-id="${id}"><i style="background:${p.bg}"><b style="background:${p.ink2}"></b></i>${p.name}</button>`).join('');
+    g.querySelectorAll('.swatch').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.id===S[mode])));});
+  // palette choices only appear under the mode they belong to, to keep the sheet short
+  if(!deferVis) syncPalGroups();
+}
+document.querySelectorAll('.swatches').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('.swatch');if(!b)return;
+  const mode=g.dataset.pal; if(S[mode]===b.dataset.id) return; S[mode]=b.dataset.id; store.set(mode,S[mode]);
+  if(S.theme!==mode&&S.theme!=='auto'){ S.theme=mode; store.set('theme',mode); }
+  switchTheme();}));
+/* theme change: the whole page cross-fades at once instead of each element changing colour on its own timer */
+function switchTheme(){
+  const apply=()=>{ root.classList.add('kn-theming'); applyPalette(true); applyTheme(); redrawCharts(); };
+  const done=()=>requestAnimationFrame(()=>{ root.classList.remove('kn-theming'); requestAnimationFrame(syncPalGroups); });
+  if(!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches){ applyPalette(); applyTheme(); redrawCharts(); return; }
+  document.startViewTransition(apply).finished.finally(done);
+}
+document.querySelectorAll('[data-set]').forEach(g=>g.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  const k=g.dataset.set; S[k]=b.dataset.v; store.set(k,S[k]); if(k==='theme') switchTheme(); else applyTheme();
+  if(k==='cut'||k==='member'||k==='lang'){ const y=scrollY; route(); if(k==='lang') scrollTo(0,0); else scrollTo(0,y); }
+}));
+
+/* ---------- sheets & toast ---------- */
+const scrim=document.getElementById('scrim');
+let openSheet=null, lastFocus=null;
+function showSheet(id){ lastFocus=document.activeElement; openSheet=document.getElementById(id); openSheet.classList.add('on'); scrim.classList.add('on'); openSheet.setAttribute('tabindex','-1'); openSheet.focus({preventScroll:true}); }
+function hideSheet(){ if(!openSheet) return; openSheet.classList.remove('on'); scrim.classList.remove('on'); openSheet=null; lastFocus&&lastFocus.focus&&lastFocus.focus({preventScroll:true}); }
+scrim.addEventListener('click',hideSheet);
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',hideSheet));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideSheet()});
+document.getElementById('settingsBtn').addEventListener('click',()=>showSheet('settingsSheet'));
+document.getElementById('adminBtn').addEventListener('click',()=>showSheet('adminSheet'));
+/* account: guest → person icon; signed in → avatar (live site: WordPress profile photo) */
+const AVATAR="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><rect width="60" height="60" fill="#dec7f6"/><text x="30" y="39" font-family="-apple-system,Helvetica,sans-serif" font-size="26" font-weight="600" text-anchor="middle" fill="#5b3d8a">K</text></svg>');
+function renderAcct(){
+  const m=S.member==='member', btn=document.getElementById('acctBtn'), av=document.getElementById('acctAvatar');
+  av.hidden=!m; btn.querySelector('.acct-ic').style.display=m?'none':''; if(m) av.src=S.me?.avatar||AVATAR; btn.setAttribute('aria-label',m?'會員：Kai':'登入或註冊');
+  document.getElementById('acctBody').innerHTML=m
+    ?`<div class="acct-head"><img src="${esc(S.me?.avatar||AVATAR)}" alt=""><div><b>${esc(S.me?.name||'Kai')}</b><small>${esc(S.me?(S.me.plan||'')+(S.me.next_charge?` · 下次扣款 ${fmtDate(S.me.next_charge,false)}`:''):'月訂閱 · 下次扣款 1月2日')}</small></div></div>
+      <ul class="acct-list"><li><button data-a="profile">個人資料${ICON.chev}</button></li><li><button data-a="plan">訂閱與付款${ICON.chev}</button></li></ul>
+      <ul class="acct-list"><li><button data-a="out" class="accent">登出</button></li></ul>`
+    :`<div class="acct-cta"><p>登入後可以閱讀已訂閱的完整筆記，也能管理訂閱與付款。</p><button class="cap cap-accent" data-a="login">登入</button><button class="cap cap-grey" data-a="sub">訂閱 KaiNotes</button></div>`;
+}
+document.getElementById('termsBtn').addEventListener('click',()=>showSheet('termsSheet'));
+document.querySelectorAll('[data-soc]').forEach(a=>{const href=KN_API.links[a.dataset.soc];if(href){a.href=href;a.target='_blank';a.rel='noopener';return}a.addEventListener('click',e=>{e.preventDefault();toast(a.dataset.soc==='threads'?'正式站會連到 KaiNotes 的 Threads 帳號':'正式站會連到 KaiNotes 的 Telegram 頻道')})});
+{const fab=document.getElementById('adminBtn'),ft=document.getElementById('siteFoot');const lift=()=>{const v=Math.max(0,Math.ceil(innerHeight-ft.getBoundingClientRect().top));fab.style.transform=v?`translateY(-${v}px)`:''};addEventListener('scroll',lift,{passive:true});addEventListener('resize',lift);new ResizeObserver(lift).observe(document.body);lift();}
+document.getElementById('acctBtn').addEventListener('click',()=>{renderAcct();showSheet('acctSheet')});
+document.getElementById('acctBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  const go={login:'login',out:'logout',sub:'subscribe',profile:'profile',plan:'billing'}[a]; if(api.link(go)){location.href=api.link(go);return}
+  if(a==='login'){S.member='member';store.set('member','member');hideSheet();applyTheme();route();toast('已登入（原型模擬）')}
+  else if(a==='out'){S.member='guest';store.set('member','guest');hideSheet();applyTheme();route();toast('已登出')}
+  else toast(a==='sub'?L().tSub:'會員資料頁不在這版原型範圍內');});
+document.getElementById('navTitle').addEventListener('click',()=>{ if(document.getElementById('art')) showSheet('tocSheet'); });
+/* drag a sheet down by its handle to close (phone layout) */
+document.querySelectorAll('.sheet').forEach(sh=>{
+  let y0=null,dy=0,t0=0;
+  sh.addEventListener('pointerdown',e=>{ if(innerWidth>=700||!e.target.closest('.grabber,.sheet-head')||e.target.closest('button')) return; y0=e.clientY;t0=performance.now();dy=0;sh.style.transition='none';try{sh.setPointerCapture(e.pointerId)}catch(_){} });
+  sh.addEventListener('pointermove',e=>{ if(y0===null) return; dy=Math.max(0,e.clientY-y0); sh.style.transform=`translateY(${dy}px)`; });
+  const end=()=>{ if(y0===null) return; y0=null; const v=dy/Math.max(1,performance.now()-t0); sh.style.transition=''; sh.style.transform=''; if(dy>90||(dy>24&&v>.5)) hideSheet(); };
+  sh.addEventListener('pointerup',end); sh.addEventListener('pointercancel',end);
+});
+/* stock quotes disabled until a free commercial US market data API is confirmed */
+const SHOW_QUOTES=false;
+/* sample closing quotes: the live site fills these from a market data API */
+let QUOTES={asof:'2026-12-01T14:30+08:00',d:{'2330':{c:1450,ch:25},'BRK.B':{c:498.2,ch:-1.85},'AAPL':{c:281.4,ch:1.12},'GOOGL':{c:296.19,ch:-3.79},'AXP':{c:368.5,ch:2.4},'KO':{c:70.85,ch:-0.31},'NVDA':{c:152.56,ch:-3.86},'META':{c:642.3,ch:-5.1},'2454':{c:1385,ch:-15},'AVGO':{c:333.55,ch:-8.31},'MRVL':{c:141.29,ch:-12.38},'2383':{c:612,ch:9},'3017':{c:1080,ch:-20},'2324':{c:33.1,ch:0.25},'5904':{c:402.5,ch:-2},'3443':{c:1525,ch:35}}};
+const isTW=t=>/^\d{4}$/.test(t);
+function sparkSVG(sym,q){
+  if(Array.isArray(q.intraday)&&q.intraday.length>1) return sparkPath(q.intraday,q.c-q.ch);
+  let seed=[...sym].reduce((a,c)=>a*31+c.charCodeAt(0),7)>>>0; const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+  // intraday: one point per 5 minutes of the session (TW 09:00-13:30 = 54, US 09:30-16:00 = 78); baseline = previous close
+  const n=isTW(sym)?55:79, prev=q.c-q.ch, amp=Math.max(Math.abs(q.ch),q.c*.006)*.28; const w=[0]; let m=0;
+  for(let i=1;i<n;i++){ m=m*.7+(rnd()-.5)*amp; w.push(w[i-1]+m); }
+  const v=w.map((x,i)=>prev+x+(q.ch-w[n-1])*i/(n-1));
+  return sparkPath(v,prev);
+}
+/* draws an intraday line against the previous close (dashed). `v` = prices in time order */
+function sparkPath(v,prev){
+  const n=v.length;
+  const lo=Math.min(prev,...v), hi=Math.max(prev,...v), H=30, W=64, pad=2;
+  const y=x=>pad+(H-2*pad)*(1-(x-lo)/Math.max(1e-9,hi-lo));
+  const pts=v.map((x,i)=>`${(i*W/(n-1)).toFixed(1)},${y(x).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" x2="${W}" y1="${y(prev).toFixed(1)}" y2="${y(prev).toFixed(1)}" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity=".35"/><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+function openQuotes(tickers){
+  const T=L(); const sub=document.getElementById('quoteSub');
+  const tw=tickers.filter(isTW), us=tickers.filter(t=>!isTW(t));
+  if(!SHOW_QUOTES){
+    sub.textContent=''; sub.hidden=true;
+    const row=t=>{ const tw=isTW(t);
+      return `<a class="qrow qrow-list" href="#stock-${slugTk(t)}" translate="no"><span class="qname"><b>${esc(tw?TN(t):t)}</b><small>${esc(tw?t:TN(t))}</small></span>${ICON.chev}</a>`; };
+    document.getElementById('quoteList').innerHTML=(tw.length?`<p class="qgrp">${T.tw}</p>${tw.map(row).join('')}`:'')+(us.length?`<p class="qgrp">${T.us}</p>${us.map(row).join('')}`:'');
+    showSheet('quoteSheet');
+    return;
+  }
+  sub.hidden=false;
+  const fmt=(x,tw)=>x.toLocaleString('en-US',{minimumFractionDigits:tw&&x>=100?0:2,maximumFractionDigits:2});
+  const sign=x=>x>0?'+':x<0?'−':'';
+  const row=t=>{ const q=QUOTES.d[t]; if(!q) return ''; const tw=isTW(t); const up=q.ch>0, flat=q.ch===0;
+    const cls=flat?'':(up===tw?'q-red':'q-green'); const pct=Math.abs(q.ch/(q.c-q.ch)*100).toFixed(2);
+    return `<a class="qrow" href="#stock-${slugTk(t)}" translate="no"><span class="qname"><b>${esc(tw?TN(t):t)}</b><small>${esc(tw?t:TN(t))}</small></span><span class="${cls}">${sparkSVG(t,q)}</span><span class="qpx"><b>${fmt(q.c,tw)}</b><small class="${cls}">${sign(q.ch)}${fmt(Math.abs(q.ch),tw)} (${sign(q.ch)}${pct}%)</small></span></a>`; };
+  sub.textContent=T.quoteAsOf(fmtDate(QUOTES.asof,false));
+  document.getElementById('quoteList').innerHTML=(tw.length?`<p class="qgrp">${T.tw}</p>${tw.map(row).join('')}`:'')+(us.length?`<p class="qgrp">${T.us}</p>${us.map(row).join('')}`:'');
+  showSheet('quoteSheet');
+}
+let toastT;
+function bindHScroll(row,nav,stepFn,ctrl){
+  const max=()=>row.scrollWidth-row.clientWidth;
+  const upd=()=>{const m=max();(ctrl||nav).hidden=m<4;const [p,n]=nav.querySelectorAll('button');p.disabled=row.scrollLeft<4;n.disabled=row.scrollLeft>m-4};
+  nav.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)row.scrollBy({left:+b.dataset.d*stepFn(),behavior:'smooth'})});
+  row.addEventListener('scroll',()=>requestAnimationFrame(upd),{passive:true});
+  new ResizeObserver(upd).observe(row); requestAnimationFrame(upd);
+}
+function bindRecRow(row,nav){
+  const step=()=>{const c=row.querySelector('.rec');return c?c.getBoundingClientRect().width+12:240};
+  const max=()=>row.scrollWidth-row.clientWidth;
+  bindHScroll(row,nav,step);
+  let lock=0;
+  row.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.shiftKey)return;const d=Math.sign(e.deltaY);if(!d)return;const m=max();if((d<0&&row.scrollLeft<4)||(d>0&&row.scrollLeft>m-4))return;e.preventDefault();const now=Date.now();if(now-lock<280)return;lock=now;row.scrollBy({left:d*step(),behavior:'smooth'})},{passive:false});
+}
+
+/* ---------- share sheet ---------- */
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(_){}
+  try{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(_){return false}
+}
+let qrLib=null;
+function loadQr(){return qrLib||(qrLib=new Promise((ok,no)=>{if(window.qrcode)return ok();const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.onload=ok;sc.onerror=()=>{qrLib=null;no()};document.head.appendChild(sc)}))}
+async function showQr(url){
+  const box=document.getElementById('shQr');
+  try{await loadQr()}catch(_){const ok=await copyText(url);toast(ok?'已複製連結，可貼到微信':'無法載入 QR Code');return}
+  const q=qrcode(0,'M');q.addData(url);q.make();
+  document.getElementById('shQrCode').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
+  box.hidden=false; box.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+/* IG story card: 1080×1920 PNG shared as a file (web can't open the Stories composer directly) */
+function wrapLines(ctx,text,maxW,maxLines){
+  const out=[];let line='';
+  const NOHEAD='，。、？！：；）」』…,.?!:;)%';
+  for(const ch of String(text)){ if(ctx.measureText(line+ch).width>maxW&&line&&!NOHEAD.includes(ch)){out.push(line);line=ch.trim()?ch:'';if(out.length===maxLines)break}else line+=ch }
+  if(out.length<maxLines&&line) out.push(line);
+  if(out.length===maxLines&&out.join('').length<String(text).length){let l=out[maxLines-1];while(l&&ctx.measureText(l+'…').width>maxW)l=l.slice(0,-1);out[maxLines-1]=l+'…'}
+  return out;
+}
+async function storyCard(title,meta){
+  const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const F='-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#eee0fa');g.addColorStop(1,'#f6effd');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const cx=72,cw=W-144,cy=360;
+  x.fillStyle='#ffffff';x.beginPath();x.roundRect(cx,cy,cw,1080,48);x.fill();
+  const pad=72,tx=cx+pad,tw=cw-pad*2;let y=cy+pad;
+  x.font=`600 34px ${F}`;const kw=x.measureText(meta.kind||'').width+48;
+  x.fillStyle='#eee0fa';x.beginPath();x.roundRect(tx,y,kw,64,32);x.fill();x.fillStyle='#5b3d8a';x.textBaseline='middle';x.fillText(meta.kind||'',tx+24,y+33);
+  y+=64+48;x.textBaseline='top';x.fillStyle='#1d1d1f';x.font=`700 76px ${F}`;
+  for(const l of wrapLines(x,title,tw,4)){x.fillText(l,tx,y);y+=100}
+  y+=24;x.font=`600 38px ${F}`;x.fillStyle='#1d1d1f';if(meta.series){x.fillText(meta.series,tx,y);y+=56}
+  x.font=`400 34px ${F}`;x.fillStyle='#6e6e73';x.fillText(meta.date||'',tx,y);y+=80;
+  if(meta.excerpt){x.font=`400 38px ${F}`;x.fillStyle='#3a3a3c';for(const l of wrapLines(x,meta.excerpt,tw,cy+1080-pad-y>=0?Math.max(1,Math.floor((cy+1080-pad-y)/60)):1)){x.fillText(l,tx,y);y+=60}}
+  try{const im=new Image();im.src=LOGO;await im.decode();x.save();x.beginPath();x.arc(cx+44,180,44,0,Math.PI*2);x.clip();x.drawImage(im,cx,136,88,88);x.restore()}catch(_){}
+  x.textBaseline='middle';x.font=`700 44px ${F}`;x.fillStyle='#1d1d1f';x.fillText('KaiNotes',cx+112,182);
+  x.textAlign='center';x.font=`400 32px ${F}`;x.fillStyle='#6e6e73';x.fillText('KaiNotes 整理，僅供參考。',W/2,cy+1080+80);
+  return new Promise(r=>c.toBlob(b=>r(b),'image/png'));
+}
+/* region from browser timezone + language only (no IP lookup, no extra cost) */
+function shareRegion(){
+  let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(_){}
+  const langs=(navigator.languages||[navigator.language||'']).join(',').toLowerCase();
+  if(/Asia\/(Taipei)/.test(tz)||/zh-tw/.test(langs)&&!/Asia\/(Hong_Kong|Macau|Shanghai|Chongqing|Urumqi)/.test(tz)) return 'tw';
+  if(/Asia\/(Hong_Kong|Macau)/.test(tz)||/zh-(hk|mo)/.test(langs)) return 'hk';
+  if(/Asia\/(Shanghai|Chongqing|Harbin|Urumqi)/.test(tz)||/zh-cn|zh-hans/.test(langs)) return 'cn';
+  if(/Asia\/Tokyo/.test(tz)||/^ja/.test(langs)) return 'jp';
+  if(/Asia\/Bangkok/.test(tz)||/^th/.test(langs)) return 'th';
+  return 'global';
+}
+const SHARE_ORDER={
+  tw:['line','facebook','messenger','instagram','threads','telegram','x','whatsapp','mail','wechat','weibo','qq'],
+  hk:['whatsapp','facebook','instagram','wechat','messenger','telegram','threads','x','mail','line','weibo','qq'],
+  cn:['wechat','weibo','qq','mail','telegram','whatsapp','x','facebook','instagram','threads','messenger','line'],
+  jp:['line','x','instagram','facebook','threads','messenger','whatsapp','telegram','mail','wechat','weibo','qq'],
+  th:['line','facebook','messenger','instagram','x','threads','whatsapp','telegram','mail','wechat','weibo','qq'],
+  global:['whatsapp','facebook','messenger','x','instagram','threads','telegram','line','mail','wechat','weibo','qq'],
+};
+function openShare(title,url,meta={}){
+  const u=encodeURIComponent(url), t=encodeURIComponent(title), tu=encodeURIComponent(title+'\n'+url);
+  const touch=matchMedia('(pointer:coarse)').matches;
+  const all={
+    line:{n:'LINE',href:`https://social-plugins.line.me/lineit/share?url=${u}`},
+    facebook:{n:'Facebook',href:`https://www.facebook.com/sharer/sharer.php?u=${u}`},
+    messenger:{n:'Messenger',...(touch?{href:`fb-messenger://share/?link=${u}`}:{act:'msg'})},
+    instagram:{n:'Instagram',act:'ig'},
+    threads:{n:'Threads',href:`https://www.threads.net/intent/post?text=${tu}`},
+    whatsapp:{n:'WhatsApp',href:`https://wa.me/?text=${tu}`},
+    telegram:{n:'Telegram',href:`https://t.me/share/url?url=${u}&text=${t}`},
+    x:{n:'X',href:`https://x.com/intent/post?text=${t}&url=${u}`},
+    wechat:{n:'微信',act:'wechat'},
+    weibo:{n:'微博',href:`https://service.weibo.com/share/share.php?url=${u}&title=${t}`},
+    qq:{n:'QQ',href:`https://connect.qq.com/widget/shareqq/index.html?url=${u}&title=${t}`},
+    mail:{n:'Email',href:`mailto:?subject=${t}&body=${tu}`},
+  };
+  const last=store.get('share-last','');
+  const order=[...new Set([...(all[last]?[last]:[]),...SHARE_ORDER[shareRegion()],...Object.keys(all)])];
+  const items=order.map(k=>({k,...all[k]}));
+  if(navigator.share) items.push({k:'more',n:'更多',act:'more'});
+  const cell=i=>i.href
+    ?`<li><a class="sh-item" data-k="${i.k}" href="${esc(i.href)}" target="_blank" rel="noopener noreferrer"><span class="sh-ic">${ICON[i.k]}</span>${i.n}</a></li>`
+    :`<li><button class="sh-item" data-k="${i.k}" data-act="${i.act}"><span class="sh-ic">${ICON[i.k]}</span>${i.n}</button></li>`;
+  const body=document.getElementById('shareBody');
+  body.innerHTML=`<div class="sh-link"><span class="sh-url" translate="no">${esc(url)}</span><button class="sh-copy" id="shCopy">${ICON.link}<span>複製連結</span></button></div><div class="sh-head"><h4 class="sh-grp">分享到</h4><div class="sh-nav" hidden><button class="fn-arrow" data-d="-1" aria-label="往前" disabled>${ICON.chev}</button><button class="fn-arrow" data-d="1" aria-label="往後">${ICON.chev}</button></div></div><ul class="sh-grid" id="shGrid">${items.map(cell).join('')}</ul><div class="sh-qr" id="shQr" hidden><div class="sh-qr-code" id="shQrCode"></div><p>用微信掃描 QR Code<small>開啟頁面後，點右上角「…」分享給朋友或朋友圈</small></p></div>`;
+  body.querySelectorAll('.sh-grid').forEach(g=>g.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<=Math.abs(e.deltaX)||g.scrollWidth<=g.clientWidth)return;const max=g.scrollWidth-g.clientWidth;if((e.deltaY<0&&g.scrollLeft<=0)||(e.deltaY>0&&g.scrollLeft>=max-1))return;e.preventDefault();g.scrollLeft+=e.deltaY},{passive:false}));
+  const grid=body.querySelector('#shGrid'), nav=body.querySelector('.sh-nav');
+  body.querySelectorAll('.sh-item').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.k!=='more')store.set('share-last',b.dataset.k)}));
+  const syncNav=()=>{const max=grid.scrollWidth-grid.clientWidth;nav.hidden=!matchMedia('(hover:hover)').matches||max<=1;nav.children[0].disabled=grid.scrollLeft<=1;nav.children[1].disabled=grid.scrollLeft>=max-1};
+  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>grid.scrollBy({left:+b.dataset.d*grid.clientWidth*.8,behavior:'smooth'}));
+  grid.addEventListener('scroll',syncNav,{passive:true});
+  const cp=body.querySelector('#shCopy');
+  cp.onclick=async()=>{const ok=await copyText(url);if(ok){cp.innerHTML=`${ICON.check}<span>已複製</span>`;setTimeout(()=>{cp.innerHTML=`${ICON.link}<span>複製連結</span>`},2000)}else toast('無法自動複製，請長按網址手動複製')};
+  const sys=()=>navigator.share({title,url}).catch(()=>{});
+  body.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
+    const a=b.dataset.act;
+    if(a==='more') return sys();
+    if(a==='ig'&&navigator.share&&touch){
+      const copied=await copyText(url);
+      try{
+        const ex=twoSentences((document.querySelector('#body p')||{}).textContent||'');
+        const blob=await storyCard(title,{...meta,excerpt:ex});
+        const file=new File([blob],'kainotes-story.png',{type:'image/png'});
+        if(navigator.canShare&&navigator.canShare({files:[file]})){
+          toast(copied?'已複製連結，在限時動態加上「連結」貼紙即可貼上':'在限時動態加上「連結」貼紙並貼上網址');
+          return navigator.share({files:[file]}).catch(()=>{});
+        }
+      }catch(_){}
+      return sys();
+    }
+    if(a==='wechat'&&!touch) return showQr(url);
+    const ok=await copyText(url);
+    const app_={ig:'Instagram 限時動態或私訊',msg:'Messenger',wechat:'微信'}[a];
+    toast(ok?`已複製連結，可貼到 ${app_}`:'無法自動複製，請手動複製網址');
+  });
+  body.querySelectorAll('a.sh-item').forEach(a=>a.addEventListener('click',()=>setTimeout(hideSheet,150)));
+  showSheet('shareSheet');
+  grid.scrollLeft=0; requestAnimationFrame(syncNav);
+}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
+document.getElementById('subBtn').addEventListener('click',e=>{if(api.link('subscribe')){e.currentTarget.href=api.link('subscribe');return}e.preventDefault();toast(L().tSub)});
+
+/* ---------- helpers ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slugTk=t=>t.replace('.','-');
+const unslugTk=s=>Object.keys(NAMES.zh).find(k=>slugTk(k)===s)||s;
+const ICON={
+ lock:'<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5Zm1.4 0h3.2V5a1.6 1.6 0 0 0-3.2 0v2Z"/></svg>',
+ chev:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>',
+ play:'<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.8v10.4a.8.8 0 0 0 1.2.7l8.6-5.2a.8.8 0 0 0 0-1.4L5.2 2.1a.8.8 0 0 0-1.2.7Z"/></svg>',
+ share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11M8 7.5l4-4 4 4M8.5 10.5H7a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1.5"/></svg>',
+ link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.1 1.1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.1-1.1"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+ facebook:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M13.4 21v-7.6H16l.4-3h-3V8.5c0-.9.3-1.5 1.5-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H7.8v3h2.6V21z"/></svg>',
+ threads:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M15.4 12v1.6a2.4 2.4 0 0 0 4.8 0V12a8.2 8.2 0 1 0-3.2 6.5"/></svg>',
+ instagram:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.8"/><circle cx="12" cy="12" r="3.7"/><circle cx="16.9" cy="7.1" r=".9" fill="currentColor" stroke="none"/></svg>',
+ telegram:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 4.5 3.5 11.2l5.6 2.1M20.5 4.5l-3 15-6.1-4.6M20.5 4.5 9.1 13.3v5l2.3-3.4"/></svg>',
+ x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4h4.2l10.8 16h-4.2z"/><path d="M19.2 4l-6 6.9M10.8 13.1 4.8 20"/></svg>',
+ whatsapp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-3.9A8.2 8.2 0 1 1 8.1 19z"/><path d="M9.4 8.3c.4-.3.8-.3 1 .1l.7 1.4c.1.3 0 .5-.2.7l-.5.5c.6 1.2 1.5 2.1 2.6 2.7l.5-.5c.2-.2.5-.3.7-.2l1.4.7c.4.2.4.7.1 1-.9.9-2.2 1-3.8-.2a9 9 0 0 1-2.4-2.4c-1.2-1.6-1.1-2.9-.1-3.8z" fill="currentColor" stroke="none"/></svg>',
+ messenger:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6c-4.7 0-8.4 3.4-8.4 7.9 0 2.4 1 4.5 2.8 6v3l2.9-1.6c.9.3 1.8.4 2.7.4 4.7 0 8.4-3.4 8.4-7.9S16.7 3.6 12 3.6z"/><path d="m7.6 13.6 3.2-3.4 2.5 2.3 3.1-3.3"/></svg>',
+ mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.2"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5"/></svg>',
+ line:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4C7.3 4 3.5 7 3.5 10.8c0 3.4 3 6.2 7.1 6.7.6.1.5.6.4 1.3l-.2 1c-.1.4.2.7.6.5 2.5-1.3 7.1-4.3 8.6-6.6.8-1 1.5-2 1.5-2.9C21.5 7 16.7 4 12 4z"/><text x="12" y="12.9" font-size="5.2" fill="currentColor" stroke="none" text-anchor="middle" font-weight="800" font-family="-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif">LINE</text></svg>',
+ wechat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 4.6c-3.6 0-6.5 2.4-6.5 5.4 0 1.7.9 3.2 2.4 4.2l-.6 2 2.3-1.2c.6.2 1.3.3 2 .3"/><path d="M15.2 9.6c3.2 0 5.8 2.1 5.8 4.7 0 1.4-.8 2.7-2 3.6l.5 1.8-2.1-1.1c-.7.2-1.4.3-2.2.3-3.2 0-5.8-2.1-5.8-4.7s2.6-4.6 5.8-4.6z"/><circle cx="7.4" cy="8.6" r=".9" fill="currentColor" stroke="none"/><circle cx="11.6" cy="8.6" r=".9" fill="currentColor" stroke="none"/><circle cx="13.4" cy="13.4" r=".8" fill="currentColor" stroke="none"/><circle cx="17" cy="13.4" r=".8" fill="currentColor" stroke="none"/></svg>',
+ weibo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 9.4c-3.9.7-6.8 3.4-6.4 6 .4 2.7 4 4.3 8 3.6 4-.6 6.9-3.3 6.5-5.9-.3-1.8-1.9-2.6-3.3-2.6"/><ellipse cx="10.8" cy="15.1" rx="2.7" ry="2.1"/><path d="M15.6 4.4a4.6 4.6 0 0 1 4.4 5.7M15.3 7.1a1.9 1.9 0 0 1 2 2.4"/></svg>',
+ qq:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><text x="12" y="16.2" font-size="11" fill="currentColor" stroke="none" text-anchor="middle" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,PingFang TC,Noto Sans TC,sans-serif">QQ</text></svg>',
+ more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>'
+};
+function fmtDate(iso,withTime=true){
+  const d=new Date(iso); const tz='Asia/Taipei';
+  const t=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:tz});
+  if(S.lang==='en'){ const s=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:tz}); return s+(withTime?`, ${t}`:''); }
+  const p=new Intl.DateTimeFormat('zh-TW',{month:'numeric',day:'numeric',weekday:'short',timeZone:tz}).formatToParts(d);
+  const g=k=>p.find(x=>x.type===k).value; return `${g('month')}月${g('day')}日 ${g('weekday')}`+(withTime?` ${t}`:'');
+}
+function dayKey(iso){return new Date(iso).toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'})}
+const loc=it=>S.lang==='en'&&it.en?{...it,...it.en}:it;
+
+/* ---------- markdown → article model ---------- */
+function parseDoc(id){
+  const el=(S.lang==='en'&&document.getElementById('md-'+id+'-en'))||document.getElementById('md-'+id);
+  const raw=(MD_CACHE[id]??el.textContent).replace(/^\s+/,'');
+  const m=raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+  const fm=jsyaml.load(m[1]); const body=m[2];
+  fm.tickers=(fm.tickers||[]).map(String);
+  const charts=[];
+  const renderer=new marked.Renderer();
+  const baseCode=renderer.code.bind(renderer);
+  renderer.code=(code,lang)=>{ if((lang||'').trim()==='chart'){charts.push(jsyaml.load(code));return `<div data-chart="${charts.length-1}"></div>`} return baseCode(code,lang) };
+  const html=marked.parse(body,{renderer,gfm:true});
+  const cjk=(body.match(/[一-鿿]/g)||[]).length; const words=(body.match(/[A-Za-z]+/g)||[]).length;
+  const minutes=S.lang==='en'?Math.max(1,Math.round(words/220)):Math.max(1,Math.round(cjk/450));
+  return {fm,html,charts,minutes};
+}
+function tickerize(root,known){
+  const codes=new Set([...known,...Object.keys(NAMES.zh)]);
+  const re=/[  ]?[(（]([A-Z]{1,5}(?:\.[A-Z])?|\d{4})[)）]/g;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(n=>{
+    const s=n.nodeValue; if(!re.test(s)) return; re.lastIndex=0;
+    const frag=document.createDocumentFragment(); let last=0,mm;
+    while((mm=re.exec(s))){ if(!codes.has(mm[1])) continue;
+      frag.append(s.slice(last,mm.index));
+      const a=document.createElement('a');a.className='tk';a.href='#stock-'+slugTk(mm[1]);a.setAttribute('translate','no');a.textContent=mm[1];
+      frag.append(a); last=mm.index+mm[0].length; }
+    if(last===0) return; frag.append(s.slice(last)); n.replaceWith(frag);
+  });
+}
+function leadSplit(li){
+  const st=li.querySelector(':scope > strong, :scope > p > strong'); if(!st) return;
+  const parent=st.parentNode; const rest=document.createElement('span'); rest.className='lead-rest';
+  let n=st.nextSibling; while(n){const nx=n.nextSibling; rest.append(n); n=nx;}
+  parent.append(rest);
+  if(li.closest('.summary')&&rest.firstChild&&rest.firstChild.nodeType===3) rest.firstChild.nodeValue=rest.firstChild.nodeValue.replace(/^\s*[：:]\s*/,'');
+}
+function buildSections(doc){
+  const tpl=document.createElement('div'); tpl.innerHTML=doc.html;
+  const sections=[]; let cur=null;
+  [...tpl.childNodes].forEach(node=>{
+    if(node.nodeType===1&&node.tagName==='H2'){
+      let t=node.textContent; let id=''; const mm=t.match(/\s*\{#([\w-]+)\}\s*$/); if(mm){id=mm[1];t=t.replace(mm[0],'')}
+      cur={id:id||'s'+sections.length,title:t.trim(),nodes:[]}; sections.push(cur);
+    } else if(cur) cur.nodes.push(node);
+  });
+  sections.forEach(s=>{
+    s.kind = KIND_BY_ID[s.id]||'topic';
+    s.counts={bull:0,bear:0,neutral:0,split:0}; s.charts=0;
+    s.el=renderSection(s,doc);
+  });
+  return sections;
+}
+function chartFigure(spec,idx){
+  return `<figure class="chart" data-ci="${idx}"><figcaption><div class="ct">${esc(spec.title||'')}</div></figcaption><div class="cv" role="img" aria-label="${esc(spec.title||'')}"></div><figcaption><div class="cs">${L().source}${esc(spec.source||'')}</div></figcaption></figure>`;
+}
+const RELATED_RE=/相關個股：|Related tickers:\s*/;
+function renderSection(s,doc){
+  const sec=document.createElement('section'); sec.id=s.id; sec.dataset.kind=s.kind;
+  const box=document.createElement('div'); s.nodes.forEach(n=>box.append(n.cloneNode(true)));
+  box.querySelectorAll('[data-chart]').forEach(ph=>{const i=+ph.dataset.chart;s.charts++;const w=document.createElement('div');w.className='chart-wrap';w.innerHTML=chartFigure(doc.charts[i],i);ph.replaceWith(w)});
+  const h2=`<h2><span>${esc(s.title)}</span>${s.id?`<button class="sec-link" type="button" data-sec-link="${esc(s.id)}" aria-label="複製段落連結" title="複製段落連結">${ICON.link}</button>`:''}</h2>`;
+  if(s.kind==='summary'){
+    sec.innerHTML=h2; const c=document.createElement('div'); c.className='summary'; c.append(...box.childNodes); sec.append(c);
+  } else if(s.kind==='keydata'){
+    sec.innerHTML=h2;
+    const tbl=box.querySelector('table'); const list=document.createElement('div'); list.className='kd';
+    tbl.querySelectorAll('tbody tr').forEach(tr=>{
+      const [a,b]=tr.children; const row=document.createElement('div'); row.className='kd-row';
+      const name=a.textContent.replace(/\*\*/g,'').trim(); const valHtml=b.innerHTML.replace(/\*\*/g,'');
+      let mv=''; const v=b.textContent;
+      const tw=/臺股|台股|加權|TAIEX/.test(name); const us=/美股|道瓊|那斯達克|標普|費城|Dow|Nasdaq|S&P/.test(name);
+      const up=/^(上漲|Up)/.test(v), dn=/^(下跌|Down)/.test(v);
+      if((tw||us)&&/^(持平|平盤|Flat|Unchanged)/i.test(v)) mv=`<span class="mv fl" title="${L().flat}" aria-hidden="true">=</span><span class="sr">${L().flat}</span>`;
+      else if((tw||us)&&(up||dn)){ const cls=up?'up':'dn'; mv=`<span class="mv ${cls}" title="${up?L().up:L().down}" aria-hidden="true">${up?'▲':'▼'}</span><span class="sr">${up?L().up:L().down}</span>`; }
+      else if(!tw&&!us){ const dDn=/^(回到.*以下|跌破|下滑|下降|一度降至|降至)|由.*下滑|^(Back below|Down from|Briefly fell|Fell)/i.test(v), dUp=/^(回升|上升|升至|升破|站上|突破)|^(Back above|Rose|Climbed|Up from)/i.test(v);
+        const dFl=/^(持平|平盤|大致持平|維持)|^(Flat|Unchanged|Steady)/i.test(v);
+        if(dFl) mv=`<span class="mv fl" title="${L().flat}" aria-hidden="true">=</span><span class="sr">${L().flat}</span>`; else if(dDn||dUp) mv=`<span class="mv ${dUp?'up':'dn'}" title="${dUp?L().rise:L().fall}" aria-hidden="true">${dUp?'▲':'▼'}</span><span class="sr">${dUp?L().rise:L().fall}</span>`; }
+      row.innerHTML=`<div class="kd-name">${esc(name)}</div><div class="kd-val">${valHtml.split(/<br\s*\/?>/i).map((x,i)=>`<span class="line">${i===0?mv:''}${x}</span>`).join('')}</div>`;
+      list.append(row);
+    });
+    tbl.replaceWith(list); sec.append(...box.childNodes);
+  } else if(s.kind==='topic'){
+    sec.innerHTML=h2; let card=null; const charts=[];
+    [...box.childNodes].forEach(n=>{
+      if(n.nodeType!==1){ if(n.textContent.trim()) (card||sec).append(n); return; }
+      if(n.tagName==='H3'&&VIEW[n.textContent.trim()]){
+        const k=VIEW[n.textContent.trim()]; card=document.createElement('div'); card.className='card view-'+k;
+        card.innerHTML=`<span class="lbl lbl-${k}">${esc(n.textContent.trim())}</span>`; sec.append(card); card.dataset.k=k; if(!sec.querySelector('#'+s.id+'-'+k)) card.id=s.id+'-'+k; return;
+      }
+      if(n.tagName==='P'&&!card&&RELATED_RE.test(n.textContent)){
+        const [intro,rel]=n.innerHTML.split(RELATED_RE); n.innerHTML=intro; n.classList.add('intro'); sec.append(n);
+        const codes=[...rel.matchAll(/[(（]([A-Z]{1,5}(?:\.[A-Z])?|\d{4})[)）]/g)].map(x=>x[1]);
+        const r=document.createElement('div'); r.className='related';
+        r.setAttribute('aria-label',L().related);r.setAttribute('role','group');
+        r.innerHTML=`<div class="chips">${codes.map(c=>`<a class="chip" translate="no" href="#stock-${slugTk(c)}">${esc(TN(c))} <small>${esc(c)}</small></a>`).join('')}</div><button class="rel-all" hidden aria-label="${L().quotesAria}">${L().nTk(codes.length)}${ICON.chev}</button>`;
+        const chips=r.querySelector('.chips'), allBtn=r.querySelector('.rel-all');
+        const upd=()=>{const over=chips.scrollWidth-chips.clientWidth>=4;allBtn.hidden=!over;r.classList.toggle('over',over)};
+        new ResizeObserver(upd).observe(chips); requestAnimationFrame(upd);
+        allBtn.addEventListener('click',()=>openQuotes(codes));
+        sec.append(r); return;
+      }
+      if(n.tagName==='P'&&!card){ n.classList.add('intro'); sec.append(n); return; }
+      if(n.classList&&n.classList.contains('chart-wrap')){ charts.push(n); card=null; return; }
+      if(card){ card.append(n); if(n.tagName==='UL'||n.tagName==='OL'){ s.counts[card.dataset.k]=(s.counts[card.dataset.k]||0)+n.children.length; } }
+      else sec.append(n);
+    });
+    if(charts.length){ const firstCard=sec.querySelector('.card'); charts.forEach(ch=>firstCard?sec.insertBefore(ch,firstCard):sec.append(ch)); }
+  } else if(s.kind==='strategy'){
+    sec.innerHTML=h2; sec.append(...box.childNodes);
+    s.counts.items=sec.querySelectorAll('li').length;
+  } else if(s.id==='joke'){
+    sec.innerHTML=h2;
+    let card=null;
+    const ensureCard=()=>{ if(!card){ card=document.createElement('div'); card.className='joke-card'; sec.append(card); } return card; };
+    const addItem=(li,isExt)=>{
+      const p=document.createElement('div'); p.className=isExt?'joke-ext':'joke-main';
+      p.innerHTML=li.innerHTML.replace(/^\s*(?:<strong>\s*)?(?:本文|傳達概念|延伸|寓意|Text|Joke|Takeaway|Concept)\s*(?:<\/strong>)?\s*[：:]\s*/i,'');
+      ensureCard().append(p);
+    };
+    [...box.childNodes].forEach(n=>{
+      if(n.nodeType!==1){ if(n.textContent.trim()) ensureCard().append(n); return; }
+      if(n.tagName==='H3'){ card=document.createElement('div'); card.className='joke-card'; sec.append(card); return; }
+      if(n.tagName==='UL'||n.tagName==='OL'){
+        [...n.children].forEach(li=>{
+          const t=li.textContent.trim();
+          const isExt=/^(傳達概念|延伸|寓意|Takeaway|Concept)\s*[：:]/i.test(t);
+          const sub=li.querySelector(':scope > ul, :scope > ol');
+          if(sub) sub.remove();
+          if(!isExt&&card&&card.querySelector('.joke-main')) card=null;
+          addItem(li,isExt);
+          if(sub) [...sub.children].forEach(sli=>addItem(sli,true));
+        });
+      } else ensureCard().append(n);
+    });
+  } else if(s.kind==='appendix'){
+    sec.innerHTML=h2; sec.append(...box.childNodes);
+  } else if(s.kind==='questions'){
+    sec.className='questions'; sec.innerHTML=h2;
+    const items=[...box.querySelectorAll('ol > li')]; s.counts.items=items.length;
+    const ol=document.createElement('ol');
+    items.forEach((li,i)=>{
+      const a=li.querySelector('a[href^="#"]'); const target=a?a.getAttribute('href').slice(1):''; if(a) a.remove();
+      const d=document.createElement('li'); d.innerHTML=`<details class="q"><summary><span class="n">${i+1}</span><span class="qt"></span>${ICON.chev}</summary><div class="ans"></div></details>`;
+      d.querySelector('.qt').innerHTML=li.innerHTML.trim().replace(/<\/strong>\s*[：:]\s*/,'</strong>');
+      if(target){ const sec2=doc._titles[target]; d.querySelector('.ans').innerHTML=`${L().answerIn} <a href="#${esc(target)}" data-jump="${esc(target)}">${esc(sec2||L().relatedSection)}</a>`; }
+      ol.append(d);
+    });
+    sec.append(ol);
+  } else { sec.innerHTML=h2; sec.append(...box.childNodes); }
+  sec.querySelectorAll('li').forEach(leadSplit);
+  return sec;
+}
+
+/* ---------- charts ---------- */
+const liveCharts=[];
+function resolveColor(v){const p=document.createElement('span');p.style.color=v;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c}
+function drawChart(el,spec){
+  if(!window.echarts) { el.textContent=L().chartFail; return; }
+  const ink=resolveColor('var(--ink)'), ink2=resolveColor('var(--ink2)'), sep=resolveColor('var(--sep)'), bg2=resolveColor('var(--bg3)');
+  const dark=(()=>{const m=resolveColor('var(--bg)').match(/\d+(\.\d+)?/g)||[255,255,255];return (0.299*m[0]+0.587*m[1]+0.114*m[2])<128})();
+  const main=dark?'#c9afe9':'#b694e8';
+  const unit=spec.unit||''; const narrow=el.clientWidth<420; const ap=L().approx;
+  const font={fontFamily:getComputedStyle(document.body).fontFamily,fontSize:13,color:ink2};
+  const cats=spec.data.map(d=>String(d.x));
+  let opt;
+  if(spec.type==='bar'){
+    const max=Math.max(...spec.data.map(d=>d.y));
+    opt={animation:false,grid:{left:8,right:80,top:4,bottom:4,containLabel:true},
+      xAxis:{type:'value',min:0,max:max*1.05,show:false},
+      yAxis:{type:'category',data:cats,inverse:true,axisTick:{show:false},axisLine:{show:false},axisLabel:{...font,color:ink,fontSize:14}},
+      tooltip:{trigger:'item',confine:true,backgroundColor:resolveColor('var(--elev)'),borderWidth:0,textStyle:{...font,color:ink},formatter:p=>`${esc(p.name)}<br><b>${ap}${p.value}${unit}</b>`},
+      series:[{type:'bar',data:spec.data.map(d=>d.y),barWidth:22,itemStyle:{color:main,borderRadius:[0,6,6,0]},label:{show:true,position:'right',...font,color:ink,fontSize:14,fontWeight:600,formatter:p=>ap+p.value+unit}}]};
+  } else if(spec.type==='range'){
+    const band=spec.band;
+    const hi=Math.max(...spec.data.map(d=>d.high));
+    opt={animation:false,grid:{left:8,right:narrow?64:96,top:28,bottom:8,containLabel:true},
+      xAxis:{type:'value',min:0,max:Math.ceil(hi*1.1/50)*50,interval:50,axisLabel:{...font,formatter:v=>(narrow&&v%100)?'':v+unit},splitLine:{lineStyle:{color:sep}},axisLine:{show:false}},
+      yAxis:{type:'category',data:cats,inverse:true,axisTick:{show:false},axisLine:{show:false},axisLabel:{...font,color:ink,fontSize:14}},
+      tooltip:{trigger:'item',confine:true,backgroundColor:resolveColor('var(--elev)'),borderWidth:0,textStyle:{...font,color:ink},formatter:p=>{const d=spec.data[p.dataIndex];return `${esc(d.x)}<br><b>${ap}${d.low}–${d.high}${unit}${d.open?L().orMore:''}</b>`}},
+      series:[
+        {type:'bar',stack:'r',data:spec.data.map(d=>d.low),itemStyle:{color:'transparent'},barWidth:22,silent:true,tooltip:{show:false},
+          markArea:band?{silent:true,itemStyle:{color:bg2,opacity:.7},label:{show:true,position:'top',...font,formatter:band.label+` ${band.from}–${band.to}${unit}`},data:[[{xAxis:band.from},{xAxis:band.to}]]}:undefined},
+        {type:'bar',stack:'r',data:spec.data.map(d=>Math.max(d.high-d.low,3)),barWidth:22,itemStyle:{color:main,borderRadius:6},
+          label:{show:true,position:'right',...font,color:ink,fontSize:14,fontWeight:600,formatter:p=>{const d=spec.data[p.dataIndex];return `${d.low}–${d.high}${unit}${d.open?'+':''}`}}}
+      ]};
+  }
+  let c=echarts.getInstanceByDom(el); if(c) c.dispose();
+  c=echarts.init(el,null,{renderer:'svg'}); c.setOption(opt);
+  liveCharts.push({el,spec});
+}
+let ro=null;
+function mountCharts(doc,scope){
+  liveCharts.length=0;
+  scope.querySelectorAll('figure.chart').forEach(f=>{const spec=doc.charts[+f.dataset.ci];const cv=f.querySelector('.cv');cv.style.height=(spec.type==='range'?60+spec.data.length*48:40+spec.data.length*44)+'px';drawChart(cv,spec)});
+  if(ro) ro.disconnect(); ro=new ResizeObserver(()=>liveCharts.forEach(x=>{const c=echarts.getInstanceByDom(x.el);c&&c.resize()}));
+  scope.querySelectorAll('figure.chart .cv').forEach(el=>ro.observe(el));
+}
+function redrawCharts(){ const list=liveCharts.filter(x=>x.el.isConnected); liveCharts.length=0; list.forEach(x=>drawChart(x.el,x.spec)); }
+new MutationObserver(()=>redrawCharts()).observe(root,{attributes:true,attributeFilter:['data-theme','data-kn-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawCharts);
+
+/* ---------- views ---------- */
+const app=document.getElementById('app');
+const navTitle=document.getElementById('navTitle');
+function itemMeta(it){ return it.full? (()=>{const d=parseDoc(it.id);return {...d.fm,id:it.id,excerpt:null,_doc:d}})() : loc(it); }
+function allItems(){ return LIST.map(itemMeta); }
+function firstSummary(doc){const t=document.createElement('div');t.innerHTML=doc.html;const li=t.querySelector('ul li');return li?li.textContent.replace(/^[^：:]*[：:]\s*/,''):''}
+function cardHTML(it,opts={}){
+  const free=(it.access?it.access.free_until:it.free_until)==='none';
+  const ex=it.excerpt||(it._doc?firstSummary(it._doc):'');
+  const pod=it.type==='podcast-notes';
+  const title=it.title;
+  const meta=pod?`<span>${esc(it.series)}</span><span>${fmtDate(it.published_at)}</span>`:(it.coverage?`<span>${esc(it.coverage)}</span>`:'');
+  const freeTag=free&&S.member!=='member'?`<span class="free">${L().free}</span>`:'';
+  return `<div class="note-card"><div class="kind">${L().kinds[it.type]}${freeTag}</div><h3><a class="card-link" href="#note-${esc(it.id)}">${esc(title)}</a></h3>${meta?`<div class="meta">${meta}</div>`:''}${ex?`<p>${esc(ex)}</p>`:''}${opts.extra||''}${(it.tickers||[]).length&&!opts.noTk?`<div class="tks">${it.tickers.slice(0,5).map(t=>`<a class="tk" translate="no" href="#stock-${slugTk(t)}" aria-label="${esc(TN(t))} ${esc(t)}">${esc(t)}</a>`).join('')}</div>`:''}</div>`;
+}
+
+function viewHome(filter){
+  document.title='KaiNotes';
+  const items=allItems();
+  const latestDay=items.map(i=>dayKey(i.published_at)).sort().pop();
+  const today=items.filter(i=>dayKey(i.published_at)===latestDay).sort((a,b)=>b.published_at.localeCompare(a.published_at));
+  const f=filter||'all';
+  const shown=items.filter(i=>(f==='all'?!today.includes(i):i.type===f));
+  const groups={}; shown.forEach(i=>{(groups[dayKey(i.published_at)]=groups[dayKey(i.published_at)]||[]).push(i)});
+  const counts={}; items.forEach(i=>(i.tickers||[]).forEach(t=>counts[t]=(counts[t]||0)+1));
+  let hot=Object.entries(counts).sort((a,b)=>b[1]-a[1]); if(hot.filter(x=>x[1]>1).length>=3) hot=hot.filter(x=>x[1]>1); hot=hot.slice(0,8);
+  app.innerHTML=`<div class="home">
+    <h1 class="large-title">${L().today}</h1>
+    <div class="focus-row${today.length>1?' multi':''}">${today.map(t=>{const pod=t.type==='podcast-notes';const ex=t.excerpt||(t._doc?firstSummary(t._doc):'');return `<a class="focus-card" href="#note-${esc(t.id)}"><div class="kind">${L().kinds[t.type]}</div><h2>${esc(t.title)}</h2>${pod?`<div class="meta">${esc(t.series)}　${fmtDate(t.published_at)}</div>`:(t.coverage?`<div class="meta">${esc(t.coverage)}</div>`:'')}<p>${esc(twoSentences(ex))}</p><span class="more">${L().readMore}</span></a>`}).join('')}</div>
+    ${today.length>1?`<div class="focus-nav"><button class="fn-arrow" data-d="-1" aria-label="上一張" disabled>${ICON.chev}</button><div class="focus-dots">${today.map((t,i)=>`<button data-i="${i}" aria-label="${i+1} / ${today.length}"><span${i?'':' class="on"'}></span></button>`).join('')}</div><button class="fn-arrow" data-d="1" aria-label="下一張">${ICON.chev}</button></div>`:''}
+    <div class="filters"><div class="seg has-thumb" id="typeSeg" role="group" aria-label="${L().filterAria}"><span class="seg-thumb" aria-hidden="true"></span>${L().filters.map(([v,l])=>`<button data-v="${v}" aria-pressed="${v===f}">${l}</button>`).join('')}</div></div>
+    <div id="homeList">${Object.entries(groups).map(([k,arr])=>`<h2 class="day">${fmtDate(arr[0].published_at,false)}</h2><div class="home-grid">${arr.map(i=>cardHTML(i)).join('')}</div>`).join('')}</div>
+  </div>`;
+  const fr=app.querySelector('.focus-row.multi'); if(fr){ let cur=0; const go=i=>{i=Math.max(0,Math.min(fr.children.length-1,i));const c=fr.children[i];fr.scrollTo({left:c.offsetLeft-fr.firstElementChild.offsetLeft,behavior:'smooth'})};
+  app.querySelector('.focus-nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d)go(cur+ +b.dataset.d);else go(+b.dataset.i)}); fr.addEventListener('scroll',()=>{const cards=[...fr.children];const x=fr.scrollLeft;let k=0;cards.forEach((c,i)=>{if(Math.abs(c.offsetLeft-fr.offsetLeft-x)<Math.abs(cards[k].offsetLeft-fr.offsetLeft-x))k=i});cur=k;app.querySelectorAll('.focus-dots span').forEach((d,i)=>d.classList.toggle('on',i===k));const ar=app.querySelectorAll('.fn-arrow');ar[0].disabled=k===0;ar[1].disabled=k===cards.length-1},{passive:true}); }
+  {const seg=app.querySelector('#typeSeg'), thumb=seg.querySelector('.seg-thumb'), btns=[...seg.querySelectorAll('button')];
+   const place=b=>{ thumb.style.width=b.offsetWidth+'px'; thumb.style.transform=`translateX(${b.offsetLeft}px)`; };
+   const renderList=v=>{
+     const sub=LIST.filter(i=>v==='all'||i.type===v); const gr={}; sub.forEach(i=>{if(!i.published_at)return;const k=i.published_at.slice(0,10);(gr[k]=gr[k]||[]).push(i)});
+     app.querySelector('#homeList').innerHTML=Object.entries(gr).map(([k,arr])=>`<h2 class="day">${fmtDate(arr[0].published_at,false)}</h2><div class="home-grid">${arr.map(i=>cardHTML(i)).join('')}</div>`).join('');
+   };
+   const setFilter=(v,refresh)=>{
+     homeFilter=v; btns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
+     place(btns.find(b=>b.dataset.v===v)||btns[0]);
+     renderList(v);
+     if(refresh&&api.on()){ api.get('notes').then(rows=>{ if(Array.isArray(rows)){ LIST=rows.map(n=>({...n,tickers:(n.tickers||[]).map(String)})); renderList(homeFilter); toast('已更新筆記列表'); } }).catch(e=>console.warn('refresh notes',e)); }
+     else if(refresh) toast('已重新整理');
+   };
+   const active=btns.find(b=>b.getAttribute('aria-pressed')==='true')||btns[0];
+   thumb.style.transition='none'; place(active); requestAnimationFrame(()=>{thumb.style.transition=''});
+   new ResizeObserver(()=>place(btns.find(b=>b.getAttribute('aria-pressed')==='true')||btns[0])).observe(seg);
+   let drag=null, justDragged=false;
+   seg.addEventListener('pointerdown',e=>{
+     if(e.button>0) return;
+     const act=btns.find(b=>b.getAttribute('aria-pressed')==='true')||btns[0];
+     drag={id:e.pointerId,x0:e.clientX,left0:act.offsetLeft,w:act.offsetWidth,moved:false,btn:e.target.closest('button')};
+   });
+   seg.addEventListener('pointermove',e=>{
+     if(!drag) return; const dx=e.clientX-drag.x0;
+     if(!drag.moved&&Math.abs(dx)>8){ drag.moved=true; seg.classList.add('dragging'); try{seg.setPointerCapture(drag.id)}catch(_){} }
+     if(!drag.moved) return;
+     const x=Math.max(2,Math.min(seg.clientWidth-2-drag.w,drag.left0+dx));
+     thumb.style.transform=`translateX(${x}px)`;
+     const cx=x+drag.w/2; let near=btns[0],best=1e9;
+     btns.forEach(b=>{const d=Math.abs(b.offsetLeft+b.offsetWidth/2-cx);if(d<best){best=d;near=b}});
+     drag.near=near; btns.forEach(b=>b.setAttribute('aria-pressed',String(b===near)));
+   });
+   const endDrag=()=>{
+     if(!drag) return; const d=drag; drag=null; seg.classList.remove('dragging');
+     if(d.moved){ justDragged=true; setTimeout(()=>{justDragged=false},50); const t=d.near||btns[0]; setFilter(t.dataset.v,false); }
+   };
+   seg.addEventListener('pointerup',endDrag); seg.addEventListener('pointercancel',endDrag);
+   seg.addEventListener('click',e=>{
+     if(justDragged) return;
+     const b=e.target.closest('button'); if(!b) return;
+     setFilter(b.dataset.v, b.dataset.v===homeFilter);
+   });
+  }
+  const hc=app.querySelector('#hotChips'), hn=app.querySelector('#hotNav'); if(hc&&hn) bindHScroll(hc,hn,()=>Math.max(160,hc.clientWidth*.75));
+  navTitle.textContent='';
+}
+let homeFilter='all';
+
+function viewStock(code){
+  const items=allItems().filter(i=>(i.tickers||[]).includes(code));
+  const name=TN(code);
+  document.title=`${name} ${code}｜KaiNotes`;
+  const full=items.find(i=>i._doc);
+  let extraFor={};
+  if(full){
+    const secs=buildSections(prepDoc(full._doc));
+    const rows=[];
+    secs.forEach(s=>s.el.querySelectorAll('.card').forEach(card=>{
+      const k=card.dataset.k; const lbl=card.querySelector('.lbl'); if(!lbl) return;
+      const relHas=s.el.querySelector('.related')&&s.el.querySelector('.related').textContent.includes(code);
+      card.querySelectorAll('li').forEach(li=>{ if(li.textContent.includes(code)||relHas) { const st=li.querySelector('strong'); rows.push({k,l:lbl.textContent,t:st?st.textContent.replace(/[：:]$/,''):li.textContent.slice(0,30)}) } });
+    }));
+    if(rows.length) extraFor[full.id]=`<div style="margin-top:12px;display:grid;gap:8px">${rows.slice(0,4).map(r=>`<div style="font-size:15px;line-height:1.5"><span class="lbl lbl-${r.k}" style="display:inline-block;font-size:13px;font-weight:600;border-radius:7px;padding:1px 8px;margin-right:8px">${esc(r.l)}</span>${esc(r.t)}</div>`).join('')}</div>`;
+  }
+  app.innerHTML=`<div class="home"><h1 class="large-title" translate="no">${esc(name)}</h1><p class="sub" translate="no">${esc(code)}　${/^\d{4}$/.test(code)?L().tw:L().us}　${L().mentioned(items.length)}</p>
+  <div class="home-grid" style="margin-top:24px">${items.map(i=>cardHTML(i,{extra:extraFor[i.id]||'',noTk:true})).join('')||`<p class="sub">${L().noMention}</p>`}</div></div>`;
+  navTitle.textContent='';
+}
+
+function viewPodcasts(){
+  const items=allItems().filter(i=>i.type==='podcast-notes');
+  const shows=Object.keys(SHOWS).map(name=>{const eps=items.filter(i=>i.series===name).sort((a,b)=>b.published_at.localeCompare(a.published_at));return {name,eps}}).filter(x=>x.eps.length).sort((a,b)=>b.eps[0].published_at.localeCompare(a.eps[0].published_at));
+  document.title=`${L().podcasts}｜KaiNotes`;
+  app.innerHTML=`<div class="home"><h1 class="large-title">${L().podcasts}</h1><p class="sub">${L().nShows(shows.length)}</p>
+  <div class="ep-list">${shows.map(sh=>`<div class="ep show-row"><a class="ep-link" href="#show-${showSlug(sh.name)}">${coverTile(sh.name,sh.eps)}<span style="flex:1;min-width:0"><span class="ep-title" style="display:block;margin:0">${esc(sh.name)}</span><span class="ep-date" style="display:block">${esc(sh.eps[0].host)}　${L().nNotesLong(sh.eps.length)}</span><span class="ep-ex">${L().latest}${esc(sh.eps[0].title)}</span></span>${ICON.chev.replace('<svg','<svg class="chev"')}</a></div>`).join('')}</div></div>`;
+  navTitle.textContent='';
+}
+
+function viewShow(slug){
+  const name=Object.keys(SHOWS).find(k=>SHOWS[k]===slug); if(!name) return viewHome();
+  const items=allItems().filter(i=>i.series===name).sort((a,b)=>b.published_at.localeCompare(a.published_at));
+  const host=items[0]&&items[0].host;
+  document.title=`${name}｜KaiNotes`;
+  app.innerHTML=`<div class="home"><h1 class="large-title">${esc(name)}</h1><p class="sub">${esc(host||'')}　${L().nNotesLong(items.length)}</p>
+  <div class="ep-list">${items.map(i=>{const ex=i.excerpt||(i._doc?firstSummary(i._doc):'');return `<div class="ep"><a class="ep-link" href="#note-${esc(i.id)}"><div class="ep-date">${fmtDate(i.published_at)}</div><div class="ep-title">${esc(i.title)}</div>${ex?`<div class="ep-ex">${esc(ex)}</div>`:''}</a>${i.source_url?`<a class="play" href="${esc(i.source_url)}" aria-label="${L().listenShort}: ${esc(i.title)}">${ICON.play}<span>${L().listenShort}</span></a>`:''}</div>`}).join('')}</div></div>`;
+  navTitle.textContent='';
+}
+
+function prepDoc(doc){
+  doc._titles={}; const t=document.createElement('div'); t.innerHTML=doc.html;
+  t.querySelectorAll('h2').forEach(h=>{const m=h.textContent.match(/\{#([\w-]+)\}/); if(m) doc._titles[m[1]]=h.textContent.replace(m[0],'').trim()});
+  return doc;
+}
+
+function viewArticle(id){
+  const it=LIST.find(x=>x.id===id); if(!it) return viewHome();
+  if(!it.full) return viewStub(loc(it));
+  const doc=prepDoc(parseDoc(id)); const fm=doc.fm; const T=L();
+  document.title=`${fm.title}｜KaiNotes`;
+  const sections=buildSections(doc);
+  sections.forEach(s=>tickerize(s.el,fm.tickers));
+  const cutAfter={summary:'summary','key-data':'keydata',none:null}[S.cut];
+  let cutIdx=sections.length; if(cutAfter){ const i=sections.findIndex(s=>s.kind===cutAfter); if(i>=0) cutIdx=i+1; }
+  const locked=S.member!=='member'&&cutIdx<sections.length;
+  app.innerHTML=`<div class="article"><article class="col" lang="${T.lang}" id="art">
+    <header class="a-head">
+      <a class="kind-pill" href="#type-${fm.type}">${T.kinds[fm.type]}</a>
+      <h1 class="a-title">${esc(fm.title)}</h1>
+      <div class="a-src"><div class="a-src-l"><p class="a-series"><a href="#show-${showSlug(fm.series)}">${esc(fm.series)}</a></p>
+      <p class="a-meta"><span>${esc(fm.host)}</span><span>${fmtDate(fm.published_at)}</span></p></div>
+      <button class="share-btn" id="shareBtn" aria-label="分享" title="分享">${ICON.share}</button>
+      <a class="play" href="${esc(fm.source_url)}" aria-label="${T.listen}" title="${T.listen}">${ICON.play}</a></div>
+      <button class="tk-card" id="quoteBtn" aria-label="${T.quotesAria}"><span class="tk-card-l"><span class="tk-card-t">${T.quotes}</span><span class="tk-card-s" translate="no">${fm.tickers.map(t=>esc(TN(t))).join(T.pJoin)}</span></span><span class="tk-card-n">${T.nTk(fm.tickers.length)}</span>${ICON.chev}</button>
+      <details class="toc-inline"><summary><span class="ti-t">${T.sections}</span><small>${T.nSec(sections.length)}</small>${ICON.chev}</summary><ul class="toc-list" id="tocInline"></ul></details>
+    </header>
+    <div class="body" id="body"></div>
+    <footer class="a-foot" id="foot"></footer>
+  </article><nav class="toc" aria-label="${T.toc}"><h4>${T.toc}</h4><ul class="toc-list" id="tocList"></ul></nav></div>`;
+  const body=app.querySelector('#body');
+  sections.forEach((s,i)=>{
+    if(!locked||i<cutIdx){ body.append(s.el); return; }
+    if(i===cutIdx){
+      const prev=document.createElement('section'); prev.id=s.id; prev.innerHTML=`<h2>${esc(s.title)}</h2>`;
+      const fade=document.createElement('div'); fade.className='paywall-fade';
+      const intro=s.el.querySelector('.intro')||s.el.querySelector('.card')||s.el.children[1]; if(intro) fade.append(intro.cloneNode(true));
+      prev.append(fade); body.append(prev);
+      const rest=sections.slice(cutIdx);
+      const topics=rest.filter(x=>x.kind==='topic'); const sum=k=>topics.reduce((a,x)=>a+(x.counts[k]||0),0);
+      const parts=[]; if(topics.length) parts.push(T.pTopics(topics.length,['bull','bear','neutral','split'].filter(k=>sum(k)).map(k=>T.pPoint(T.view[k],sum(k))).join(T.pJoin)));
+      const ch=rest.reduce((a,x)=>a+x.charts,0); if(ch) parts.push(T.pCharts(ch));
+      const st=rest.find(x=>x.kind==='strategy'); if(st) parts.push(T.pStrategy(st.counts.items));
+      const q=rest.find(x=>x.kind==='questions'); if(q) parts.push(T.pQuestions(q.counts.items));
+      const pw=document.createElement('div'); pw.className='paywall'; pw.id='paywall';
+      pw.innerHTML=`<h3>${T.pwTitle}</h3><p>${esc(T.pwBody(parts))}</p><ul class="locked-list">${rest.map(x=>`<li>${ICON.lock}${esc(x.title)}</li>`).join('')}</ul><button class="cap cap-accent" id="pwSub">${T.pwSub}</button><button class="login" id="pwLogin">${T.pwLogin}</button>`;
+      body.append(pw);
+    }
+  });
+  const recs=recommend(it,fm);
+  app.querySelector('#foot').innerHTML=`<p class="disclaimer">${T.disclaimer}</p>${recs.length?`<div class="rec-head"><h2>${T.sameShow}</h2><div class="rec-nav" hidden><button class="fn-arrow" data-d="-1" aria-label="往前" disabled>${ICON.chev}</button><button class="fn-arrow" data-d="1" aria-label="往後">${ICON.chev}</button></div></div><div class="rec-row">${recs.map(r=>`<a class="rec" href="#note-${esc(r.it.id)}"><span class="kind">${T.kinds[r.it.type]}${r.next?` · ${T.nextEp}`:r.prev?` · ${T.prevEp}`:''}</span><span class="rec-t">${esc(r.it.title)}</span>${(()=>{const ex=r.it.excerpt||(r.it._doc?firstSummary(r.it._doc):'');const t=twoSentences(ex);return t?`<span class="rec-x">${esc(t)}</span>`:''})()}<span class="rec-m">${r.it.series?esc(r.it.series)+' · '+fmtDate(r.it.published_at,false):esc(r.it.coverage||fmtDate(r.it.published_at,false))}</span></a>`).join('')}</div>`:''}`;
+  const rr=app.querySelector('.rec-row'); if(rr) bindRecRow(rr, app.querySelector('.rec-nav'));
+  app.querySelector('#quoteBtn').addEventListener('click',()=>openQuotes(fm.tickers));
+  app.querySelector('#shareBtn').addEventListener('click',()=>openShare(fm.title,api.shareUrl(id),{kind:T.kinds[fm.type],series:fm.series,date:fmtDate(fm.published_at,false)}));
+  const tocItems=sections.map((s,i)=>{const isLocked=locked&&i>=cutIdx;const c=s.counts;const tags=s.kind==='topic'&&!isLocked?['bull','bear','neutral','split'].filter(k=>c[k]).map(k=>`<a class="vt vt-${k}" href="#${s.id}-${k}" data-jump="${s.id}-${k}">${T.view[k]} ${c[k]}</a>`).join(''):'';return `<li><a href="#${s.id}" data-jump="${isLocked&&i>cutIdx?'paywall':s.id}" data-sec="${s.id}"><span>${esc(s.title)}</span>${isLocked?ICON.lock:''}</a>${tags?`<div class="toc-tags">${tags}</div>`:''}</li>`}).join('');
+  app.querySelector('#tocList').innerHTML=tocItems; document.getElementById('tocSheetList').innerHTML=tocItems;
+  app.querySelector('#tocInline').innerHTML=tocItems;
+  const pwSub=app.querySelector('#pwSub'); if(pwSub){pwSub.onclick=()=>toast(T.tSub);app.querySelector('#pwLogin').onclick=()=>{S.member='member';store.set('member','member');applyTheme();route();toast(L().tMember)}}
+  spyTitles={}; sections.forEach(x=>spyTitles[x.id]=x.title);
+  navTitle.innerHTML='';
+  mountCharts(doc,body);
+  setupScrollSpy(sections.filter((s,i)=>!locked||i<=cutIdx).map(s=>s.id));
+}
+
+function twoSentences(t){ if(!t) return ''; const m=String(t).match(/[^。！？!?]+[。！？!?]?|[^.]+(?:\.(?=\s|$))?/g)||[]; const parts=String(t).split(/(?<=[。！？!?])|(?<=\.)\s+/).filter(x=>x.trim()); return parts.slice(0,2).join(S.lang==='en'?' ':'').trim(); }
+function recommend(it,fm){
+  const all=LIST.filter(x=>x.id!==it.id).map(loc); const t0=fm.published_at; const out=[];
+  const prev=all.filter(x=>x.series===fm.series&&x.published_at<t0).sort((a,b)=>b.published_at.localeCompare(a.published_at))[0];
+  const next=all.filter(x=>x.series===fm.series&&x.published_at>t0).sort((a,b)=>a.published_at.localeCompare(b.published_at))[0];
+  if(next) out.push({it:next,next:true});
+  if(prev) out.push({it:prev,prev:true});
+  all.filter(x=>dayKey(x.published_at)===dayKey(t0)&&x!==prev&&x!==next).forEach(x=>out.push({it:x}));
+  all.filter(x=>x.published_at<t0&&!out.some(o=>o.it===x)).sort((a,b)=>b.published_at.localeCompare(a.published_at)).forEach(x=>{ if(out.length<5) out.push({it:x}); });
+  return out.slice(0,5);
+}
+function viewStub(it){
+  const T=L();
+  document.title=`${it.title}｜KaiNotes`;
+  app.innerHTML=`<div class="article"><article class="col" lang="${T.lang}"><header class="a-head"><a class="kind-pill" href="#type-${it.type}">${T.kinds[it.type]}</a><h1 class="a-title">${esc(it.title||T.types[it.type])}</h1>${it.series?`<p class="a-series"><a href="#show-${showSlug(it.series)}">${esc(it.series)}</a></p><p class="a-meta"><span>${esc(it.host)}</span><span>${fmtDate(it.published_at)}</span></p>`:`<p class="a-meta"><span>${esc(it.coverage)}</span></p>`}</header>
+  <section id="summary"><h2>${T.summary}</h2><div class="summary"><p style="margin:0 0 16px;line-height:1.75">${esc(it.excerpt)}</p></div></section>
+  <div class="paywall" style="margin-top:20px"><h3>${T.stubTitle}</h3><p>${T.stubBody}</p><a class="cap cap-accent" href="#note-yu-20261202">${T.stubCta}</a></div></article></div>`;
+  navTitle.textContent=it.title;
+}
+
+/* ---------- scroll: nav state, progress, toc highlight ---------- */
+let spyIds=[], spyTitles={};
+function setupScrollSpy(ids){spyIds=ids;onScroll()}
+function onScroll(){
+  const nav=document.getElementById('nav'); nav.classList.toggle('scrolled',scrollY>4);
+  const art=document.getElementById('art'); const prog=document.getElementById('progress');
+  if(art){ const h=art.querySelector('.a-title'); const secOn=!!(h&&h.getBoundingClientRect().bottom<56); navTitle.classList.toggle('on',secOn); nav.classList.toggle('sec-on',secOn);
+    const r=art.getBoundingClientRect(); const p=Math.min(1,Math.max(0,(-r.top)/Math.max(1,r.height-innerHeight))); prog.style.width=(p*100)+'%';
+    let cur=spyIds[0]; spyIds.forEach(id=>{const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<120)cur=id});
+    document.querySelectorAll('.toc-list a[data-sec]').forEach(a=>a.classList.toggle('cur',a.dataset.sec===cur));
+    const lbl=spyTitles[cur]||''; if(navTitle.dataset.cur!==lbl){ navTitle.dataset.cur=lbl; navTitle.innerHTML=lbl?`<span>${esc(lbl)}</span>${ICON.chev}`:''; navTitle.setAttribute('aria-label',`${L().toc}: ${lbl}`); }
+  } else { navTitle.classList.remove('on'); nav.classList.remove('sec-on'); prog.style.width='0'; }
+}
+addEventListener('scroll',onScroll,{passive:true});
+document.addEventListener('click',e=>{
+  const sl=e.target.closest('[data-sec-link]');
+  if(sl){
+    const sid=sl.dataset.secLink, secEl=document.getElementById(sid);
+    if(secEl) secEl.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+    const base=KN_API.canonical?`${KN_API.canonical}${location.pathname}`:location.href.split('#')[0]+(location.hash.match(/^#note-[^#]+/)?.[0]||'');
+    navigator.clipboard?.writeText(`${base}#${sid}`).then(()=>toast('已複製段落連結')).catch(()=>toast('已定位到該段落'));
+    return;
+  }
+  const a=e.target.closest('[data-jump]'); if(!a) return; e.preventDefault();
+  const el=document.getElementById(a.dataset.jump); hideSheet();
+  if(el){ const fold=el.closest('details')||el.querySelector(':scope > details.fold'); if(fold&&!fold.open) fold.open=true; }
+  if(el){ el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); }
+});
+
+/* ---------- router ---------- */
+function route(){
+  const h=location.hash.slice(1);
+ spyIds=[]; spyTitles={}; navTitle.dataset.cur='';
+  if(h.startsWith('note-')&&api.on()&&!MD_CACHE[h.slice(5)]){ app.innerHTML=`<p class="sub" style="padding-top:24px">${L().loading||'載入中…'}</p>`; api.note(h.slice(5)).then(route,err=>{console.warn(err);const it=LIST.find(x=>x.id===h.slice(5));if(it)viewStub(loc(it));else app.innerHTML=`<p class="sub" style="padding-top:24px">${L().loadFail}${esc(err.message)}</p>`}); return; }
+  try{
+    if(h.startsWith('note-')) viewArticle(h.slice(5));
+    else if(h.startsWith('stock-')) viewStock(unslugTk(h.slice(6)));
+    else if(h.startsWith('show-')) viewShow(h.slice(5));
+    else if(h==='type-podcast-notes') viewPodcasts();
+    else if(h.startsWith('type-')) { homeFilter=h.slice(5); viewHome(homeFilter); }
+    else viewHome(homeFilter);
+  }catch(err){ console.error(err); app.innerHTML=`<p class="sub" style="padding-top:24px">${L().loadFail}${esc(err.message)}</p>`; }
+  onScroll();
+}
+addEventListener('hashchange',()=>{ hideSheet(); const h=location.hash.slice(1); if(document.getElementById(h)&&!/^(note|stock|home|show|type)/.test(h)) return; route(); scrollTo(0,0); });
+applyPalette(); applyTheme();
+if(!location.hash&&!api.on()) history.replaceState(null,'','#note-yu-20261202');
+api.boot().catch(e=>console.warn('api.boot',e)).finally(()=>{if(api.on())document.getElementById('adminBtn').hidden=!S.admin;applyTheme();route()});
+}
