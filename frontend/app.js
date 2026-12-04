@@ -741,9 +741,23 @@ function renderLivePreview(){
     });
   }catch(e){ prev.innerHTML=`<p class="sub">預覽解析中…（${esc(e.message)}）</p>`; }
 }
+function seedDemoRevisions(id){
+  if(REVISIONS[id]||id!=='note-yu-20261202') return;
+  const cur=getRawMd(id);
+  const v3=cur.replace('輝達 (NVDA) 本益比','輝達 NVDA 本益比');
+  const v2=v3.replace('由約 50% 下滑至 24%','從 50% 降至 24%');
+  const t=m=>new Date(Date.now()-m*60000).toISOString();
+  REVISIONS[id]=[
+    {ts:t(18),source:'管理員 Kai 編輯',note:'統一輝達（NVDA）代號括號格式與數據確認',md:cur},
+    {ts:t(95),source:'採納 @alex 的修正建議',note:'依讀者回報修正波克夏持有蘋果佔比敘述',md:v3},
+    {ts:t(210),source:'還原',note:'還原自 初始匯入內容（測試回溯）',md:v2},
+    {ts:t(480),source:'初始版本',note:'初始匯入內容',md:v2}
+  ];
+}
 function saveNoteRevision(id,newMd,source,note){
+  seedDemoRevisions(id);
   const prev=getRawMd(id);
-  if(!REVISIONS[id]) REVISIONS[id]=[{ts:new Date().toISOString(),source:'原始版本',note:'初始匯入內容',md:prev}];
+  if(!REVISIONS[id]) REVISIONS[id]=[{ts:new Date().toISOString(),source:'初始版本',note:'初始匯入內容',md:prev}];
   MD_CACHE[id]=newMd; EDITS[id]=newMd; saveJson('kn-edits-v1',EDITS);
   REVISIONS[id].unshift({ts:new Date().toISOString(),source,note:note||'更新內文',md:newMd});
   saveJson('kn-revs-v1',REVISIONS);
@@ -775,6 +789,7 @@ function setEdTab(tab,snap=false){
   if(tab==='prev') renderLivePreview();
 }
 function renderRevisions(id){
+  seedDemoRevisions(id);
   const list=REVISIONS[id]||[], box=document.getElementById('edPaneRev');
   if(!list.length){ box.innerHTML='<p class="sub" style="padding:16px 0">尚無編輯歷程，儲存修改後會自動記錄版本與變更差異。</p>'; return; }
   box.innerHTML=list.map((r,idx)=>{
@@ -788,7 +803,7 @@ function renderRevisions(id){
         :'<p class="sub" style="margin-top:6px;font-size:12px">與前一版無文字差異</p>';
     }
     return `<div class="rev-card">
-      <div class="rev-meta"><span>${idx===0?'<span class="rev-cur">目前</span>':''}${esc(fmtDate(r.ts))}</span></div>
+      <div class="rev-meta"><span>${idx===0?'<span class="rev-cur">目前</span>':''}<b style="color:var(--ink)">${esc(r.source)}</b></span><span>${esc(fmtDate(r.ts))}</span></div>
       <p style="margin:0;font-size:14px">${esc(r.note)}</p>
       ${diffHtml}
       ${idx===0?'':`<div class="rev-foot"><button class="cap cap-sink cap-sm" type="button" data-rev-idx="${idx}">還原此版本</button></div>`}
@@ -862,8 +877,8 @@ document.getElementById('edMd').addEventListener('input',()=>{ syncEdDirty(); cl
 document.getElementById('edSaveBtn').addEventListener('click',()=>{
   if(!curArtId) return;
   const md=document.getElementById('edMd').value;
-  const note=document.getElementById('edNote').value.trim()||'管理員直接編輯';
-  saveNoteRevision(curArtId,md,'直接編輯',note);
+  const note=document.getElementById('edNote').value.trim()||'更新內文';
+  saveNoteRevision(curArtId,md,'管理員編輯',note);
   edOrigMd=md; syncEdDirty();
   closeEditor(); toast('已儲存並套用修改');
 });
@@ -879,7 +894,7 @@ document.getElementById('confirmRevBtn').addEventListener('click',()=>{
   const r=(REVISIONS[curArtId]||[])[pendingRevIdx];
   pendingRevIdx=null; hideSheet();
   if(!r) return;
-  saveNoteRevision(curArtId,r.md,'還原版本',`還原自 ${fmtDate(r.ts)}（${r.note}）`);
+  saveNoteRevision(curArtId,r.md,'還原',`還原自 ${fmtDate(r.ts)}（${r.note}）`);
   edOrigMd=r.md; syncEdDirty();
   closeEditor(); toast('已還原至指定版本');
 });
