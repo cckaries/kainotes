@@ -742,7 +742,7 @@ function renderLivePreview(){
   }catch(e){ prev.innerHTML=`<p class="sub">預覽解析中…（${esc(e.message)}）</p>`; }
 }
 function seedDemoRevisions(id){
-  if(REVISIONS[id]||id!=='note-yu-20261202') return;
+  if(REVISIONS[id]||id!=='yu-20261202') return;
   const cur=getRawMd(id);
   const v3=cur.replace('輝達 (NVDA) 本益比','輝達 NVDA 本益比');
   const v2=v3.replace('由約 50% 下滑至 24%','從 50% 降至 24%');
