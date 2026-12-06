@@ -2,6 +2,8 @@
 {
 const LOGO = "data:image/webp;base64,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";
 document.getElementById('logo').src = LOGO;
+document.getElementById('logo').src = LOGO;
+{const r='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><clipPath id="c"><rect width="64" height="64" rx="14"/></clipPath></defs><image href="${LOGO}" width="64" height="64" clip-path="url(#c)"/></svg>`);['icon','apple-touch-icon'].forEach(rel=>{const f=document.querySelector(`link[rel="${rel}"]`)||document.head.appendChild(Object.assign(document.createElement('link'),{rel}));f.href=r;});}
 document.querySelectorAll('.sheet').forEach(sh=>{const head=sh.querySelector('.sheet-head');if(!head)return;const body=document.createElement('div');body.className='sheet-body';while(head.nextSibling)body.appendChild(head.nextSibling);sh.appendChild(body)});
 
 const I18N = {
@@ -48,7 +50,7 @@ const I18N = {
 };
 const NAMES = {zh:{'2330':'台積電','NVDA':'輝達','AAPL':'蘋果','GOOGL':'Alphabet','BRK.B':'波克夏','AXP':'美國運通','KO':'可口可樂','META':'Meta','2454':'聯發科','AVGO':'博通','MRVL':'邁威爾','2383':'台光電','3017':'奇鋐','2324':'仁寶','5904':'寶雅','3443':'創意'},
  en:{'2330':'TSMC','NVDA':'NVIDIA','AAPL':'Apple','GOOGL':'Alphabet','BRK.B':'Berkshire','AXP':'American Express','KO':'Coca-Cola','META':'Meta','2454':'MediaTek','AVGO':'Broadcom','MRVL':'Marvell','2383':'Elite Material','3017':'Asia Vital Components','2324':'Compal','5904':'Poya','3443':'GUC'}};
-fetch('/wp-content/plugins/kainotes-core/frontend/tw-stocks.json').then(r=>r.ok?r.json():fetch('tw-stocks.json').then(x=>x.ok?x.json():null)).then(m=>{if(m){Object.assign(NAMES.zh,m);if(typeof route==='function')route();}}).catch(()=>{});
+fetch('/wp-content/plugins/kainotes-core/frontend/tw-stocks.json').then(r=>r.ok?r.json():fetch('tw-stocks.json').then(x=>x.ok?x.json():null)).then(m=>{if(m){Object.assign(NAMES.zh,m);if(typeof route==='function'&&(!api.on()||(LIST.length&&(!location.hash.startsWith('#note-')||MD_CACHE[location.hash.slice(6)]))))route();}}).catch(()=>{});
 const VIEW = {'利多':'bull','利空':'bear','中立':'neutral','分歧':'split','建議':'advice','小結':'wrap','Bullish':'bull','Bearish':'bear','Neutral':'neutral','Divergence':'split','Advice':'advice','Takeaway':'wrap'};
 const KIND_BY_ID = {'summary':'summary','key-data':'keydata','strategy':'strategy','review':'questions','life':'appendix','joke':'appendix','books':'appendix','food':'appendix'};
 const SHOWS = {'游庭皓的財經皓角':'yu','博音':'boyin','科技浪 Tech.wav':'techwav','財報狗':'cbdog','韭菜畢業班':'leek'};
@@ -110,7 +112,7 @@ const MD_CACHE={};
 const api={
   on:()=>!!KN_API.base,
   url(key,vars={}){return KN_API.base+KN_API.paths[key].replace(/\{(\w+)\}/g,(_,k)=>encodeURIComponent(vars[k]??''))},
-  async get(key,vars){const r=await fetch(api.url(key,vars),{credentials:'include',headers:{Accept:'application/json'}});if(!r.ok)throw new Error(`${key} ${r.status}`);return r.json()},
+  async get(key,vars){const h={Accept:'application/json'};if(KN_API.nonce)h['X-WP-Nonce']=KN_API.nonce;const r=await fetch(api.url(key,vars),{credentials:'include',headers:h});if(!r.ok)throw new Error(`${key} ${r.status}`);return r.json()},
   /* boot: replace the embedded sample data with server data; any failed call keeps the sample */
   async boot(){
     if(!api.on()) return;
@@ -134,6 +136,7 @@ const api={
 const S = {theme:store.get('theme','auto'),size:store.get('size','m'),cut:store.get('cut','key-data'),member:store.get('member','guest'),lang:'zh'}  /* English UI parked: Kai chose browser translation (2026-12-02) */;
 const L=()=>I18N[S.lang]||I18N.zh;
 const TN=t=>(NAMES[S.lang]||NAMES.zh)[t]||t;
+const TN2=t=>{const z=NAMES.zh[t],e=NAMES.en[t];return z&&e&&z.toLowerCase()!==e.toLowerCase()?`${z} ${e}`:(z||e||t);};
 const root = document.documentElement;
 function applyTheme(){
   if(S.theme==='auto') root.removeAttribute('data-kn-theme'); else root.setAttribute('data-kn-theme',S.theme);
@@ -268,7 +271,7 @@ function openQuotes(tickers){
   if(!SHOW_QUOTES){
     sub.textContent=''; sub.hidden=true;
     const row=t=>{ const tw=isTW(t);
-      return `<a class="qrow qrow-list" href="#stock-${slugTk(t)}" translate="no"><span class="qname"><b>${esc(tw?TN(t):t)}</b><small>${esc(tw?t:TN(t))}</small></span>${ICON.chev}</a>`; };
+      return `<a class="qrow qrow-list" href="#stock-${slugTk(t)}" translate="no"><span class="qname"><b>${esc(t)}</b><small>${esc(TN2(t))}</small></span>${ICON.chev}</a>`; };
     document.getElementById('quoteList').innerHTML=(tw.length?`<p class="qgrp">${T.tw}</p>${tw.map(row).join('')}`:'')+(us.length?`<p class="qgrp">${T.us}</p>${us.map(row).join('')}`:'');
     showSheet('quoteSheet');
     return;
@@ -278,7 +281,7 @@ function openQuotes(tickers){
   const sign=x=>x>0?'+':x<0?'−':'';
   const row=t=>{ const q=QUOTES.d[t]; if(!q) return ''; const tw=isTW(t); const up=q.ch>0, flat=q.ch===0;
     const cls=flat?'':(up===tw?'q-red':'q-green'); const pct=Math.abs(q.ch/(q.c-q.ch)*100).toFixed(2);
-    return `<a class="qrow" href="#stock-${slugTk(t)}" translate="no"><span class="qname"><b>${esc(tw?TN(t):t)}</b><small>${esc(tw?t:TN(t))}</small></span><span class="${cls}">${sparkSVG(t,q)}</span><span class="qpx"><b>${fmt(q.c,tw)}</b><small class="${cls}">${sign(q.ch)}${fmt(Math.abs(q.ch),tw)} (${sign(q.ch)}${pct}%)</small></span></a>`; };
+    return `<a class="qrow" href="#stock-${slugTk(t)}" translate="no"><span class="qname"><b>${esc(t)}</b><small>${esc(TN2(t))}</small></span><span class="${cls}">${sparkSVG(t,q)}</span><span class="qpx"><b>${fmt(q.c,tw)}</b><small class="${cls}">${sign(q.ch)}${fmt(Math.abs(q.ch),tw)} (${sign(q.ch)}${pct}%)</small></span></a>`; };
   sub.textContent=T.quoteAsOf(fmtDate(QUOTES.asof,false));
   document.getElementById('quoteList').innerHTML=(tw.length?`<p class="qgrp">${T.tw}</p>${tw.map(row).join('')}`:'')+(us.length?`<p class="qgrp">${T.us}</p>${us.map(row).join('')}`:'');
   showSheet('quoteSheet');
@@ -453,10 +456,12 @@ const ICON={
 };
 function fmtDate(iso,withTime=true){
   const d=new Date(iso); const tz='Asia/Taipei';
+  const curY=new Date().toLocaleDateString('en-CA',{timeZone:tz}).slice(0,4);
+  const y=d.toLocaleDateString('en-CA',{timeZone:tz}).slice(0,4);
   const t=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:tz});
-  if(S.lang==='en'){ const s=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:tz}); return s+(withTime?`, ${t}`:''); }
+  if(S.lang==='en'){ const s=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:tz}); return s+(y!==curY?`, ${y}`:'')+(withTime?`, ${t}`:''); }
   const p=new Intl.DateTimeFormat('zh-TW',{month:'numeric',day:'numeric',weekday:'short',timeZone:tz}).formatToParts(d);
-  const g=k=>p.find(x=>x.type===k).value; return `${g('month')}月${g('day')}日 ${g('weekday')}`+(withTime?` ${t}`:'');
+  const g=k=>p.find(x=>x.type===k).value; return `${y!==curY?`${y}年`:''}${g('month')}月${g('day')}日 ${g('weekday')}`+(withTime?` ${t}`:'');
 }
 function dayKey(iso){return new Date(iso).toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'})}
 const loc=it=>S.lang==='en'&&it.en?{...it,...it.en}:it;
@@ -608,9 +613,14 @@ function renderSection(s,doc){
     const ol=document.createElement('ol');
     items.forEach((li,i)=>{
       const a=li.querySelector('a[href^="#"]'); const target=a?a.getAttribute('href').slice(1):''; if(a) a.remove();
-      const d=document.createElement('li'); d.innerHTML=`<details class="q"><summary><span class="n">${i+1}</span><span class="qt"></span>${ICON.chev}</summary><div class="ans"></div></details>`;
+      const d=document.createElement('li');
+      if(target){
+        d.innerHTML=`<details class="q"><summary><span class="n">${i+1}</span><span class="qt"></span>${ICON.chev}</summary><div class="ans"></div></details>`;
+        const sec2=doc._titles[target]; d.querySelector('.ans').innerHTML=`${L().answerIn} <a href="#${esc(target)}" data-jump="${esc(target)}">${esc(sec2||L().relatedSection)}</a>`;
+      } else {
+        d.innerHTML=`<div class="q"><div class="q-row"><span class="n">${i+1}</span><span class="qt"></span></div></div>`;
+      }
       d.querySelector('.qt').innerHTML=li.innerHTML.trim().replace(/<\/strong>\s*[：:]\s*/,'</strong>');
-      if(target){ const sec2=doc._titles[target]; d.querySelector('.ans').innerHTML=`${L().answerIn} <a href="#${esc(target)}" data-jump="${esc(target)}">${esc(sec2||L().relatedSection)}</a>`; }
       ol.append(d);
     });
     sec.append(ol);

@@ -5,9 +5,8 @@ into WordPress via POST /wp-json/kainotes/v1/notes.
 
 Usage:
   export WP_APP_PASS="<your_wp_app_password>"
-  python3 scripts/import_gdrive_notes.py --limit 1 --dry-run
-  python3 scripts/import_gdrive_notes.py --limit 1
-  python3 scripts/import_gdrive_notes.py
+  python3 scripts/import_gdrive_notes.py --from-dir /tmp/kainotes_gooaye_monthly --dry-run
+  python3 scripts/import_gdrive_notes.py --from-dir /tmp/kainotes_gooaye_monthly
 """
 import argparse
 import base64
@@ -16,10 +15,8 @@ import os
 import re
 import subprocess
 import tempfile
-import urllib.error
 import urllib.request
 
-# Strictly scoped to KaiNotes Notes folders (Transcript & Metadata excluded)
 SOURCES = [
     ("podcast-notes", "1t19PZB6xIYm9ZFVcu9LIOJXsuXXDPrqC"),     # KaiNotes/🎧 Podcast/Notes
     ("social-digest", "1H9D5vScQHH0DhuYNe27JLS4GEcB4hJKz"),     # KaiNotes/📰 Social/Notes
@@ -28,6 +25,37 @@ SOURCES = [
 
 DOC_MIME = "application/vnd.google-apps.document"
 FOLDER_MIME = "application/vnd.google-apps.folder"
+
+NON_STOCK_TERMS = {
+    "AI", "API", "ASIC", "BM", "BOJ", "CAGR", "CAPEX", "CCL", "CEO", "CFO", "CPI", "CPO",
+    "CPU", "CSP", "DRAM", "DYOR", "ECB", "EMS", "EPS", "ETF", "FCN", "FED", "FIRE", "FOMC",
+    "FOPLP", "GDP", "GPU", "HBM", "IPO", "JPY", "KR", "LLM", "MCL", "MOM", "NAND", "NTD",
+    "NVBA", "NVLINK", "OCS", "ODM", "OEM", "OSAT", "PB", "PCB", "PCE", "PE", "PPI", "QOQ",
+    "RMB", "ROA", "ROE", "ROI", "SAAS", "SCAP", "SDK", "SOC", "TDP", "TGV", "TLDR", "TW",
+    "TWD", "UK", "US", "USD", "VC", "VIX", "WOW", "YOY", "ABF", "TDR", "EU", "CN", "JP",
+}
+
+KNOWN_GLOBAL_STOCKS = {
+    "AAPL", "ABNB", "ADBE", "AMD", "AMAT", "AMZN", "ANET", "APP", "ARM", "ASML", "ASTS",
+    "AVGO", "AXP", "BABA", "BAC", "BE", "BIDU", "BKNG", "BLK", "BRK.B", "BYD", "CAT", "CEG",
+    "COHR", "COIN", "COST", "CRM", "CRWD", "CVX", "DDOG", "DE", "DELL", "DIS", "GE", "GOOG",
+    "GOOGL", "GRAB", "GS", "HPE", "INTC", "IONQ", "IREN", "JD", "JPM", "KLAC", "KO", "LLY",
+    "LMT", "LRCX", "MA", "MEIKO", "MELI", "META", "MRVL", "MS", "MSFT", "MSTR", "MU", "NEE",
+    "NET", "NFLX", "NU", "NVDA", "NVO", "OKLO", "ON", "ORCL", "PANW", "PDD", "PLTR", "PYPL",
+    "QCOM", "RKLB", "ROKU", "RTX", "SE", "SHOP", "SMCI", "SMR", "SNDK", "SNOW", "SONY", "SOUN",
+    "SPOT", "SQ", "STX", "TEAM", "TM", "TSLA", "TSM", "TTD", "UBER", "UNH", "V", "VST", "WDC",
+    "WMT", "XOM",
+}
+
+SPECIAL_SECTIONS = [
+    (r"(?:🤖\s*TL;DR|⭐️?\s*摘要)", "摘要", "summary"),
+    (r"(?:📊\s*)?關鍵數據", "關鍵數據", "key-data"),
+    (r"(?:💡\s*)?投資策略", "投資策略", "strategy"),
+    (r"(?:🗣️?\s*主持人觀點與生活分享|(?:🎧|🍎|💡)?\s*生活(?:觀點|分享))", "生活分享", "life"),
+    (r"(?:😄\s*)?笑話", "笑話", "joke"),
+    (r"(?:📚\s*)?書籍分享", "書籍分享", "books"),
+    (r"(?:📋\s*)?複習與思考", "複習與思考", "review"),
+]
 
 
 def run_gdrive_json(args):
@@ -50,43 +78,64 @@ def clean_gdoc_md(md):
     md = md.replace("\\-", "-").replace("\\|", "|")
     out = []
     for ln in md.splitlines():
+        indent = len(ln) - len(ln.lstrip(" "))
         s = ln.strip()
-        if s in ("Gooaye Notes", "-") or re.match(r"^(Episode No\.|Creator:|Date:|# 📝|# 📰|# \*\*|\*\*EP\d+|##### )", s):
+        if (
+            s in ("Gooaye Notes", "-")
+            or re.match(r"^(Episode No\.|Creator:|Date:|# 📝|# 📰|# \*\*|\*\*EP\d+|\*\*🎧\s*\[?EP\d+|##### |🎙️\s|✍️\s*KaiNotes)", s)
+            or re.match(r"^🤖[：:]", s)
+        ):
             continue
         s = re.sub(r"^(#{2,4})\s+\*\*(.+?)\*\*\s*$", r"\1 \2", s)
         s = re.sub(r"^⏺\s*", "## ", s)
-        for zh_sec, sec_id in (("投資策略", "strategy"), ("生活觀點", "life"), ("笑話", "joke"), ("書籍分享", "books"), ("複習與思考", "review")):
-            if re.match(rf"^(?:##\s*)?[💡☕🎧🍎😄📚📋]?\s*{zh_sec}\s*$", s):
+
+        matched_special = False
+        for pat, zh_sec, sec_id in SPECIAL_SECTIONS:
+            if re.match(rf"^(?:##\s*)?{pat}\s*$", s):
                 s = f"## {zh_sec} {{#{sec_id}}}"
+                matched_special = True
                 break
-        s = re.sub(r"^(?:####\s*)?[📈]\s*(看多|利多)\s*$", "### 利多", s)
-        s = re.sub(r"^(?:####\s*)?[📉]\s*(看空|利空)\s*$", "### 利空", s)
-        s = re.sub(r"^(?:####\s*)?[🤔⚖️]\s*(中立資訊|中立|分歧)\s*$", r"### \1", s).replace("### 中立資訊", "### 中立")
-        s = re.sub(r"^####\s*[💡🤖]\s*(.+)$", r"### \1", s)
-        s = re.sub(r"^\*\s+", "- ", s)
+
+        if not matched_special:
+            if re.match(r"^(?:####\s*)?(?:📈)\s*(?:看多|利多)\s*$", s):
+                s = "### 利多"
+            elif re.match(r"^(?:####\s*)?(?:📉)\s*(?:看空|利空)\s*$", s):
+                s = "### 利空"
+            elif re.match(r"^(?:####\s*)?(?:🤔|⚖️?)\s*(?:中立資訊|中立)\s*$", s):
+                s = "### 中立"
+            elif re.match(r"^(?:####\s*)?(?:🤔|⚖️?)\s*分歧\s*$", s):
+                s = "### 分歧"
+            elif re.match(r"^####\s*(?:💡|🤖)\s*(.+)$", s):
+                s = re.sub(r"^####\s*(?:💡|🤖)\s*(.+)$", r"### \1", s)
+            elif re.match(r"^\|\s*(?:指標名稱|數據指標)\s*\|", s):
+                s = re.sub(r"^\|\s*(?:指標名稱|數據指標)\s*\|", "| 名稱 |", s)
+
+        if re.match(r"^\*\s+", s):
+            prefix = "  " if indent >= 2 else ""
+            s = prefix + "- " + s[2:].lstrip()
+        elif re.match(r"^-\s+", s) and indent >= 2:
+            s = "  " + s
+
         out.append(s)
     return "\n".join(out).strip() + "\n"
 
 
 def learn_stock_names(md, stock_map):
-    # Match "Name (TICKER)" e.g. "Palantir (PLTR)", "輝達 (NVDA)", "台積電 (2330)"
-    for m in re.finditer(r"([\u4e00-\u9fffA-Za-z0-9&.\- ]{2,24}?)\s*\(([A-Z]{1,5}|\d{4,5})\)", md):
-        name = re.sub(r"^[*•\-\s:：]+", "", m.group(1)).strip()
+    for m in re.finditer(r"([\u4e00-\u9fffA-Za-z0-9&.\- ]{2,24}?)\s*\(([A-Z]{1,5}|\d{4,6}\.[A-Z]{1,2})\)", md):
+        name = re.sub(r"^(?:[*•\-\s:：]+|(?:和|與|及|因|根據|投資|劍指|對|如|像)\s+)+", "", m.group(1)).strip()
         code = m.group(2).strip()
-        if not name or len(name) > 20 or code in stock_map:
+        if not name or len(name) > 20 or code in NON_STOCK_TERMS:
             continue
-        if any(bad in name for bad in ("http", "例如", "如", "以及", "或", "與", "、", "，", "。")):
-            continue
-        stock_map[code] = name
+        if (code in KNOWN_GLOBAL_STOCKS or "." in code) and code not in stock_map:
+            stock_map[code] = name
 
 
 def learn_glossary(md, glossary):
-    # Extract "Term (Alias/Translation)" pairs & optional ": definition" from bullets
     terms = glossary.setdefault("terms", {})
     for m in re.finditer(r"([\u4e00-\u9fffA-Za-z0-9&./\- ]{2,28}?)\s*\(([A-Za-z0-9\u4e00-\u9fff&./\- ]{2,36})\)", md):
         left = re.sub(r"^[*•\-\s:：]+", "", m.group(1)).strip()
         right = m.group(2).strip()
-        if not left or not right or re.fullmatch(r"[A-Z]{1,5}|\d{4,5}", right):
+        if not left or not right or right in KNOWN_GLOBAL_STOCKS or re.fullmatch(r"\d{4,5}", right):
             continue
         if any(bad in left for bad in ("http", "例如", "如", "以及", "或", "與", "、", "，", "。")):
             continue
@@ -98,13 +147,43 @@ def learn_glossary(md, glossary):
             terms[head]["desc"] = desc
 
 
-def extract_meta(doc, md):
+def extract_tickers(md, stock_map):
+    found = []
+    # Strip year mentions like "2022年" so "2022" is never mistaken for TW stock 2022
+    md_no_years = re.sub(r"(?<!\d)(?:19|20)\d{2}\s*年", "", md)
+    # 1. 4-digit TW codes only when parenthesized e.g. (2330) or adjacent to a company name e.g. 國巨 2327
+    for m in re.finditer(r"(?:\(|[\u4e00-\u9fffA-Za-z]\s*)(\d{4})(?:\)|(?![\d年]))", md_no_years):
+        code = m.group(1)
+        if code in stock_map and code not in found:
+            found.append(code)
+    # 2. Exchange-suffixed global tickers e.g. 000660.KS, 6758.T
+    for sym in re.findall(r"\b(\d{4,6}\.[A-Z]{1,2})\b", md):
+        if sym not in found:
+            found.append(sym)
+    # 3. Known global/US tickers in parentheses or space-delimited uppercase
+    for sym in re.findall(r"\b([A-Z]{2,5}(?:\.[A-Z])?)\b", md):
+        if sym in NON_STOCK_TERMS:
+            continue
+        if (sym in KNOWN_GLOBAL_STOCKS or sym in stock_map) and sym not in found:
+            found.append(sym)
+    # 4. Hidden alias-to-ticker mapping (e.g. Facebook -> META, Google -> GOOGL)
+    ALIAS_TO_TICKER = {
+        "Google": "GOOGL", "Facebook": "META", "FB": "META",
+        "名幸電子": "MEIKO", "Meiko": "MEIKO", "SK Hynix": "000660.KS", "海力士": "000660.KS",
+    }
+    for alias, tk in ALIAS_TO_TICKER.items():
+        if tk not in found and re.search(rf"(?<![A-Za-z0-9]){re.escape(alias)}(?![A-Za-z0-9])", md, re.I):
+            found.append(tk)
+    return found[:15]
+
+
+def extract_meta(doc, raw_md, clean_md, stock_map):
+    raw = raw_md.replace("\\-", "-").replace("\\|", "|")
     name = doc["name"]
     note_type = doc["note_type"]
-    lines = [ln.strip() for ln in md.splitlines() if ln.strip()]
 
-    # Date: prefer YYYY/MM/DD HH:MM or YYYY/MM/DD in body/name, fallback to modifiedTime
-    m_dt = re.search(r"(\d{4})/(\d{2})/(\d{2})(?:\s+(\d{2}):(\d{2}))?", md[:600] + " " + name)
+    # Date: prefer YYYY/MM/DD HH:MM or YYYY/MM/DD in top lines/name
+    m_dt = re.search(r"(\d{4})/(\d{2})/(\d{2})(?:\s+(\d{2}):(\d{2}))?", raw[:700] + " " + name)
     if m_dt:
         y, mo, d, hh, mm = m_dt.group(1), m_dt.group(2), m_dt.group(3), m_dt.group(4) or "12", m_dt.group(5) or "00"
         published_at = f"{y}-{mo}-{d}T{hh}:{mm}:00+08:00"
@@ -113,22 +192,30 @@ def extract_meta(doc, md):
         published_at = doc.get("modifiedTime", "2026-01-01T00:00:00Z")
         ymd = published_at[:10].replace("-", "")
 
-    # Series, Host & Title
+    # Host
+    host = ""
+    m_host = re.search(r"^(?:Creator:\s*|(?:#####\s*)?(?:🎙️\s*)?)([^\n\d/|#]+?)(?:\s+\d{4}/|\s*$)", raw[:600], re.M)
+    if m_host:
+        cand = m_host.group(1).strip()
+        if cand and cand not in ("Gooaye Notes", "Episode No.") and len(cand) <= 16:
+            host = cand
+
+    # Series, Episode, Title, source_url
     series = ""
     episode = ""
-    host = ""
-    m_host = re.search(r"^(?:Creator:\s*|#####\s*)([^\n\d/]+?)(?:\s+\d{4}/|$)", md[:500], re.M)
-    if m_host:
-        host = m_host.group(1).strip()
-
+    source_url = ""
     if note_type == "podcast-notes":
-        m_ep = re.search(r"(?:Ep\.?|Episode No\.?)\s*(\d+)", name + " " + md[:300], re.I)
+        m_ep = re.search(r"(?:Ep\.?|Episode No\.?)\s*(\d+)", name + " " + raw[:400], re.I)
         if m_ep:
             episode = f"EP{m_ep.group(1)}"
-        series = name.split(" Notes")[0].strip() if " Notes" in name else (lines[0].lstrip("#📝《》 ").strip() if lines else "Podcast")
-        m_title = re.search(r"^\*\*(EP\d+\s*\|[^*\n]+)\*\*", md[:500], re.M)
-        if m_title:
-            title = m_title.group(1).strip()
+        series = name.split(" Notes")[0].strip() if " Notes" in name else "Podcast"
+        m_link_title = re.search(r"\[((?:EP|Ep\.?)\s*\d+\s*\|[^\]\n]+)\]\((https?://[^)\s]+)\)", raw[:600])
+        m_plain_title = re.search(r"^\*\*((?:EP|Ep\.?)\s*\d+\s*\|[^*\n]+)\*\*", raw[:600], re.M)
+        if m_link_title:
+            title = m_link_title.group(1).strip()
+            source_url = m_link_title.group(2).strip()
+        elif m_plain_title:
+            title = m_plain_title.group(1).strip()
         elif episode:
             title = episode
         else:
@@ -144,15 +231,12 @@ def extract_meta(doc, md):
         title = name
         note_id = f"wk-{ymd}-{doc['id'][:6].lower()}"
 
-    # Tickers in parentheses e.g. (AAPL), (2330), (NVDA)
-    raw_tks = re.findall(r"\(([A-Z]{1,5}|\d{4,5})\)", md)
-    tickers = list(dict.fromkeys(raw_tks))[:12]
+    tickers = extract_tickers(clean_md, stock_map)
 
-    # Strip existing frontmatter if any
-    if md.startswith("---\n"):
-        parts = md.split("---\n", 2)
+    if clean_md.startswith("---\n"):
+        parts = clean_md.split("---\n", 2)
         if len(parts) == 3:
-            md = parts[2].lstrip()
+            clean_md = parts[2].lstrip()
 
     fm_lines = [
         "---",
@@ -162,12 +246,13 @@ def extract_meta(doc, md):
         f"series: {json.dumps(series, ensure_ascii=False)}",
         *( [f"host: {json.dumps(host, ensure_ascii=False)}"] if host else [] ),
         *( [f"episode: {episode}"] if episode else [] ),
+        *( [f"source_url: {json.dumps(source_url, ensure_ascii=False)}"] if source_url else [] ),
         f"published_at: {published_at}",
-        f"tickers: [{', '.join(tickers)}]",
+        f"tickers: [{', '.join(json.dumps(t) for t in tickers)}]",
         "---",
         "",
     ]
-    return note_id, title, "\n".join(fm_lines) + md
+    return note_id, title, "\n".join(fm_lines) + clean_md
 
 
 def post_note(wp_url, wp_user, wp_pass, full_md):
@@ -208,10 +293,11 @@ def main():
         manifest = json.load(open(os.path.join(args.from_dir, "manifest.json"), encoding="utf-8"))
         all_docs = manifest[: args.limit] if args.limit > 0 else manifest
         for i, doc in enumerate(all_docs, 1):
-            raw_md = clean_gdoc_md(open(os.path.join(args.from_dir, f"{doc['id']}.md"), encoding="utf-8").read())
-            learn_stock_names(raw_md, stock_map)
-            learn_glossary(raw_md, glossary)
-            note_id, title, full_md = extract_meta(doc, raw_md)
+            raw_md = open(os.path.join(args.from_dir, f"{doc['id']}.md"), encoding="utf-8").read()
+            clean_md = clean_gdoc_md(raw_md)
+            learn_stock_names(clean_md, stock_map)
+            learn_glossary(clean_md, glossary)
+            note_id, title, full_md = extract_meta(doc, raw_md, clean_md, stock_map)
             if args.dry_run:
                 print(f"  ({i}/{len(all_docs)}) [DRY-RUN] {note_id} | {title}")
             else:
@@ -238,8 +324,11 @@ def main():
         for i, doc in enumerate(all_docs, 1):
             out_path = os.path.join(tmpdir, f"{doc['id']}.md")
             subprocess.check_call(["gdrive", "readonly", "export", doc["id"], out_path, "--format", "md"], stdout=subprocess.DEVNULL)
-            raw_md = clean_gdoc_md(open(out_path, encoding="utf-8").read())
-            note_id, title, full_md = extract_meta(doc, raw_md)
+            raw_md = open(out_path, encoding="utf-8").read()
+            clean_md = clean_gdoc_md(raw_md)
+            learn_stock_names(clean_md, stock_map)
+            learn_glossary(clean_md, glossary)
+            note_id, title, full_md = extract_meta(doc, raw_md, clean_md, stock_map)
             if args.dry_run:
                 print(f"  ({i}/{len(all_docs)}) [DRY-RUN] {note_id} | {title}")
             else:

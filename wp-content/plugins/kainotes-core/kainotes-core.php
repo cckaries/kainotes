@@ -422,6 +422,7 @@ add_action('template_redirect', function () {
             'telegram' => '',
         ],
         'canonical' => $site_url,
+        'nonce' => wp_create_nonce('wp_rest'),
     ];
 
     $html = preg_replace(

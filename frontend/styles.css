@@ -268,8 +268,8 @@ main{max-width:1120px;margin:0 auto;padding-bottom:calc(48px + env(safe-area-ins
 .rel-all svg{width:12px;height:12px;color:var(--ink2)}
 .hot-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 12px}
 .hot-head .section-h{margin:0}
-.card{background:var(--bg2);border-radius:16px;padding:16px 18px 4px;margin:0 0 12px;scroll-margin-top:16px}
-.card .lbl{display:inline-block;font-size:13px;font-weight:600;border-radius:7px;padding:2px 9px;margin-bottom:10px}
+.card{background:var(--bg2);border-radius:16px;padding:16px 18px;margin:0 0 12px;scroll-margin-top:16px}
+.card .lbl{font-size:13px;font-weight:600;border-radius:7px;padding:2px 9px;margin-bottom:12px}
 .lbl-bull{background:var(--lav);color:var(--lav-ink)}
 /* view labels read as relief, bull to bear: bull is a raised lavender fill, neutral sits slightly
    above the surface (lighter fill, hairline), bear is pressed in (darker fill, soft inner shadow).
@@ -278,8 +278,11 @@ main{max-width:1120px;margin:0 auto;padding-bottom:calc(48px + env(safe-area-ins
 .lbl-bear,.vt-bear{background:var(--tag-bear);color:var(--ink);box-shadow:var(--tag-bear-sh)}
 .lbl-neutral,.vt-neutral{background:var(--tag-neutral);color:var(--ink2);box-shadow:inset 0 0 0 1px var(--sep)}
 .lbl-split{background:var(--bg3);color:var(--lav-ink)}
-.card ul,.card ol{list-style:none;margin:0;padding:0}
-.card li{margin:0 0 14px;line-height:1.75}
+.card ul{list-style:disc;margin:0;padding-left:20px}
+.card ol{list-style:decimal;margin:0;padding-left:22px}
+.card ul ul{list-style:circle;margin-top:8px}
+.card li{margin:0 0 12px;line-height:1.75}
+.card li:last-child{margin-bottom:0}
 .card li strong{font-weight:600}
 .card.strategy{background:var(--lav-soft)}
 
@@ -304,7 +307,9 @@ details.fold .fold-body li{margin:0 0 14px;line-height:1.75}
 
 .questions ol{list-style:none;margin:0;padding:0;counter-reset:q}
 .q{background:var(--bg2);border-radius:16px;margin:0 0 10px}
-.q summary{list-style:none;display:grid;grid-template-columns:28px minmax(0,1fr) 16px;gap:8px;padding:16px 18px;cursor:pointer;align-items:start}
+.q summary,.q-row{list-style:none;display:grid;grid-template-columns:28px minmax(0,1fr) 16px;gap:8px;padding:16px 18px;align-items:start}
+.q summary{cursor:pointer}
+.q-row{grid-template-columns:28px minmax(0,1fr)}
 .q summary::-webkit-details-marker{display:none}
 .q .n{font-weight:700;color:var(--lav-ink);font-variant-numeric:tabular-nums;line-height:1.6}
 .q .qt{line-height:1.7}
