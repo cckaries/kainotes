@@ -48,6 +48,7 @@ const I18N = {
 };
 const NAMES = {zh:{'2330':'台積電','NVDA':'輝達','AAPL':'蘋果','GOOGL':'Alphabet','BRK.B':'波克夏','AXP':'美國運通','KO':'可口可樂','META':'Meta','2454':'聯發科','AVGO':'博通','MRVL':'邁威爾','2383':'台光電','3017':'奇鋐','2324':'仁寶','5904':'寶雅','3443':'創意'},
  en:{'2330':'TSMC','NVDA':'NVIDIA','AAPL':'Apple','GOOGL':'Alphabet','BRK.B':'Berkshire','AXP':'American Express','KO':'Coca-Cola','META':'Meta','2454':'MediaTek','AVGO':'Broadcom','MRVL':'Marvell','2383':'Elite Material','3017':'Asia Vital Components','2324':'Compal','5904':'Poya','3443':'GUC'}};
+fetch('/wp-content/plugins/kainotes-core/frontend/tw-stocks.json').then(r=>r.ok?r.json():fetch('tw-stocks.json').then(x=>x.ok?x.json():null)).then(m=>{if(m){Object.assign(NAMES.zh,m);if(typeof route==='function')route();}}).catch(()=>{});
 const VIEW = {'利多':'bull','利空':'bear','中立':'neutral','分歧':'split','建議':'advice','小結':'wrap','Bullish':'bull','Bearish':'bear','Neutral':'neutral','Divergence':'split','Advice':'advice','Takeaway':'wrap'};
 const KIND_BY_ID = {'summary':'summary','key-data':'keydata','strategy':'strategy','review':'questions','life':'appendix','joke':'appendix','books':'appendix','food':'appendix'};
 const SHOWS = {'游庭皓的財經皓角':'yu','博音':'boyin','科技浪 Tech.wav':'techwav','財報狗':'cbdog','韭菜畢業班':'leek'};
@@ -426,6 +427,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const slugTk=t=>t.replace('.','-');
 const unslugTk=s=>Object.keys(NAMES.zh).find(k=>slugTk(k)===s)||s;
 const ICON={
+  bull:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="2 11 6 7 9 10 14 4"/><polyline points="10 4 14 4 14 8"/></svg>',
+  bear:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="2 5 6 9 9 6 14 12"/><polyline points="10 12 14 12 14 8"/></svg>',
+  neutral:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="2 10 6 6 10 10 14 6"/></svg>',
  lock:'<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5Zm1.4 0h3.2V5a1.6 1.6 0 0 0-3.2 0v2Z"/></svg>',
  chev:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>',
  play:'<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.8v10.4a.8.8 0 0 0 1.2.7l8.6-5.2a.8.8 0 0 0 0-1.4L5.2 2.1a.8.8 0 0 0-1.2.7Z"/></svg>',
@@ -548,7 +552,7 @@ function renderSection(s,doc){
       if(n.nodeType!==1){ if(n.textContent.trim()) (card||sec).append(n); return; }
       if(n.tagName==='H3'&&VIEW[n.textContent.trim()]){
         const k=VIEW[n.textContent.trim()]; card=document.createElement('div'); card.className='card view-'+k;
-        card.innerHTML=`<span class="lbl lbl-${k}">${esc(n.textContent.trim())}</span>`; sec.append(card); card.dataset.k=k; if(!sec.querySelector('#'+s.id+'-'+k)) card.id=s.id+'-'+k; return;
+        card.innerHTML=`<span class="lbl lbl-${k}">${ICON[k]||''}${esc(n.textContent.trim())}</span>`; sec.append(card); card.dataset.k=k; if(!sec.querySelector('#'+s.id+'-'+k)) card.id=s.id+'-'+k; return;
       }
       if(n.tagName==='P'&&!card&&RELATED_RE.test(n.textContent)){
         const [intro,rel]=n.innerHTML.split(RELATED_RE); n.innerHTML=intro; n.classList.add('intro'); sec.append(n);
@@ -1011,10 +1015,10 @@ function viewArticle(id){
       <a class="kind-pill" href="#type-${fm.type}">${T.kinds[fm.type]}</a>
       <h1 class="a-title">${esc(fm.title)}</h1>
       <div class="a-src"><div class="a-src-l"><p class="a-series"><a href="#show-${showSlug(fm.series)}">${esc(fm.series)}</a></p>
-      <p class="a-meta"><span>${esc(fm.host)}</span><span>${fmtDate(fm.published_at)}</span></p></div>
+      <p class="a-meta">${fm.host?`<span>${esc(fm.host)}</span>`:''}<span>${fmtDate(fm.published_at)}</span></p></div>
       <button class="share-btn" id="shareBtn" aria-label="分享" title="分享">${ICON.share}</button>
       ${(!api.on()||S.admin)?`<button class="share-btn art-edit-dot" id="artEditBtn" aria-label="編輯與勘誤" title="編輯與勘誤"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>`:''}
-      <a class="play" href="${esc(fm.source_url)}" aria-label="${T.listen}" title="${T.listen}">${ICON.play}</a></div>
+      ${fm.source_url?`<a class="play" href="${esc(fm.source_url)}" aria-label="${T.listen}" title="${T.listen}">${ICON.play}</a>`:''}</div>
       <button class="tk-card" id="quoteBtn" aria-label="${T.quotesAria}"><span class="tk-card-l"><span class="tk-card-t">${T.quotes}</span><span class="tk-card-s" translate="no">${fm.tickers.map(t=>esc(TN(t))).join(T.pJoin)}</span></span><span class="tk-card-n">${T.nTk(fm.tickers.length)}</span>${ICON.chev}</button>
       <details class="toc-inline"><summary><span class="ti-t">${T.sections}</span><small>${T.nSec(sections.length)}</small>${ICON.chev}</summary><ul class="toc-list" id="tocInline"></ul></details>
     </header>
@@ -1047,7 +1051,7 @@ function viewArticle(id){
   app.querySelector('#shareBtn').addEventListener('click',()=>openShare(fm.title,api.shareUrl(id),{kind:T.kinds[fm.type],series:fm.series,date:fmtDate(fm.published_at,false)}));
   curArtId=id; syncEditBadges();
   const eb=app.querySelector('#artEditBtn'); if(eb) eb.addEventListener('click',()=>openEditor(id,'edit'));
-  const tocItems=sections.map((s,i)=>{const isLocked=locked&&i>=cutIdx;const c=s.counts;const tags=s.kind==='topic'&&!isLocked?['bull','bear','neutral','split'].filter(k=>c[k]).map(k=>`<a class="vt vt-${k}" href="#${s.id}-${k}" data-jump="${s.id}-${k}">${T.view[k]} ${c[k]}</a>`).join(''):'';return `<li><a href="#${s.id}" data-jump="${isLocked&&i>cutIdx?'paywall':s.id}" data-sec="${s.id}"><span>${esc(s.title)}</span>${isLocked?ICON.lock:''}</a>${tags?`<div class="toc-tags">${tags}</div>`:''}</li>`}).join('');
+  const tocItems=sections.map((s,i)=>{const isLocked=locked&&i>=cutIdx;const c=s.counts;const tags=s.kind==='topic'&&!isLocked?['bull','bear','neutral','split'].filter(k=>c[k]).map(k=>`<span class="vt vt-${k}">${ICON[k]||''}${T.view[k]} ${c[k]}</span>`).join(''):'';return `<li><a href="#${s.id}" data-jump="${isLocked&&i>cutIdx?'paywall':s.id}" data-sec="${s.id}"><span>${esc(s.title)}</span>${isLocked?ICON.lock:''}</a>${tags?`<div class="toc-tags">${tags}</div>`:''}</li>`}).join('');
   app.querySelector('#tocList').innerHTML=tocItems; document.getElementById('tocSheetList').innerHTML=tocItems;
   app.querySelector('#tocInline').innerHTML=tocItems;
   const pwSub=app.querySelector('#pwSub'); if(pwSub){pwSub.onclick=()=>toast(T.tSub);app.querySelector('#pwLogin').onclick=()=>{S.member='member';store.set('member','member');applyTheme();route();toast(L().tMember)}}
