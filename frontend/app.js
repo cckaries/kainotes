@@ -54,7 +54,7 @@ fetch('/wp-content/plugins/kainotes-core/frontend/tw-stocks.json').then(r=>r.ok?
 const VIEW = {'利多':'bull','利空':'bear','中立':'neutral','分歧':'split','建議':'advice','小結':'wrap','Bullish':'bull','Bearish':'bear','Neutral':'neutral','Divergence':'split','Advice':'advice','Takeaway':'wrap'};
 const KIND_BY_ID = {'summary':'summary','key-data':'keydata','strategy':'strategy','review':'questions','life':'appendix','joke':'appendix','books':'appendix','food':'appendix'};
 const SHOWS = {'游庭皓的財經皓角':'yu','博音':'boyin','科技浪 Tech.wav':'techwav','財報狗':'cbdog','韭菜畢業班':'leek'};
-const showSlug=n=>SHOWS[n]||'';
+const showSlug=n=>SHOWS[n]||encodeURIComponent(n);
 /* Podcast cover art: production fills this from the show's RSS <itunes:image> (n8n already reads the feed)
    or from the note frontmatter `show_cover`. Empty → the initial-letter tile is shown instead. */
 const SHOW_COVERS={};
@@ -996,12 +996,12 @@ function viewPodcasts(){
 }
 
 function viewShow(slug){
-  const name=Object.keys(SHOWS).find(k=>SHOWS[k]===slug); if(!name) return viewHome();
-  const items=allItems().filter(i=>i.series===name).sort((a,b)=>b.published_at.localeCompare(a.published_at));
+  const name=Object.keys(SHOWS).find(k=>SHOWS[k]===slug)||(()=>{try{const d=decodeURIComponent(slug);return allItems().some(i=>i.series===d)?d:'';}catch(_){return '';}})(); if(!name) return viewHome();
+  const items=allItems().filter(i=>i.series===name).sort((a,b)=>String(b.published_at||'').localeCompare(String(a.published_at||'')));
   const host=items[0]&&items[0].host;
   document.title=`${name}｜KaiNotes`;
-  app.innerHTML=`<div class="home"><h1 class="large-title">${esc(name)}</h1><p class="sub">${esc(host||'')}　${L().nNotesLong(items.length)}</p>
-  <div class="ep-list">${items.map(i=>{const ex=i.excerpt||(i._doc?firstSummary(i._doc):'');return `<div class="ep"><a class="ep-link" href="#note-${esc(i.id)}"><div class="ep-date">${fmtDate(i.published_at)}</div><div class="ep-title">${esc(i.title)}</div>${ex?`<div class="ep-ex">${esc(ex)}</div>`:''}</a>${i.source_url?`<a class="play" href="${esc(i.source_url)}" aria-label="${L().listenShort}: ${esc(i.title)}">${ICON.play}<span>${L().listenShort}</span></a>`:''}</div>`}).join('')}</div></div>`;
+  app.innerHTML=`<div class="home"><h1 class="large-title">${esc(name)}</h1><p class="sub">${[host,L().nNotesLong(items.length)].filter(Boolean).map(esc).join('　')}</p>
+  <div class="ep-list">${items.map(i=>{const ex=i.excerpt||(i._doc?firstSummary(i._doc):'');return `<div class="ep"><a class="ep-link" href="#note-${esc(i.id)}"><div class="ep-date">${fmtDate(i.published_at)}</div><div class="ep-title">${esc(i.title)}</div>${ex?`<div class="ep-ex">${esc(ex)}</div>`:''}</a>${i.source_url?`<a class="play" href="${esc(i.source_url)}" target="_blank" rel="noopener noreferrer" aria-label="${L().listenShort}: ${esc(i.title)}">${ICON.play}<span>${L().listenShort}</span></a>`:''}</div>`}).join('')}</div></div>`;
   navTitle.textContent='';
 }
 
@@ -1029,7 +1029,7 @@ function viewArticle(id){
       <p class="a-meta">${fm.host?`<span>${esc(fm.host)}</span>`:''}<span>${fmtDate(fm.published_at)}</span></p></div>
       <button class="share-btn" id="shareBtn" aria-label="分享" title="分享">${ICON.share}</button>
       ${(!api.on()||S.admin)?`<button class="share-btn art-edit-dot" id="artEditBtn" aria-label="編輯與勘誤" title="編輯與勘誤"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>`:''}
-      ${fm.source_url?`<a class="play" href="${esc(fm.source_url)}" aria-label="${T.listen}" title="${T.listen}">${ICON.play}</a>`:''}</div>
+      ${fm.source_url?`<a class="play" href="${esc(fm.source_url)}" target="_blank" rel="noopener noreferrer" aria-label="${T.listen}" title="${T.listen}">${ICON.play}</a>`:''}</div>
       <button class="tk-card" id="quoteBtn" aria-label="${T.quotesAria}"><span class="tk-card-l"><span class="tk-card-t">${T.quotes}</span><span class="tk-card-s" translate="no">${fm.tickers.map(t=>esc(TN(t))).join(T.pJoin)}</span></span><span class="tk-card-n">${T.nTk(fm.tickers.length)}</span>${ICON.chev}</button>
       <details class="toc-inline"><summary><span class="ti-t">${T.sections}</span><small>${T.nSec(sections.length)}</small>${ICON.chev}</summary><ul class="toc-list" id="tocInline"></ul></details>
     </header>

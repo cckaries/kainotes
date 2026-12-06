@@ -52,7 +52,7 @@ SPECIAL_SECTIONS = [
     (r"(?:📊\s*)?關鍵數據", "關鍵數據", "key-data"),
     (r"(?:💡\s*)?投資策略", "投資策略", "strategy"),
     (r"(?:🗣️?\s*主持人觀點與生活分享|(?:🎧|🍎|💡)?\s*生活(?:觀點|分享))", "生活分享", "life"),
-    (r"(?:😄\s*)?笑話", "笑話", "joke"),
+    (r"(?:[😄😆]\s*)?(?:笑話|段子)", "笑話", "joke"),
     (r"(?:📚\s*)?書籍分享", "書籍分享", "books"),
     (r"(?:📋\s*)?複習與思考", "複習與思考", "review"),
 ]
@@ -91,7 +91,7 @@ def clean_gdoc_md(md):
 
         matched_special = False
         for pat, zh_sec, sec_id in SPECIAL_SECTIONS:
-            if re.match(rf"^(?:##\s*)?{pat}\s*$", s):
+            if re.match(rf"^(?:#{{2,4}}\s*|\*\*)?{pat}(?:\*\*)?\s*$", s):
                 s = f"## {zh_sec} {{#{sec_id}}}"
                 matched_special = True
                 break
@@ -126,8 +126,17 @@ def learn_stock_names(md, stock_map):
         code = m.group(2).strip()
         if not name or len(name) > 20 or code in NON_STOCK_TERMS:
             continue
-        if (code in KNOWN_GLOBAL_STOCKS or "." in code) and code not in stock_map:
-            stock_map[code] = name
+        if code in KNOWN_GLOBAL_STOCKS or "." in code:
+            cur = stock_map.get(code, "")
+            if not cur:
+                stock_map[code] = name
+            elif name.lower() not in cur.lower():
+                has_zh_cur = bool(re.search(r"[\u4e00-\u9fff]", cur))
+                has_zh_new = bool(re.search(r"[\u4e00-\u9fff]", name))
+                if has_zh_cur and not has_zh_new:
+                    stock_map[code] = f"{cur} {name}"
+                elif has_zh_new and not has_zh_cur:
+                    stock_map[code] = f"{name} {cur}"
 
 
 def learn_glossary(md, glossary):
@@ -151,17 +160,16 @@ def extract_tickers(md, stock_map):
     found = []
     # Strip year mentions like "2022年" so "2022" is never mistaken for TW stock 2022
     md_no_years = re.sub(r"(?<!\d)(?:19|20)\d{2}\s*年", "", md)
-    # 1. 4-digit TW codes only when parenthesized e.g. (2330) or adjacent to a company name e.g. 國巨 2327
-    for m in re.finditer(r"(?:\(|[\u4e00-\u9fffA-Za-z]\s*)(\d{4})(?:\)|(?![\d年]))", md_no_years):
-        code = m.group(1)
+    # 1. 4-digit TW codes only when parenthesized e.g. (2330) or （2327）
+    for code in re.findall(r"[（(](\d{4})[）)]", md_no_years):
         if code in stock_map and code not in found:
             found.append(code)
     # 2. Exchange-suffixed global tickers e.g. 000660.KS, 6758.T
     for sym in re.findall(r"\b(\d{4,6}\.[A-Z]{1,2})\b", md):
         if sym not in found:
             found.append(sym)
-    # 3. Known global/US tickers in parentheses or space-delimited uppercase
-    for sym in re.findall(r"\b([A-Z]{2,5}(?:\.[A-Z])?)\b", md):
+    # 3. Known global/US tickers only when parenthesized e.g. (NVDA) / （NVDA）
+    for sym in re.findall(r"[（(]([A-Z]{2,5}(?:\.[A-Z])?)[）)]", md):
         if sym in NON_STOCK_TERMS:
             continue
         if (sym in KNOWN_GLOBAL_STOCKS or sym in stock_map) and sym not in found:
@@ -209,13 +217,16 @@ def extract_meta(doc, raw_md, clean_md, stock_map):
         if m_ep:
             episode = f"EP{m_ep.group(1)}"
         series = name.split(" Notes")[0].strip() if " Notes" in name else "Podcast"
-        m_link_title = re.search(r"\[((?:EP|Ep\.?)\s*\d+\s*\|[^\]\n]+)\]\((https?://[^)\s]+)\)", raw[:600])
-        m_plain_title = re.search(r"^\*\*((?:EP|Ep\.?)\s*\d+\s*\|[^*\n]+)\*\*", raw[:600], re.M)
+        m_link_title = re.search(r"\[([^\[\]\n]{4,160})\]\((https?://[^)\s]+)\)", raw[:1200])
+        m_plain_title = re.search(r"^[*#\s]*((?:EP|Ep\.?)\s*\d+\s*[|｜][^\n*]{3,160})", raw[:1200], re.M)
+        m_bold_title = re.search(r"^\*\*([^\n*]{6,200})\*\*\s*$", raw[:1200], re.M)
         if m_link_title:
-            title = m_link_title.group(1).strip()
+            title = m_link_title.group(1).replace("\\!", "!").replace("\\&", "&").strip()
             source_url = m_link_title.group(2).strip()
         elif m_plain_title:
-            title = m_plain_title.group(1).strip()
+            title = m_plain_title.group(1).replace("\\!", "!").replace("\\&", "&").strip()
+        elif m_bold_title:
+            title = m_bold_title.group(1).replace("\\!", "!").replace("\\&", "&").strip()
         elif episode:
             title = episode
         else:
