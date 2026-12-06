@@ -114,6 +114,7 @@ const api={
   /* boot: replace the embedded sample data with server data; any failed call keeps the sample */
   async boot(){
     if(!api.on()) return;
+    LIST=[]; if(location.hash.startsWith('#note-')) renderNoteSkeleton(location.hash.slice(6)); else renderSkeleton();
     const [notes,me]=await Promise.allSettled([api.get('notes'),api.get('me')]);
     if(notes.status==='fulfilled'&&Array.isArray(notes.value)) LIST=notes.value.map(n=>({...n,tickers:(n.tickers||[]).map(String)}));
     if(me.status==='fulfilled'&&me.value){S.member=me.value.member==='guest'?'guest':'member';S.admin=me.value.member==='admin';S.me=me.value;}
@@ -1111,10 +1112,36 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- router ---------- */
+function renderSkeleton(){
+  app.innerHTML=`<div class="home"><h1 class="sec-h">${L().today}</h1><div class="focus-row"><div class="kn-skel" style="height:186px"></div></div><div class="filters"><div class="seg has-thumb" id="typeSeg" role="group" aria-label="${L().filterAria}"><span class="seg-thumb" aria-hidden="true"></span>${L().filters.map(([v,l])=>`<button data-v="${v}" aria-pressed="${v===homeFilter}">${l}</button>`).join('')}</div></div><div class="kn-skel" style="width:120px;height:24px;border-radius:8px;margin:28px 0 14px"></div><div class="home-grid"><div class="kn-skel" style="height:180px"></div><div class="kn-skel" style="height:180px"></div><div class="kn-skel" style="height:180px"></div></div></div>`;
+  const b=app.querySelector('#typeSeg button[aria-pressed="true"]'), th=app.querySelector('#typeSeg .seg-thumb');
+  if(b&&th){th.style.transition='none';th.style.width=b.offsetWidth+'px';th.style.transform=`translateX(${b.offsetLeft}px)`;}
+}
+function renderNoteSkeleton(id){
+  const T=L(), it=LIST.find(x=>x.id===id);
+  const headHtml=it
+    ?`<header class="a-head">
+      <a class="kind-pill" href="#type-${it.type}">${T.kinds[it.type]}</a>
+      <h1 class="a-title">${esc(it.title)}</h1>
+      <div class="a-src"><div class="a-src-l"><p class="a-series"><a href="#show-${showSlug(it.series)}">${esc(it.series)}</a></p>
+      <p class="a-meta">${it.host?`<span>${esc(it.host)}</span>`:''}<span>${fmtDate(it.published_at)}</span></p></div></div>
+      ${(it.tickers||[]).length?`<div class="tk-card" aria-hidden="true"><span class="tk-card-l"><span class="tk-card-t">${T.quotes}</span><span class="tk-card-s">${it.tickers.map(t=>esc(TN(t))).join(T.pJoin)}</span></span><span class="tk-card-n">${T.nTk(it.tickers.length)}</span></div>`:''}
+      <div class="toc-inline" aria-hidden="true"><div style="display:flex;align-items:center;min-height:52px;padding:0 18px;font-size:17px;font-weight:600"><span style="flex:1">${T.sections}</span><span class="kn-skel" style="width:42px;height:16px;border-radius:6px"></span></div></div>
+    </header>`
+    :`<header class="a-head">
+      <div class="kn-skel" style="width:76px;height:26px;border-radius:13px"></div>
+      <div class="kn-skel" style="height:44px;margin:12px 0 14px;width:85%"></div>
+      <div class="kn-skel" style="height:18px;width:160px"></div>
+      <div class="kn-skel" style="height:16px;margin-top:6px;width:140px"></div>
+      <div class="kn-skel" style="height:64px;margin-top:20px"></div>
+      <div class="kn-skel" style="height:52px;margin-top:10px"></div>
+    </header>`;
+  app.innerHTML=`<div class="article"><article class="col" lang="${T.lang}">${headHtml}<div class="body"><div class="kn-skel" style="width:110px;height:28px;border-radius:8px;margin:44px 0 14px"></div><div class="kn-skel" style="height:150px"></div><div class="kn-skel" style="height:150px;margin-top:12px"></div></div></article></div>`;
+}
 function route(){
   const h=location.hash.slice(1);
  spyIds=[]; spyTitles={}; navTitle.dataset.cur=''; curArtId=null; syncEditBadges();
-  if(h.startsWith('note-')&&api.on()&&!MD_CACHE[h.slice(5)]){ app.innerHTML=`<p class="sub" style="padding-top:24px">${L().loading||'載入中…'}</p>`; api.note(h.slice(5)).then(route,err=>{console.warn(err);const it=LIST.find(x=>x.id===h.slice(5));if(it)viewStub(loc(it));else app.innerHTML=`<p class="sub" style="padding-top:24px">${L().loadFail}${esc(err.message)}</p>`}); return; }
+  if(h.startsWith('note-')&&api.on()&&!MD_CACHE[h.slice(5)]){ renderNoteSkeleton(h.slice(5)); api.note(h.slice(5)).then(route,err=>{console.warn(err);const it=LIST.find(x=>x.id===h.slice(5));if(it)viewStub(loc(it));else app.innerHTML=`<p class="sub" style="padding-top:24px">${L().loadFail}${esc(err.message)}</p>`}); return; }
   try{
     if(h.startsWith('note-')) viewArticle(h.slice(5));
     else if(h.startsWith('stock-')) viewStock(unslugTk(h.slice(6)));

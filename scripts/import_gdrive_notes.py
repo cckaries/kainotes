@@ -80,6 +80,24 @@ def learn_stock_names(md, stock_map):
         stock_map[code] = name
 
 
+def learn_glossary(md, glossary):
+    # Extract "Term (Alias/Translation)" pairs & optional ": definition" from bullets
+    terms = glossary.setdefault("terms", {})
+    for m in re.finditer(r"([\u4e00-\u9fffA-Za-z0-9&./\- ]{2,28}?)\s*\(([A-Za-z0-9\u4e00-\u9fff&./\- ]{2,36})\)", md):
+        left = re.sub(r"^[*•\-\s:：]+", "", m.group(1)).strip()
+        right = m.group(2).strip()
+        if not left or not right or re.fullmatch(r"[A-Z]{1,5}|\d{4,5}", right):
+            continue
+        if any(bad in left for bad in ("http", "例如", "如", "以及", "或", "與", "、", "，", "。")):
+            continue
+        if left not in terms:
+            terms[left] = {"alias": right}
+    for m in re.finditer(r"^\s*-\s*\*\*([^*：\n]{2,36})\*\*\s*[：:]\s*([^\n]{8,140})", md, re.M):
+        head, desc = m.group(1).strip(), m.group(2).strip()
+        if head in terms and "desc" not in terms[head]:
+            terms[head]["desc"] = desc
+
+
 def extract_meta(doc, md):
     name = doc["name"]
     note_type = doc["note_type"]
@@ -182,12 +200,17 @@ def main():
     stock_map = json.load(open(stock_map_path, encoding="utf-8")) if os.path.exists(stock_map_path) else {}
     orig_len = len(stock_map)
 
+    glossary_path = os.path.join(os.path.dirname(__file__), "..", "frontend", "glossary.json")
+    glossary = json.load(open(glossary_path, encoding="utf-8")) if os.path.exists(glossary_path) else {"terms": {}}
+    orig_terms = len(glossary.get("terms", {}))
+
     if args.from_dir:
         manifest = json.load(open(os.path.join(args.from_dir, "manifest.json"), encoding="utf-8"))
         all_docs = manifest[: args.limit] if args.limit > 0 else manifest
         for i, doc in enumerate(all_docs, 1):
             raw_md = clean_gdoc_md(open(os.path.join(args.from_dir, f"{doc['id']}.md"), encoding="utf-8").read())
             learn_stock_names(raw_md, stock_map)
+            learn_glossary(raw_md, glossary)
             note_id, title, full_md = extract_meta(doc, raw_md)
             if args.dry_run:
                 print(f"  ({i}/{len(all_docs)}) [DRY-RUN] {note_id} | {title}")
@@ -197,6 +220,9 @@ def main():
         if len(stock_map) > orig_len:
             open(stock_map_path, "w", encoding="utf-8").write(json.dumps(stock_map, ensure_ascii=False, separators=(",", ":")))
             print(f"[stock_map] 新增 {len(stock_map) - orig_len} 檔名稱配對，已更新 {stock_map_path}")
+        if len(glossary.get("terms", {})) > orig_terms:
+            open(glossary_path, "w", encoding="utf-8").write(json.dumps(glossary, ensure_ascii=False, indent=2))
+            print(f"[glossary] 新增 {len(glossary['terms']) - orig_terms} 筆專有名詞，已更新 {glossary_path}")
         return
 
     all_docs = []
