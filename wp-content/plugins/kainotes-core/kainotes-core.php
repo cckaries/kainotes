@@ -393,8 +393,20 @@ add_action('template_redirect', function () {
 
     $is_home = is_front_page() || is_home();
     $is_note = is_singular('kn_note');
-    if (!$is_home && !$is_note) {
+    $req_path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    if (preg_match('#^/((?:pod|soc|wk|tr|br)-[a-zA-Z0-9_-]+)/?$#', $req_path, $m)) {
+        wp_redirect($site_url = untrailingslashit(home_url()) . '/notes/' . $m[1] . '/', 302);
+        exit;
+    }
+    $is_spa = (bool) preg_match('#^/(note|notes|stock|show|type|bookmarks|social-financial-notes)(/|$)#', $req_path);
+    if (!$is_home && !$is_note && !$is_spa) {
         return;
+    }
+    if ($is_spa) {
+        remove_action('template_redirect', 'redirect_canonical');
+        if (is_404()) {
+            status_header(200);
+        }
     }
 
     $html_path = KN_CORE_DIR . 'frontend/index.html';

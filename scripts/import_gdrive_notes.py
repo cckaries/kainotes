@@ -53,6 +53,7 @@ SPECIAL_SECTIONS = [
     (r"(?:💡\s*)?投資策略", "投資策略", "strategy"),
     (r"(?:🗣️?\s*主持人觀點與生活分享|(?:🎧|🍎|💡)?\s*生活(?:觀點|分享))", "生活分享", "life"),
     (r"(?:[😄😆]\s*)?(?:笑話|段子)", "笑話", "joke"),
+    (r"(?:[🔗📚]\s*)?(?:資料來源|追蹤名單|追蹤清單)", "資料來源", "sources"),
     (r"(?:📚\s*)?書籍分享", "書籍分享", "books"),
     (r"(?:📋\s*)?複習與思考", "複習與思考", "review"),
 ]
@@ -97,14 +98,16 @@ def clean_gdoc_md(md):
                 break
 
         if not matched_special:
-            if re.match(r"^(?:####\s*)?(?:📈)\s*(?:看多|利多)\s*$", s):
+            if re.match(r"^(?:####\s*)?(?:📈)\s*(?:看多|利多共識|利多)\s*$", s):
                 s = "### 利多"
-            elif re.match(r"^(?:####\s*)?(?:📉)\s*(?:看空|利空)\s*$", s):
+            elif re.match(r"^(?:####\s*)?(?:📉)\s*(?:看空|利空共識|利空)\s*$", s):
                 s = "### 利空"
             elif re.match(r"^(?:####\s*)?(?:🤔|⚖️?)\s*(?:中立資訊|中立)\s*$", s):
                 s = "### 中立"
-            elif re.match(r"^(?:####\s*)?(?:🤔|⚖️?)\s*分歧\s*$", s):
+            elif re.match(r"^(?:####\s*)?(?:🤔|⚖️?)\s*(?:意見分歧|分歧)\s*$", s):
                 s = "### 分歧"
+            elif re.match(r"^(?:####\s*)?(?:🤖)\s*(?:AI\s*小結|小結)\s*$", s):
+                s = "### 小結"
             elif re.match(r"^####\s*(?:💡|🤖)\s*(.+)$", s):
                 s = re.sub(r"^####\s*(?:💡|🤖)\s*(.+)$", r"### \1", s)
             elif re.match(r"^\|\s*(?:指標名稱|數據指標)\s*\|", s):
@@ -117,11 +120,41 @@ def clean_gdoc_md(md):
             s = "  " + s
 
         out.append(s)
-    return "\n".join(out).strip() + "\n"
+    return process_social_sources("\n".join(out).strip() + "\n")
+
+
+def process_social_sources(md):
+    sec_m = re.search(r"(^## 資料來源 \{#sources\}\n)(.*?)(?=\n## |\Z)", md, re.M | re.S)
+    if not sec_m:
+        return md
+    sec_head, sec_body = sec_m.group(1), sec_m.group(2)
+    link_re = re.compile(r"\[([^\]]+?)\s+(\d{4}/\d{2}/\d{2}\s+\d{2}:\d{2})\]\((https?://[^\s)]+)\)")
+    entries = link_re.findall(sec_body)
+    if not entries:
+        return md
+
+    cite_map = {}
+    grouped = {}
+    for author, full_dt, url in entries:
+        author = author.strip()
+        short_dt = full_dt[5:]  # MM/DD HH:MM
+        author_base = re.sub(r"\s*\([^)]+\)\s*$", "", author).strip()
+        cite_map[(author_base, short_dt)] = url
+        cite_map[(author, short_dt)] = url
+        grouped.setdefault(author, []).append((full_dt, url))
+
+    body_before = md[:sec_m.start()]
+    body_after = md[sec_m.end():]
+    for (auth, sdt), url in sorted(cite_map.items(), key=lambda kv: -len(kv[0][0])):
+        pat = re.compile(rf"(?<!\[){re.escape(auth)}\s+{re.escape(sdt)}(?!\])")
+        body_before = pat.sub(f"[{auth} {sdt}]({url})", body_before)
+
+    new_lines = [f"- {auth}: " + ", ".join(f"[{dt}]({u})" for dt, u in sorted(items, key=lambda x: x[0])) for auth, items in grouped.items()]
+    return body_before + sec_head + "\n".join(new_lines) + "\n" + body_after
 
 
 def learn_stock_names(md, stock_map):
-    for m in re.finditer(r"([\u4e00-\u9fffA-Za-z0-9&.\- ]{2,24}?)\s*\(([A-Z]{1,5}|\d{4,6}\.[A-Z]{1,2})\)", md):
+    for m in re.finditer(r"([\u4e00-\u9fffA-Za-z0-9&.\- ]{2,24}?)\s*\(([A-Z]{1,5}|\d{4,6}\.[A-Z]{1,3})\)", md):
         name = re.sub(r"^(?:[*•\-\s:：]+|(?:和|與|及|因|根據|投資|劍指|對|如|像)\s+)+", "", m.group(1)).strip()
         code = m.group(2).strip()
         if not name or len(name) > 12 or len(name.split()) > 3 or code in NON_STOCK_TERMS:
@@ -200,13 +233,14 @@ def extract_meta(doc, raw_md, clean_md, stock_map):
         published_at = doc.get("modifiedTime", "2026-01-01T00:00:00Z")
         ymd = published_at[:10].replace("-", "")
 
-    # Host
+    # Host (podcast-notes only)
     host = ""
-    m_host = re.search(r"^(?:Creator:\s*|(?:#####\s*)?(?:🎙️\s*)?)([^\n\d/|#]+?)(?:\s+\d{4}/|\s*$)", raw[:600], re.M)
-    if m_host:
-        cand = m_host.group(1).strip()
-        if cand and cand not in ("Gooaye Notes", "Episode No.") and len(cand) <= 16:
-            host = cand
+    if note_type == "podcast-notes":
+        m_host = re.search(r"^(?:Creator:\s*|(?:#####\s*)?(?:🎙️\s*)?)([^\n\d/|#]+?)(?:\s+\d{4}/|\s*$)", raw[:600], re.M)
+        if m_host:
+            cand = m_host.group(1).strip()
+            if cand and cand not in ("Gooaye Notes", "Episode No.") and len(cand) <= 16:
+                host = cand
 
     # Series, Episode, Title, source_url
     series = ""
@@ -234,12 +268,36 @@ def extract_meta(doc, raw_md, clean_md, stock_map):
         slug = re.sub(r"[^a-z0-9]+", "-", f"{series}-{episode or ymd}".lower()).strip("-")
         note_id = f"pod-{slug}-{ymd}"
     elif note_type == "social-digest":
-        series = "社群焦點"
-        title = name
+        series = "社群財經焦點"
+        m_cov = re.search(r"(\d{4}/\d{2}/\d{2}(?:\s+\d{2}:\d{2})?)\s*[–-]\s*(\d{4}/\d{2}/\d{2}(?:\s+\d{2}:\d{2})?)", raw[:600])
+        if m_cov:
+            title = f"{m_cov.group(1)} – {m_cov.group(2)}"
+            m_end = re.match(r"(\d{4})/(\d{2})/(\d{2})(?:\s+(\d{2}):(\d{2}))?", m_cov.group(2))
+            if m_end:
+                published_at = f"{m_end.group(1)}-{m_end.group(2)}-{m_end.group(3)}T{m_end.group(4) or '12'}:{m_end.group(5) or '00'}:00+08:00"
+                ymd = f"{m_end.group(1)}{m_end.group(2)}{m_end.group(3)}"
+        else:
+            title = re.sub(r"^社群財經焦點\s*\((.+)\)$", r"\1", name).strip()
         note_id = f"soc-{ymd}-{doc['id'][:6].lower()}"
     else:
+        from datetime import datetime, timedelta
         series = "財經週報"
-        title = name
+        m_wa = re.search(r"(\d{4}/\d{2}/\d{2})\s*[–-]\s*(\d{4}/\d{2}/\d{2})", name + " " + raw[:600])
+        if m_wa:
+            title = f"{m_wa.group(1)} – {m_wa.group(2)}"
+            m_pub = re.search(r"(?:🤖|✍️\s*KaiNotes)\s*(\d{4})/(\d{2})/(\d{2})(?:\s+(\d{2}):(\d{2}))?", raw[:700])
+            if m_pub:
+                if m_pub.group(4):
+                    published_at = f"{m_pub.group(1)}-{m_pub.group(2)}-{m_pub.group(3)}T{m_pub.group(4)}:{m_pub.group(5)}:00+08:00"
+                else:
+                    published_at = f"{m_pub.group(1)}-{m_pub.group(2)}-{m_pub.group(3)}"
+                ymd = f"{m_pub.group(1)}{m_pub.group(2)}{m_pub.group(3)}"
+            else:
+                end_dt = datetime.strptime(m_wa.group(2), "%Y/%m/%d") + timedelta(days=1)
+                published_at = end_dt.strftime('%Y-%m-%d')
+                ymd = end_dt.strftime("%Y%m%d")
+        else:
+            title = re.sub(r"^財經週報\s*\((.+)\)$", r"\1", name).strip()
         note_id = f"wk-{ymd}-{doc['id'][:6].lower()}"
 
     tickers = extract_tickers(clean_md, stock_map)
