@@ -124,7 +124,7 @@ def learn_stock_names(md, stock_map):
     for m in re.finditer(r"([\u4e00-\u9fffA-Za-z0-9&.\- ]{2,24}?)\s*\(([A-Z]{1,5}|\d{4,6}\.[A-Z]{1,2})\)", md):
         name = re.sub(r"^(?:[*•\-\s:：]+|(?:和|與|及|因|根據|投資|劍指|對|如|像)\s+)+", "", m.group(1)).strip()
         code = m.group(2).strip()
-        if not name or len(name) > 20 or code in NON_STOCK_TERMS:
+        if not name or len(name) > 12 or len(name.split()) > 3 or code in NON_STOCK_TERMS:
             continue
         if code in KNOWN_GLOBAL_STOCKS or "." in code:
             cur = stock_map.get(code, "")

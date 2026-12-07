@@ -222,7 +222,7 @@ function renderAcct(){
   document.getElementById('acctBody').innerHTML=m
     ?`<div class="acct-head"><img src="${esc(S.me?.avatar||AVATAR)}" alt=""><div><b>${esc(S.me?.name||'Kai')}</b><small>${esc(S.me?(S.me.plan||'')+(S.me.next_charge?` · 下次扣款 ${fmtDate(S.me.next_charge,false)}`:''):'月訂閱 · 下次扣款 1月2日')}</small></div></div>
       <ul class="acct-list"><li><button data-a="profile">個人資料${ICON.chev}</button></li><li><button data-a="plan">訂閱與付款${ICON.chev}</button></li></ul>
-      <ul class="acct-list"><li><button data-a="out" class="accent">登出</button></li></ul>`
+      <ul class="acct-list"><li><button data-a="bookmarks">我的收藏</button></li><li><button data-a="out" class="accent">登出</button></li></ul>`
     :`<div class="acct-cta"><p>登入後可以閱讀已訂閱的完整筆記，也能管理訂閱與付款。</p><button class="cap cap-accent" data-a="login">登入</button><button class="cap cap-grey" data-a="sub">訂閱 KaiNotes</button></div>`;
 }
 document.getElementById('termsBtn').addEventListener('click',()=>showSheet('termsSheet'));
@@ -232,6 +232,7 @@ document.getElementById('acctBtn').addEventListener('click',()=>{renderAcct();sh
 document.getElementById('acctBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   const go={login:'login',out:'logout',sub:'subscribe',profile:'profile',plan:'billing'}[a]; if(api.link(go)){location.href=api.link(go);return}
   if(a==='login'){S.member='member';store.set('member','member');hideSheet();applyTheme();route();toast('已登入（原型模擬）')}
+  else if(a==='bookmarks'){hideSheet();location.hash='#bookmarks'}
   else if(a==='out'){S.member='guest';store.set('member','guest');hideSheet();applyTheme();route();toast('已登出')}
   else toast(a==='sub'?L().tSub:'會員資料頁不在這版原型範圍內');});
 document.getElementById('navTitle').addEventListener('click',()=>{ if(document.getElementById('art')) showSheet('tocSheet'); });
@@ -922,43 +923,121 @@ function cardHTML(it,opts={}){
   const ex=it.excerpt||(it._doc?firstSummary(it._doc):'');
   const pod=it.type==='podcast-notes';
   const title=it.title;
-  const meta=pod?`<span>${esc(it.series)}</span><span>${fmtDate(it.published_at)}</span>`:(it.coverage?`<span>${esc(it.coverage)}</span>`:'');
+  const meta=pod?`<a class="series-link" href="#show-${showSlug(it.series)}">${esc(it.series)}</a><span>${fmtDate(it.published_at)}</span>`:(it.coverage?`<span>${esc(it.coverage)}</span>`:'');
   const freeTag=free&&S.member!=='member'?`<span class="free">${L().free}</span>`:'';
   return `<div class="note-card"><div class="kind">${L().kinds[it.type]}${freeTag}</div><h3><a class="card-link" href="#note-${esc(it.id)}">${esc(title)}</a></h3>${meta?`<div class="meta">${meta}</div>`:''}${ex?`<p>${esc(ex)}</p>`:''}${opts.extra||''}${(it.tickers||[]).length&&!opts.noTk?`<div class="tks">${it.tickers.slice(0,5).map(t=>`<a class="tk" translate="no" href="#stock-${slugTk(t)}" aria-label="${esc(TN(t))} ${esc(t)}">${esc(t)}</a>`).join('')}</div>`:''}</div>`;
 }
 
-function viewHome(filter){
+const getBookmarks=()=>{try{return JSON.parse(localStorage.getItem('kn_bookmarks')||'[]')}catch(_){return []}};
+const isBookmarked=id=>getBookmarks().includes(id);
+const toggleBookmark=id=>{const cur=getBookmarks();const i=cur.indexOf(id);if(i>=0)cur.splice(i,1);else cur.unshift(id);localStorage.setItem('kn_bookmarks',JSON.stringify(cur));return i<0;};
+
+function viewHome(){
   document.title='KaiNotes';
   const items=allItems();
   const latestDay=items.map(i=>dayKey(i.published_at)).sort().pop();
   const today=items.filter(i=>dayKey(i.published_at)===latestDay).sort((a,b)=>b.published_at.localeCompare(a.published_at));
-  const f=filter||'all';
-  const shown=items.filter(i=>(f==='all'?!today.includes(i):i.type===f));
-  const groups={}; shown.forEach(i=>{(groups[dayKey(i.published_at)]=groups[dayKey(i.published_at)]||[]).push(i)});
-  const counts={}; items.forEach(i=>(i.tickers||[]).forEach(t=>counts[t]=(counts[t]||0)+1));
-  let hot=Object.entries(counts).sort((a,b)=>b[1]-a[1]); if(hot.filter(x=>x[1]>1).length>=3) hot=hot.filter(x=>x[1]>1); hot=hot.slice(0,8);
+  const shows=[...new Set(items.filter(i=>i.type==='podcast-notes'&&i.series).map(i=>i.series))];
   app.innerHTML=`<div class="home">
-    <h1 class="large-title">${L().today}</h1>
-    <div class="focus-row${today.length>1?' multi':''}">${today.map(t=>{const pod=t.type==='podcast-notes';const ex=t.excerpt||(t._doc?firstSummary(t._doc):'');return `<a class="focus-card" href="#note-${esc(t.id)}"><div class="kind">${L().kinds[t.type]}</div><h2>${esc(t.title)}</h2>${pod?`<div class="meta">${esc(t.series)}　${fmtDate(t.published_at)}</div>`:(t.coverage?`<div class="meta">${esc(t.coverage)}</div>`:'')}<p>${esc(twoSentences(ex))}</p><span class="more">${L().readMore}</span></a>`}).join('')}</div>
+    <section class="hero-banner" style="background-image:url('${api.on()?'/wp-content/plugins/kainotes-core/frontend/brand/hero-bg.jpg':'brand/hero-bg.jpg'}')" aria-label="KaiNotes 產品介紹"><div class="hero-inner">
+      <h1 class="hero-slogan">幫你看懂 KOL 在說什麼</h1>
+      <div class="hero-pillars">
+        <div class="hero-pillar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg><div><strong>熱門 Podcast 即時筆記</strong>簡明精確整理節目核心脈絡</div></div>
+        <div class="hero-pillar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><div><strong>每日 X 社群財經焦點</strong>即時彙整 KOL 觀點與話題</div></div>
+        <div class="hero-pillar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><div><strong>每週財經週報</strong>綜合比較共識歧見與趨勢</div></div>
+      </div>
+    </div></section>
+    ${shows.length?`<div class="show-marquee" style="margin:0 0 28px" aria-label="收錄節目"><div class="show-mq-track">${[...shows,...shows,...shows,...shows].map(s=>`<a class="show-mq-pill" href="#show-${showSlug(s)}">${esc(s)}</a>`).join('')}</div></div>`:''}
+    <div class="focus-head"><h2 class="large-title">${L().today}</h2><a class="more-notes-link" href="#notes">所有文章${ICON.chev}</a></div>
+    <div class="focus-row${today.length>1?' multi':''}">${today.map(t=>{const pod=t.type==='podcast-notes';const ex=t.excerpt||(t._doc?firstSummary(t._doc):'');return `<a class="focus-card" href="#note-${esc(t.id)}"><div class="kind">${L().kinds[t.type]}</div><h2>${esc(t.title)}</h2>${pod?`<div class="meta">${esc(t.series)}　${fmtDate(t.published_at)}</div>`:(t.coverage?`<div class="meta">${esc(t.coverage)}</div>`:'')}<p>${esc(twoSentences(ex))}</p></a>`}).join('')}</div>
     ${today.length>1?`<div class="focus-nav"><button class="fn-arrow" data-d="-1" aria-label="上一張" disabled>${ICON.chev}</button><div class="focus-dots">${today.map((t,i)=>`<button data-i="${i}" aria-label="${i+1} / ${today.length}"><span${i?'':' class="on"'}></span></button>`).join('')}</div><button class="fn-arrow" data-d="1" aria-label="下一張">${ICON.chev}</button></div>`:''}
-    <div class="filters"><div class="seg has-thumb" id="typeSeg" role="group" aria-label="${L().filterAria}"><span class="seg-thumb" aria-hidden="true"></span>${L().filters.map(([v,l])=>`<button data-v="${v}" aria-pressed="${v===f}">${l}</button>`).join('')}</div></div>
-    <div id="homeList">${Object.entries(groups).map(([k,arr])=>`<h2 class="day">${fmtDate(arr[0].published_at,false)}</h2><div class="home-grid">${arr.map(i=>cardHTML(i)).join('')}</div>`).join('')}</div>
   </div>`;
   const fr=app.querySelector('.focus-row.multi'); if(fr){ let cur=0; const go=i=>{i=Math.max(0,Math.min(fr.children.length-1,i));const c=fr.children[i];fr.scrollTo({left:c.offsetLeft-fr.firstElementChild.offsetLeft,behavior:'smooth'})};
   app.querySelector('.focus-nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d)go(cur+ +b.dataset.d);else go(+b.dataset.i)}); fr.addEventListener('scroll',()=>{const cards=[...fr.children];const x=fr.scrollLeft;let k=0;cards.forEach((c,i)=>{if(Math.abs(c.offsetLeft-fr.offsetLeft-x)<Math.abs(cards[k].offsetLeft-fr.offsetLeft-x))k=i});cur=k;app.querySelectorAll('.focus-dots span').forEach((d,i)=>d.classList.toggle('on',i===k));const ar=app.querySelectorAll('.fn-arrow');ar[0].disabled=k===0;ar[1].disabled=k===cards.length-1},{passive:true}); }
-  {const seg=app.querySelector('#typeSeg'), btns=[...seg.querySelectorAll('button')];
+  navTitle.textContent='';
+}
+
+function viewNotes(filter,bookmarksOnly){
+  document.title=(bookmarksOnly?'我的收藏':'所有文章')+'｜KaiNotes';
+  const items=allItems();
+  const latestDay=items.map(i=>dayKey(i.published_at)).sort().pop();
+  const f=filter||'all';
+  const shows=[...new Set(items.filter(i=>i.type==='podcast-notes'&&i.series).map(i=>i.series))];
+  app.innerHTML=`<div class="home">
+    <h1 class="large-title">${bookmarksOnly?'我的收藏':'所有文章'}</h1>
+    <div class="bm-search-wrap"><input type="text" class="bm-search" id="bmSearch" placeholder="搜尋文章......"><button type="button" class="bm-clear" id="bmClear" hidden aria-label="清除搜尋">✕</button></div>
+    <div class="filter-row">
+      <div class="dd" id="typeDd"></div>
+      ${shows.length?`<div class="dd" id="showDd"></div>`:''}
+      <div class="dd" id="dateDd"></div>
+      <div class="date-custom" id="dateCustom"><input type="date" id="dateFrom" aria-label="開始日期"><span>–</span><input type="date" id="dateTo" aria-label="結束日期"></div>
+    </div>
+    <div id="homeList"></div>
+    <div id="homeSentinel" style="height:24px"></div>
+  </div>`;
+  {const listEl=app.querySelector('#homeList'), sent=app.querySelector('#homeSentinel'), dcEl=app.querySelector('#dateCustom'), dFrom=app.querySelector('#dateFrom'), dTo=app.querySelector('#dateTo'), qEl=app.querySelector('#bmSearch'), qClr=app.querySelector('#bmClear');
+   const PAGE=10; let curList=[], rendered=0, io=null, dateRange='all', selShow='', q='';
+   const mkDd=(el,opts,val,onChange)=>{
+     if(!el) return;
+     const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+     const cur=opts.find(o=>o[0]===val)||opts[0];
+     el.innerHTML=`<button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false"><span>${esc(cur[1])}</span>${chev}</button><div class="dd-menu" role="listbox">${opts.map(([v,l])=>`<button type="button" class="dd-item" role="option" data-v="${esc(v)}" aria-selected="${v===cur[0]}">${esc(l)}</button>`).join('')}</div>`;
+     const btn=el.querySelector('.dd-btn'), menu=el.querySelector('.dd-menu');
+     btn.addEventListener('click',e=>{e.stopPropagation();const o=el.classList.toggle('open');btn.setAttribute('aria-expanded',String(o));app.querySelectorAll('.dd.open').forEach(x=>{if(x!==el){x.classList.remove('open');x.querySelector('.dd-btn').setAttribute('aria-expanded','false');}});});
+     menu.addEventListener('click',e=>{const it=e.target.closest('.dd-item');if(!it)return;const v=it.dataset.v;btn.querySelector('span').textContent=it.textContent;menu.querySelectorAll('.dd-item').forEach(x=>x.setAttribute('aria-selected',String(x===it)));el.classList.remove('open');btn.setAttribute('aria-expanded','false');onChange(v);});
+   };
+   document.addEventListener('click',()=>app.querySelectorAll('.dd.open').forEach(x=>{x.classList.remove('open');x.querySelector('.dd-btn').setAttribute('aria-expanded','false');}));
+   const inRange=(d,r)=>{
+     if(!d||r==='all') return true;
+     const ds=d.slice(0,10);
+     if(r==='custom'){ return (!dFrom.value||ds>=dFrom.value)&&(!dTo.value||ds<=dTo.value); }
+     const ref=new Date((latestDay||new Date().toISOString().slice(0,10))+'T00:00:00');
+     const dt=new Date(ds+'T00:00:00');
+     if(r==='today') return dt.getTime()===ref.getTime();
+     if(r==='yesterday') return dt.getTime()===ref.getTime()-86400000;
+     if(r==='this-week'){ const ws=new Date(ref); ws.setDate(ref.getDate()-((ref.getDay()+6)%7)); return dt>=ws; }
+     if(r==='2w'){ const c=new Date(ref); c.setDate(ref.getDate()-13); return dt>=c; }
+     if(r==='this-month') return dt.getFullYear()===ref.getFullYear()&&dt.getMonth()===ref.getMonth();
+     if(r==='last-month'){ const pm=new Date(ref.getFullYear(),ref.getMonth()-1,1); return dt.getFullYear()===pm.getFullYear()&&dt.getMonth()===pm.getMonth(); }
+     if(r==='3m'){ const c=new Date(ref.getFullYear(),ref.getMonth()-3,ref.getDate()); return dt>=c; }
+     return true;
+   };
+   const appendMore=()=>{
+     if(rendered>=curList.length) return;
+     const slice=curList.slice(rendered,rendered+PAGE); rendered+=slice.length;
+     const gr={}; slice.forEach(i=>{const k=dayKey(i.published_at); if(k)(gr[k]=gr[k]||[]).push(i)});
+     Object.entries(gr).forEach(([k,arr])=>{
+       let grid=listEl.querySelector(`.home-grid[data-day="${k}"]`);
+       if(!grid){ const h=document.createElement('h2'); h.className='day'; h.textContent=fmtDate(arr[0].published_at,false); grid=document.createElement('div'); grid.className='home-grid'; grid.dataset.day=k; listEl.append(h,grid); }
+       grid.insertAdjacentHTML('beforeend',arr.map(i=>cardHTML(i)).join(''));
+     });
+     sent.style.display=rendered<curList.length?'block':'none';
+   };
    const renderList=v=>{
-     const sub=LIST.filter(i=>v==='all'||i.type===v); const gr={}; sub.forEach(i=>{if(!i.published_at)return;const k=i.published_at.slice(0,10);(gr[k]=gr[k]||[]).push(i)});
-     app.querySelector('#homeList').innerHTML=Object.entries(gr).map(([k,arr])=>`<h2 class="day">${fmtDate(arr[0].published_at,false)}</h2><div class="home-grid">${arr.map(i=>cardHTML(i)).join('')}</div>`).join('');
+     const sd=app.querySelector('#showDd'); if(sd) sd.style.display=(v==='all'||v==='podcast-notes')?'':'none';
+     const bms=bookmarksOnly?new Set(getBookmarks()):null;
+     const all=allItems();
+     curList=all.filter(i=>{
+       if(bms&&!bms.has(i.id)) return false;
+       if(v!=='all'&&i.type!==v) return false;
+       if(selShow&&v!=='social-digest'&&v!=='weekly-report'&&i.series!==selShow) return false;
+       if(!inRange(i.published_at,dateRange)) return false;
+       if(q){ const hay=((i.title||'')+' '+(i.series||'')+' '+(i.host||'')+' '+(i.excerpt||'')+' '+(i._doc&&i._doc.html?i._doc.html.replace(/<[^>]+>/g,' '):'')).toLowerCase(); if(!hay.includes(q)) return false; }
+       return true;
+     });
+     rendered=0; listEl.innerHTML='';
+     if(!curList.length){ listEl.innerHTML=`<p class="sub" style="padding:18px 0">${bookmarksOnly?'目前沒有符合的收藏筆記':'目前沒有符合條件的筆記'}</p>`; sent.style.display='none'; return; }
+     appendMore();
    };
-   const setFilter=(v,refresh)=>{
-     homeFilter=v; btns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
-     segApi.place(btns.find(b=>b.dataset.v===v)||btns[0]);
-     renderList(v);
-     if(refresh&&api.on()){ api.get('notes').then(rows=>{ if(Array.isArray(rows)){ LIST=rows.map(n=>({...n,tickers:(n.tickers||[]).map(String)})); renderList(homeFilter); toast('已更新筆記列表'); } }).catch(e=>console.warn('refresh notes',e)); }
-     else if(refresh) toast('已重新整理');
-   };
-   const segApi=bindSeg(seg,(b,isClick)=>setFilter(b.dataset.v,isClick&&b.dataset.v===homeFilter));
+   if(qEl) qEl.addEventListener('input',()=>{q=qEl.value.trim().toLowerCase();if(qClr)qClr.hidden=!qEl.value;renderList(homeFilter);});
+   if(qClr) qClr.addEventListener('click',()=>{qEl.value='';q='';qClr.hidden=true;renderList(homeFilter);});
+   mkDd(app.querySelector('#typeDd'),L().filters.map(([v,l])=>[v,v==='all'?'全部類型':l]),f,v=>{homeFilter=v;renderList(v);});
+   mkDd(app.querySelector('#showDd'),[['','全部節目'],...shows.map(s=>[s,s])],'',v=>{selShow=v;renderList(homeFilter);});
+   mkDd(app.querySelector('#dateDd'),[['all','全部時間'],['today','今日'],['yesterday','昨日'],['this-week','本週'],['this-month','本月'],['last-month','前月'],['custom','自訂區間']],'all',v=>{dateRange=v;dcEl.classList.toggle('on',v==='custom');renderList(homeFilter);});
+   if(dFrom) dFrom.addEventListener('change',()=>{if(dateRange==='custom')renderList(homeFilter);});
+   if(dTo) dTo.addEventListener('change',()=>{if(dateRange==='custom')renderList(homeFilter);});
+   if('IntersectionObserver' in window){ io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))appendMore()},{rootMargin:'300px'}); io.observe(sent); }
+   renderList(f);
   }
   const hc=app.querySelector('#hotChips'), hn=app.querySelector('#hotNav'); if(hc&&hn) bindHScroll(hc,hn,()=>Math.max(160,hc.clientWidth*.75));
   navTitle.textContent='';
@@ -1027,6 +1106,7 @@ function viewArticle(id){
       <h1 class="a-title">${esc(fm.title)}</h1>
       <div class="a-src"><div class="a-src-l"><p class="a-series"><a href="#show-${showSlug(fm.series)}">${esc(fm.series)}</a></p>
       <p class="a-meta">${fm.host?`<span>${esc(fm.host)}</span>`:''}<span>${fmtDate(fm.published_at)}</span></p></div>
+      <button class="share-btn${isBookmarked(id)?' bm-on':''}" id="bmBtn" aria-label="收藏" title="收藏" aria-pressed="${isBookmarked(id)}"><svg viewBox="0 0 24 24" fill="${isBookmarked(id)?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button>
       <button class="share-btn" id="shareBtn" aria-label="分享" title="分享">${ICON.share}</button>
       ${(!api.on()||S.admin)?`<button class="share-btn art-edit-dot" id="artEditBtn" aria-label="編輯與勘誤" title="編輯與勘誤"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>`:''}
       ${fm.source_url?`<a class="play" href="${esc(fm.source_url)}" target="_blank" rel="noopener noreferrer" aria-label="${T.listen}" title="${T.listen}">${ICON.play}</a>`:''}</div>
@@ -1059,6 +1139,7 @@ function viewArticle(id){
   app.querySelector('#foot').innerHTML=`<p class="disclaimer">${T.disclaimer}</p>${recs.length?`<div class="rec-head"><h2>${T.sameShow}</h2><div class="rec-nav" hidden><button class="fn-arrow" data-d="-1" aria-label="往前" disabled>${ICON.chev}</button><button class="fn-arrow" data-d="1" aria-label="往後">${ICON.chev}</button></div></div><div class="rec-row">${recs.map(r=>`<a class="rec" href="#note-${esc(r.it.id)}"><span class="kind">${T.kinds[r.it.type]}${r.next?` · ${T.nextEp}`:r.prev?` · ${T.prevEp}`:''}</span><span class="rec-t">${esc(r.it.title)}</span>${(()=>{const ex=r.it.excerpt||(r.it._doc?firstSummary(r.it._doc):'');const t=twoSentences(ex);return t?`<span class="rec-x">${esc(t)}</span>`:''})()}<span class="rec-m">${r.it.series?esc(r.it.series)+' · '+fmtDate(r.it.published_at,false):esc(r.it.coverage||fmtDate(r.it.published_at,false))}</span></a>`).join('')}</div>`:''}`;
   const rr=app.querySelector('.rec-row'); if(rr) bindRecRow(rr, app.querySelector('.rec-nav'));
   app.querySelector('#quoteBtn').addEventListener('click',()=>openQuotes(fm.tickers));
+  app.querySelector('#bmBtn').addEventListener('click',function(){const on=toggleBookmark(id);this.setAttribute('aria-pressed',String(on));this.classList.toggle('bm-on',on);this.querySelector('svg').setAttribute('fill',on?'currentColor':'none');toast(on?'已加入收藏':'已取消收藏');});
   app.querySelector('#shareBtn').addEventListener('click',()=>openShare(fm.title,api.shareUrl(id),{kind:T.kinds[fm.type],series:fm.series,date:fmtDate(fm.published_at,false)}));
   curArtId=id; syncEditBadges();
   const eb=app.querySelector('#artEditBtn'); if(eb) eb.addEventListener('click',()=>openEditor(id,'edit'));
@@ -1156,13 +1237,15 @@ function route(){
     if(h.startsWith('note-')) viewArticle(h.slice(5));
     else if(h.startsWith('stock-')) viewStock(unslugTk(h.slice(6)));
     else if(h.startsWith('show-')) viewShow(h.slice(5));
+    else if(h==='notes') viewNotes(homeFilter,false);
+    else if(h==='bookmarks') viewNotes('all',true);
     else if(h==='type-podcast-notes') viewPodcasts();
-    else if(h.startsWith('type-')) { homeFilter=h.slice(5); viewHome(homeFilter); }
-    else viewHome(homeFilter);
+    else if(h.startsWith('type-')) { homeFilter=h.slice(5); viewNotes(homeFilter,false); }
+    else viewHome();
   }catch(err){ console.error(err); app.innerHTML=`<p class="sub" style="padding-top:24px">${L().loadFail}${esc(err.message)}</p>`; }
   onScroll();
 }
-addEventListener('hashchange',()=>{ hideSheet(); const h=location.hash.slice(1); if(document.getElementById(h)&&!/^(note|stock|home|show|type)/.test(h)) return; route(); scrollTo(0,0); });
+addEventListener('hashchange',()=>{ hideSheet(); const h=location.hash.slice(1); if(document.getElementById(h)&&!/^(note|stock|home|show|type|notes|bookmarks)/.test(h)) return; route(); scrollTo(0,0); });
 applyPalette(); applyTheme();
 if(!location.hash&&!api.on()) history.replaceState(null,'','#note-yu-20261202');
 api.boot().catch(e=>console.warn('api.boot',e)).finally(()=>{if(api.on())document.getElementById('adminBtn').hidden=!S.admin;applyTheme();route()});
