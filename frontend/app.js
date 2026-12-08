@@ -998,25 +998,34 @@ const toggleBookmark=id=>{const cur=getBookmarks();const i=cur.indexOf(id);if(i>
 function viewHome(){
   document.title='KaiNotes';
   const items=allItems();
-  const latestDay=items.map(i=>dayKey(i.published_at)).sort().pop();
-  const today=items.filter(i=>dayKey(i.published_at)===latestDay).sort((a,b)=>b.published_at.localeCompare(a.published_at));
-  const shows=[...new Set(items.filter(i=>i.type==='podcast-notes'&&i.series).map(i=>i.series))];
+  const todayStr=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'});
+  let today=items.filter(i=>dayKey(i.published_at)===todayStr).sort((a,b)=>b.published_at.localeCompare(a.published_at));
+  if(!today.length) today=[...items].sort((a,b)=>b.published_at.localeCompare(a.published_at)).slice(0,5);
+  const podItems=items.filter(i=>i.type==='podcast-notes'&&i.series);
+  const showNames=[...new Set(podItems.map(i=>i.series))];
+  const shows=showNames.map(name=>{const eps=podItems.filter(i=>i.series===name).sort((a,b)=>b.published_at.localeCompare(a.published_at));return {name,eps}}).filter(x=>x.eps.length).sort((a,b)=>b.eps[0].published_at.localeCompare(a.eps[0].published_at));
   app.innerHTML=`<div class="home">
     <section class="hero-banner" style="background-image:url('${api.on()?'/wp-content/plugins/kainotes-core/frontend/brand/hero-bg.jpg':'brand/hero-bg.jpg'}')" aria-label="KaiNotes 產品介紹"><div class="hero-inner">
       <h1 class="hero-slogan">幫你看懂 KOL 在說什麼</h1>
       <div class="hero-pillars">
-        <div class="hero-pillar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg><div><strong>Podcast 筆記</strong>精確統整最新單集重點</div></div>
-        <div class="hero-pillar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><div><strong>社群財經焦點</strong>彙整 X 上的熱門財經話題</div></div>
-        <div class="hero-pillar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><div><strong>財經週報</strong>綜合整理共識、歧見和趨勢</div></div>
+        <a class="hero-pillar" href="/notes?type=podcast-notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg><div><strong>Podcast 筆記</strong>精確統整最新單集重點</div></a>
+        <a class="hero-pillar" href="/notes?type=social-digest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><div><strong>社群財經焦點</strong>彙整 X 上的熱門財經話題</div></a>
+        <a class="hero-pillar" href="/notes?type=weekly"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><div><strong>財經週報</strong>綜合整理共識、歧見和趨勢</div></a>
       </div>
-    </div></section>
-    ${shows.length?`<div class="show-marquee" style="margin:0 0 28px" aria-label="收錄節目"><div class="show-mq-track">${[...shows,...shows,...shows,...shows].map(s=>`<a class="show-mq-pill" href="#show-${showSlug(s)}">${esc(s)}</a>`).join('')}</div></div>`:''}
-    <div class="focus-head"><h2 class="large-title">${L().today}</h2><a class="more-notes-link" href="#notes">所有文章${ICON.chev}</a></div>
-    <div class="focus-row${today.length>1?' multi':''}">${today.map(t=>{const pod=t.type==='podcast-notes';const ex=t.excerpt||(t._doc?firstSummary(t._doc):'');return `<a class="focus-card" href="/note/${esc(t.id)}"><div class="kind">${L().kinds[t.type]}</div><h2>${esc(t.title)}</h2>${pod?`<div class="meta">${esc(t.series)}　${fmtDate(t.published_at)}</div>`:(t.coverage?`<div class="meta">${esc(t.coverage)}</div>`:'')}<p>${esc(twoSentences(ex))}</p></a>`}).join('')}</div>
-    ${today.length>1?`<div class="focus-nav"><button class="fn-arrow" data-d="-1" aria-label="上一張" disabled>${ICON.chev}</button><div class="focus-dots">${today.map((t,i)=>`<button data-i="${i}" aria-label="${i+1} / ${today.length}"><span${i?'':' class="on"'}></span></button>`).join('')}</div><button class="fn-arrow" data-d="1" aria-label="下一張">${ICON.chev}</button></div>`:''}
+    </div><button type="button" class="hero-down" aria-label="往下看今日焦點"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></section>
+    <div class="focus-head" id="todayFocus"><h2 class="large-title">${L().today}</h2><a class="focus-more-btn" href="/notes?reset=1">所有文章${ICON.chev}</a></div>
+    <div class="focus-row${today.length>0?' multi':''}">${today.map(t=>{const pod=t.type==='podcast-notes';const ex=t.excerpt||(t._doc?firstSummary(t._doc):'');return `<a class="focus-card" href="/note/${esc(t.id)}"><div class="kind">${L().kinds[t.type]}</div><h2>${esc(t.title)}</h2>${pod?`<div class="meta">${esc(t.series)}　${fmtDate(t.published_at)}</div>`:(t.coverage?`<div class="meta">${esc(t.coverage)}</div>`:'')}<p>${esc(twoSentences(ex))}</p></a>`}).join('')}<a class="focus-card focus-card-more" href="/notes?reset=1"><img src="${document.getElementById('logo')?.src||''}" alt="KaiNotes"><strong>KaiNotes</strong><span>查看更多文章</span></a></div>
+    <div class="focus-nav"><button class="fn-arrow" data-d="-1" aria-label="上一張" disabled>${ICON.chev}</button><div class="focus-dots">${[...today,null].map((t,i)=>`<button data-i="${i}" aria-label="${i+1} / ${today.length+1}"><span${i?'':' class="on"'}></span></button>`).join('')}</div><button class="fn-arrow" data-d="1" aria-label="下一張">${ICON.chev}</button></div>
+    ${shows.length?`<section class="shows-sec" aria-label="收錄節目"><h2 class="large-title">收錄節目</h2><div class="ep-list">${shows.map(sh=>`<div class="ep show-row"><a class="ep-link" href="/show/${showSlug(sh.name)}">${coverTile(sh.name,sh.eps)}<span style="flex:1;min-width:0"><span class="ep-title" style="display:block;margin:0">${esc(sh.name)}</span><span class="ep-date" style="display:block">${sh.eps[0].host?`${esc(sh.eps[0].host)}　`:''}${L().nNotesLong(sh.eps.length)}</span><span class="ep-ex">${L().latest}${esc(sh.eps[0].title)}</span></span>${ICON.chev.replace('<svg','<svg class="chev"')}</a></div>`).join('')}</div></section>`:''}
   </div>`;
-  const fr=app.querySelector('.focus-row.multi'); if(fr){ let cur=0; const go=i=>{i=Math.max(0,Math.min(fr.children.length-1,i));const c=fr.children[i];fr.scrollTo({left:c.offsetLeft-fr.firstElementChild.offsetLeft,behavior:'smooth'})};
-  app.querySelector('.focus-nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d)go(cur+ +b.dataset.d);else go(+b.dataset.i)}); fr.addEventListener('scroll',()=>{const cards=[...fr.children];const x=fr.scrollLeft;let k=0;cards.forEach((c,i)=>{if(Math.abs(c.offsetLeft-fr.offsetLeft-x)<Math.abs(cards[k].offsetLeft-fr.offsetLeft-x))k=i});cur=k;app.querySelectorAll('.focus-dots span').forEach((d,i)=>d.classList.toggle('on',i===k));const ar=app.querySelectorAll('.fn-arrow');ar[0].disabled=k===0;ar[1].disabled=k===cards.length-1},{passive:true}); }
+  app.querySelector('.hero-down')?.addEventListener('click',()=>document.getElementById('todayFocus')?.scrollIntoView({behavior:'smooth'}));
+  if(window._focusTimer){clearInterval(window._focusTimer);window._focusTimer=null;}
+  const fr=app.querySelector('.focus-row.multi'); if(fr){ let cur=0; const go=i=>{i=((i%fr.children.length)+fr.children.length)%fr.children.length;const c=fr.children[i];fr.scrollTo({left:c.offsetLeft-fr.firstElementChild.offsetLeft,behavior:'smooth'})};
+  app.querySelector('.focus-nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d)go(cur+ +b.dataset.d);else go(+b.dataset.i)}); fr.addEventListener('scroll',()=>{const cards=[...fr.children];const x=fr.scrollLeft;let k=0;cards.forEach((c,i)=>{if(Math.abs(c.offsetLeft-fr.offsetLeft-x)<Math.abs(cards[k].offsetLeft-fr.offsetLeft-x))k=i});cur=k;app.querySelectorAll('.focus-dots span').forEach((d,i)=>d.classList.toggle('on',i===k));const ar=app.querySelectorAll('.fn-arrow');ar[0].disabled=k===0;ar[1].disabled=k===cards.length-1},{passive:true});
+  const startAuto=()=>{if(window._focusTimer)clearInterval(window._focusTimer);window._focusTimer=setInterval(()=>go(cur+1),5000)};
+  const stopAuto=()=>{if(window._focusTimer){clearInterval(window._focusTimer);window._focusTimer=null}};
+  fr.addEventListener('mouseenter',stopAuto);fr.addEventListener('mouseleave',startAuto);fr.addEventListener('touchstart',stopAuto,{passive:true});fr.addEventListener('touchend',startAuto,{passive:true});
+  startAuto(); }
   navTitle.textContent='';
 }
 
@@ -1042,7 +1051,14 @@ function viewNotes(filter,bookmarksOnly){
    const stKey=bookmarksOnly?'kn_bm_state':'kn_notes_state';
    const saved=(()=>{try{return JSON.parse(sessionStorage.getItem(stKey)||'null')}catch(_){return null}})();
    const PAGE=10; let curList=[], rendered=0, io=null, dateRange=(saved&&saved.dateRange)||'all', selShow=(saved&&saved.show)||'', q=(saved&&saved.q)||'';
-   if(saved&&saved.type) homeFilter=saved.type;
+   const urlParams=new URLSearchParams(location.search);
+   if(urlParams.get('reset')==='1'){
+     try{sessionStorage.removeItem(stKey);}catch(_){}
+     homeFilter='all'; selShow=''; dateRange='all'; q='';
+     history.replaceState(null,'','/notes');
+   }
+   if(saved&&saved.type&&urlParams.get('reset')!=='1') homeFilter=saved.type;
+   if(filter&&urlParams.get('type')) homeFilter=filter;
    if(qEl&&q){ qEl.value=q; if(qClr)qClr.hidden=false; }
    if(dFrom&&saved&&saved.dFrom) dFrom.value=saved.dFrom;
    if(dTo&&saved&&saved.dTo) dTo.value=saved.dTo;
@@ -1355,7 +1371,7 @@ function route(){
     if(h.startsWith('note-')) viewArticle(h.slice(5));
     else if(h.startsWith('stock-')) viewStock(unslugTk(h.slice(6)));
     else if(h.startsWith('show-')) viewShow(h.slice(5));
-    else if(h==='notes') viewNotes(homeFilter,false);
+    else if(h==='notes') viewNotes(new URLSearchParams(location.search).get('type')||homeFilter,false);
     else if(h==='bookmarks') viewNotes('all',true);
     else if(h==='type-podcast'||h==='type-podcast-notes') viewPodcasts();
     else if(h==='type-social'||h==='type-social-notes'||h==='type-social-digest') viewSocials();
