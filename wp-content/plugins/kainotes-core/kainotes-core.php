@@ -355,15 +355,180 @@ add_action('rest_api_init', function () {
             $free_until = (string) (get_post_meta($post->ID, '_kn_free_until', true) ?: 'key-data');
             $me = kn_get_member_info();
 
+            $gated = false;
             if ($me['member'] === 'guest') {
-                $raw = kn_trim_markdown($raw, $free_until);
+                $ip_key = 'kn_ip_v_' . md5((string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'));
+                $views = get_transient($ip_key);
+                if (!is_array($views)) $views = [];
+                if (!in_array($slug, $views, true)) {
+                    if (count($views) < 2) {
+                        $views[] = $slug;
+                        set_transient($ip_key, $views, DAY_IN_SECONDS);
+                    } else {
+                        $raw = kn_trim_markdown($raw, $free_until);
+                        $gated = true;
+                    }
+                }
             }
 
             return rest_ensure_response([
                 'id' => $slug,
                 'markdown' => $raw,
+                'gated' => $gated,
+                'copy_enabled' => (bool) get_option('kn_copy_enabled', false),
             ]);
         },
+    ]);
+
+    register_rest_route(KN_NS, '/track', [
+        'methods' => 'POST',
+        'permission_callback' => '__return_true',
+        'callback' => function (WP_REST_Request $req) {
+            $b = $req->get_json_params();
+            $ev = sanitize_key($b['event'] ?? 'view');
+            if (!in_array($ev, ['view', 'share', 'bookmark', 'login'], true)) {
+                return new WP_Error('bad_event', 'Invalid event', ['status' => 400]);
+            }
+            $nid = sanitize_title($b['note_id'] ?? '');
+            $day = current_time('Y-m-d');
+            $mon = current_time('Y-m');
+            $ip_h = substr(md5((string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0')), 0, 12);
+            $stats = get_option('kn_stats', ['days' => [], 'months' => [], 'notes' => []]);
+            $d = &$stats['days'][$day];
+            if (!is_array($d)) $d = ['pv' => 0, 'uv' => [], 'share' => 0, 'bookmark' => 0, 'login' => 0];
+            if ($ev === 'view') {
+                $d['pv']++;
+                if (!in_array($ip_h, $d['uv'], true) && count($d['uv']) < 5000) $d['uv'][] = $ip_h;
+                $m_uv = &$stats['months'][$mon];
+                if (!is_array($m_uv)) $m_uv = [];
+                if (!in_array($ip_h, $m_uv, true) && count($m_uv) < 20000) $m_uv[] = $ip_h;
+            } else {
+                $d[$ev] = ($d[$ev] ?? 0) + 1;
+            }
+            if ($nid) {
+                $n = &$stats['notes'][$nid];
+                if (!is_array($n)) $n = ['pv' => 0, 'uv' => [], 'share' => 0, 'bookmark' => 0];
+                if ($ev === 'view') {
+                    $n['pv']++;
+                    if (!in_array($ip_h, $n['uv'], true) && count($n['uv']) < 5000) $n['uv'][] = $ip_h;
+                } elseif (isset($n[$ev])) {
+                    $n[$ev]++;
+                }
+            }
+            update_option('kn_stats', $stats, false);
+            return rest_ensure_response(['ok' => true]);
+        },
+    ]);
+
+    register_rest_route(KN_NS, '/analytics', [
+        'methods' => 'GET',
+        'permission_callback' => function () { return current_user_can('manage_options'); },
+        'callback' => function () {
+            $stats = get_option('kn_stats', ['days' => [], 'months' => [], 'notes' => []]);
+            $today = current_time('Y-m-d');
+            $mon = current_time('Y-m');
+            $days_out = [];
+            foreach (($stats['days'] ?? []) as $k => $v) {
+                $days_out[$k] = [
+                    'pv' => (int) ($v['pv'] ?? 0),
+                    'uv' => count($v['uv'] ?? []),
+                    'share' => (int) ($v['share'] ?? 0),
+                    'bookmark' => (int) ($v['bookmark'] ?? 0),
+                    'login' => (int) ($v['login'] ?? 0),
+                ];
+            }
+            $notes_out = [];
+            foreach (($stats['notes'] ?? []) as $k => $v) {
+                $notes_out[$k] = [
+                    'pv' => (int) ($v['pv'] ?? 0),
+                    'uv' => count($v['uv'] ?? []),
+                    'share' => (int) ($v['share'] ?? 0),
+                    'bookmark' => (int) ($v['bookmark'] ?? 0),
+                ];
+            }
+            return rest_ensure_response([
+                'dau' => count($stats['days'][$today]['uv'] ?? []),
+                'mau' => count($stats['months'][$mon] ?? []),
+                'days' => $days_out,
+                'notes' => $notes_out,
+            ]);
+        },
+    ]);
+
+    register_rest_route(KN_NS, '/login', [
+        'methods' => 'POST',
+        'permission_callback' => '__return_true',
+        'callback' => function (WP_REST_Request $req) {
+            $b = $req->get_json_params();
+            $u = sanitize_text_field($b['username'] ?? '');
+            $p = (string) ($b['password'] ?? '');
+            if (!$u || !$p) return new WP_Error('missing', '請輸入帳號與密碼', ['status' => 400]);
+            $user = wp_signon(['user_login' => $u, 'user_password' => $p, 'remember' => true], is_ssl());
+            if (is_wp_error($user)) return new WP_Error('auth_fail', '帳號或密碼錯誤', ['status' => 401]);
+            return rest_ensure_response(['ok' => true, 'name' => $user->display_name]);
+        },
+    ]);
+
+    register_rest_route(KN_NS, '/profile', [
+        [
+            'methods' => 'GET',
+            'permission_callback' => 'is_user_logged_in',
+            'callback' => function () {
+                $u = wp_get_current_user();
+                return rest_ensure_response([
+                    'name' => $u->display_name,
+                    'email' => $u->user_email,
+                    'avatar' => get_user_meta($u->ID, 'kn_avatar', true) ?: get_avatar_url($u->ID),
+                ]);
+            },
+        ],
+        [
+            'methods' => 'POST',
+            'permission_callback' => 'is_user_logged_in',
+            'callback' => function (WP_REST_Request $req) {
+                $u = wp_get_current_user();
+                $b = $req->get_json_params();
+                $upd = ['ID' => $u->ID];
+                if (isset($b['name'])) $upd['display_name'] = sanitize_text_field($b['name']);
+                if (isset($b['email']) && is_email($b['email'])) $upd['user_email'] = sanitize_email($b['email']);
+                wp_update_user($upd);
+                if (isset($b['avatar'])) update_user_meta($u->ID, 'kn_avatar', esc_url_raw($b['avatar']));
+                return rest_ensure_response(['ok' => true]);
+            },
+        ],
+    ]);
+
+    register_rest_route(KN_NS, '/terms', [
+        [
+            'methods' => 'GET',
+            'permission_callback' => function () { return current_user_can('manage_options'); },
+            'callback' => function () {
+                $stocks_f = KN_CORE_DIR . 'frontend/tw-stocks.json';
+                $gloss_f = KN_CORE_DIR . 'frontend/glossary.json';
+                return rest_ensure_response([
+                    'stocks' => file_exists($stocks_f) ? json_decode(file_get_contents($stocks_f), true) : [],
+                    'glossary' => file_exists($gloss_f) ? json_decode(file_get_contents($gloss_f), true) : [],
+                    'copy_enabled' => (bool) get_option('kn_copy_enabled', false),
+                ]);
+            },
+        ],
+        [
+            'methods' => 'POST',
+            'permission_callback' => function () { return current_user_can('manage_options'); },
+            'callback' => function (WP_REST_Request $req) {
+                $body = $req->get_json_params();
+                if (isset($body['stocks']) && is_array($body['stocks'])) {
+                    file_put_contents(KN_CORE_DIR . 'frontend/tw-stocks.json', wp_json_encode($body['stocks'], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+                }
+                if (isset($body['glossary']) && is_array($body['glossary'])) {
+                    file_put_contents(KN_CORE_DIR . 'frontend/glossary.json', wp_json_encode($body['glossary'], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+                }
+                if (isset($body['copy_enabled'])) {
+                    update_option('kn_copy_enabled', (bool) $body['copy_enabled']);
+                }
+                return rest_ensure_response(['ok' => true]);
+            },
+        ],
     ]);
 
     register_rest_route(KN_NS, '/me', [
@@ -398,8 +563,12 @@ add_action('template_redirect', function () {
         wp_redirect($site_url = untrailingslashit(home_url()) . '/notes/' . $m[1] . '/', 302);
         exit;
     }
-    $is_spa = (bool) preg_match('#^/(note|notes|stock|show|type|bookmarks|social-financial-notes)(/|$)#', $req_path);
+    $is_spa = (bool) preg_match('#^/(note|notes|stock|show|type|bookmarks|social-financial-notes|404|admin/terms|admin/analytics|profile|login|terms|privacy)(/|$)#', $req_path);
     if (!$is_home && !$is_note && !$is_spa) {
+        if (is_404()) {
+            wp_redirect(untrailingslashit(home_url()) . '/404', 302);
+            exit;
+        }
         return;
     }
     if ($is_spa) {

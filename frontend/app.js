@@ -127,7 +127,7 @@ const root = document.documentElement;
 function applyTheme(){
   if(S.theme==='auto') root.removeAttribute('data-kn-theme'); else root.setAttribute('data-kn-theme',S.theme);
   root.lang=L().lang;
-  document.getElementById('subBtn').hidden = S.member==='member';
+  document.getElementById('subBtn').hidden = true;
   if(typeof renderAcct==='function') renderAcct();
   document.querySelectorAll('[data-i18n]').forEach(el=>{const v=L()[el.dataset.i18n]; if(typeof v==='string') el.textContent=v;});
   document.querySelectorAll('[data-i18n-aria]').forEach(el=>{const v=L()[el.dataset.i18nAria]; if(typeof v==='string') el.setAttribute('aria-label',v);});
@@ -207,16 +207,18 @@ function renderAcct(){
   av.hidden=!m; btn.querySelector('.acct-ic').style.display=m?'none':''; if(m) av.src=S.me?.avatar||AVATAR; btn.setAttribute('aria-label',m?'會員：Kai':'登入或註冊');
   document.getElementById('acctBody').innerHTML=m
     ?`<div class="acct-head"><img src="${esc(S.me?.avatar||AVATAR)}" alt=""><div><b>${esc(S.me?.name||'Kai')}</b><small>${esc(S.me?(S.me.plan||'')+(S.me.next_charge?` · 下次扣款 ${fmtDate(S.me.next_charge,false)}`:''):'月訂閱 · 下次扣款 1月2日')}</small></div></div>
-      <ul class="acct-list"><li><button data-a="profile">個人資料${ICON.chev}</button></li><li><button data-a="plan">訂閱與付款${ICON.chev}</button></li></ul>
+      <ul class="acct-list"><li><button data-a="profile">個人資料${ICON.chev}</button></li></ul>
       <ul class="acct-list"><li><button data-a="bookmarks">我的收藏</button></li><li><button data-a="out" class="accent">登出</button></li></ul>`
-    :`<div class="acct-cta"><p>登入後可以閱讀已訂閱的完整筆記，也能管理訂閱與付款。</p><button class="cap cap-accent" data-a="login">登入</button><button class="cap cap-grey" data-a="sub">訂閱 KaiNotes</button></div>`;
+    :`<div class="acct-cta"><p>登入後即可閱讀完整筆記並管理個人收藏。</p><button class="cap cap-accent" data-a="login">登入</button></div>`;
 }
-document.getElementById('termsBtn').addEventListener('click',()=>showSheet('termsSheet'));
+document.getElementById('termsBtn')?.addEventListener('click',()=>showSheet('termsSheet'));
 document.querySelectorAll('[data-soc]').forEach(a=>{const href=KN_API.links[a.dataset.soc];if(href){a.href=href;a.target='_blank';a.rel='noopener';return}a.addEventListener('click',e=>{e.preventDefault();toast(a.dataset.soc==='threads'?'正式站會連到 KaiNotes 的 Threads 帳號':'正式站會連到 KaiNotes 的 Telegram 頻道')})});
 {const fab=document.getElementById('adminBtn'),ft=document.getElementById('siteFoot');const lift=()=>{const v=Math.max(0,Math.ceil(innerHeight-ft.getBoundingClientRect().top));fab.style.transform=v?`translateY(-${v}px)`:''};addEventListener('scroll',lift,{passive:true});addEventListener('resize',lift);new ResizeObserver(lift).observe(document.body);lift();}
 document.getElementById('acctBtn').addEventListener('click',()=>{renderAcct();showSheet('acctSheet')});
 document.getElementById('acctBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
-  const go={login:'login',out:'logout',sub:'subscribe',profile:'profile',plan:'billing'}[a]; if(api.link(go)){location.href=api.link(go);return}
+  if(a==='login'){hideSheet();navTo('/login');return}
+  if(a==='profile'){hideSheet();navTo('/profile');return}
+  const go={out:'logout',sub:'subscribe',plan:'billing'}[a]; if(api.link(go)){location.href=api.link(go);return}
   if(a==='login'){S.member='member';store.set('member','member');hideSheet();applyTheme();route();toast('已登入（原型模擬）')}
   else if(a==='bookmarks'){hideSheet();navTo('/bookmarks')}
   else if(a==='out'){S.member='guest';store.set('member','guest');hideSheet();applyTheme();route();toast('已登出')}
@@ -444,6 +446,7 @@ const ICON={
  qq:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><text x="12" y="16.2" font-size="11" fill="currentColor" stroke="none" text-anchor="middle" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,PingFang TC,Noto Sans TC,sans-serif">QQ</text></svg>',
  more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>'
 };
+const cmpDate=(a,b)=>String(b?.published_at instanceof Date?b.published_at.toISOString():b?.published_at||'').localeCompare(String(a?.published_at instanceof Date?a.published_at.toISOString():a?.published_at||''));
 function fmtDate(iso,withTime=true){
   if(iso instanceof Date){ if(iso.getUTCHours()===0&&iso.getUTCMinutes()===0&&iso.getUTCSeconds()===0) withTime=false; iso=iso.toISOString(); }
   if(iso&&(!/T/.test(iso)||/T00:00:00(?:\.000)?(?:Z|\+00:00)?$/.test(iso))){ withTime=false; iso=iso.slice(0,10)+'T12:00:00+08:00'; }
@@ -999,11 +1002,11 @@ function viewHome(){
   document.title='KaiNotes';
   const items=allItems();
   const todayStr=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'});
-  let today=items.filter(i=>dayKey(i.published_at)===todayStr).sort((a,b)=>b.published_at.localeCompare(a.published_at));
-  if(!today.length) today=[...items].sort((a,b)=>b.published_at.localeCompare(a.published_at)).slice(0,5);
+  let today=items.filter(i=>dayKey(i.published_at)===todayStr).sort(cmpDate);
+  if(!today.length) today=[...items].sort(cmpDate).slice(0,5);
   const podItems=items.filter(i=>i.type==='podcast-notes'&&i.series);
   const showNames=[...new Set(podItems.map(i=>i.series))];
-  const shows=showNames.map(name=>{const eps=podItems.filter(i=>i.series===name).sort((a,b)=>b.published_at.localeCompare(a.published_at));return {name,eps}}).filter(x=>x.eps.length).sort((a,b)=>b.eps[0].published_at.localeCompare(a.eps[0].published_at));
+  const shows=showNames.map(name=>{const eps=podItems.filter(i=>i.series===name).sort(cmpDate);return {name,eps}}).filter(x=>x.eps.length).sort((a,b)=>cmpDate(a.eps[0],b.eps[0]));
   app.innerHTML=`<div class="home">
     <section class="hero-banner" style="background-image:url('${api.on()?'/wp-content/plugins/kainotes-core/frontend/brand/hero-bg.jpg':'brand/hero-bg.jpg'}')" aria-label="KaiNotes 產品介紹"><div class="hero-inner">
       <h1 class="hero-slogan">幫你看懂 KOL 在說什麼</h1>
@@ -1154,7 +1157,7 @@ function viewStock(code){
 
 function viewPodcasts(){
   const items=allItems().filter(i=>i.type==='podcast-notes');
-  const shows=Object.keys(SHOWS).map(name=>{const eps=items.filter(i=>i.series===name).sort((a,b)=>b.published_at.localeCompare(a.published_at));return {name,eps}}).filter(x=>x.eps.length).sort((a,b)=>b.eps[0].published_at.localeCompare(a.eps[0].published_at));
+  const shows=Object.keys(SHOWS).map(name=>{const eps=items.filter(i=>i.series===name).sort(cmpDate);return {name,eps}}).filter(x=>x.eps.length).sort((a,b)=>cmpDate(a.eps[0],b.eps[0]));
   document.title=`Podcast｜KaiNotes`;
   app.innerHTML=`<div class="home"><h1 class="large-title">Podcast</h1><p class="sub">${L().nShows(shows.length)}</p>
   <div class="ep-list">${shows.map(sh=>`<div class="ep show-row"><a class="ep-link" href="#show-${showSlug(sh.name)}">${coverTile(sh.name,sh.eps)}<span style="flex:1;min-width:0"><span class="ep-title" style="display:block;margin:0">${esc(sh.name)}</span><span class="ep-date" style="display:block">${esc(sh.eps[0].host)}　${L().nNotesLong(sh.eps.length)}</span><span class="ep-ex">${L().latest}${esc(sh.eps[0].title)}</span></span>${ICON.chev.replace('<svg','<svg class="chev"')}</a></div>`).join('')}</div></div>`;
@@ -1199,6 +1202,7 @@ function prepDoc(doc){
 
 function viewArticle(id){
   const it=LIST.find(x=>x.id===id); if(!it) return viewHome();
+  trackEvent('view',id);
   if(!it.full) return viewStub(loc(it));
   const doc=prepDoc(parseDoc(id)); const fm=doc.fm; const T=L();
   document.title=`${fm.title}｜KaiNotes`;
@@ -1344,6 +1348,13 @@ function curRoute(){
     return h;
   }
   const p=location.pathname.replace(/\/+$/,'')||'/';
+  if(p==='/profile') return 'profile';
+  if(p==='/login') return 'login';
+  if(p==='/terms') return 'terms';
+  if(p==='/privacy') return 'privacy';
+  if(p==='/404') return '404';
+  if(p==='/admin/terms') return 'admin-terms';
+  if(p==='/admin/analytics') return 'admin-analytics';
   if(p==='/social-financial-notes') return 'show-social-financial-notes';
   if(p.startsWith('/note/')) return 'note-'+p.slice(6);
   if(p.startsWith('/notes/')) return 'note-'+p.slice(7);
@@ -1363,6 +1374,142 @@ function navTo(path,replace){
   if(!hasSy) scrollTo(0,0);
   setTimeout(()=>{_restoring=false;},120);
 }
+function trackEvent(ev,nid=''){
+  if(!api.on()) return;
+  fetch(KN_API.base+'/track',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({event:ev,note_id:nid})}).catch(()=>{});
+}
+function viewLogin(){
+  document.title='登入｜KaiNotes';
+  app.innerHTML=`<div class="home" style="max-width:440px;margin:24px auto"><h1 class="large-title">登入 KaiNotes</h1>
+    <div class="card" style="margin-top:16px;display:grid;gap:12px">
+      <button class="cap" type="button" onclick="toast('請先綁定正式網域後啟用 Google OAuth')">使用 Google 帳號登入</button>
+      <button class="cap" type="button" onclick="toast('請先綁定正式網域後啟用 Apple 登入')">使用 Apple 帳號登入</button>
+      <button class="cap" type="button" onclick="toast('請先綁定正式網域後啟用 Facebook 登入')">使用 Facebook 帳號登入</button>
+      <button class="cap" type="button" onclick="toast('Passkey / 2FA 將於正式網域上線後啟用')">使用 Passkey 登入</button>
+      <hr style="border:0;border-top:1px solid var(--sep);margin:4px 0">
+      <input id="lgUser" class="bm-search" placeholder="帳號或 Email" style="padding:10px 14px">
+      <input id="lgPass" type="password" class="bm-search" placeholder="密碼" style="padding:10px 14px">
+      <button class="cap cap-accent" id="lgBtn" type="button">登入</button>
+    </div></div>`;
+  app.querySelector('#lgBtn').onclick=async()=>{
+    const r=await fetch(KN_API.base+'/login',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:app.querySelector('#lgUser').value,password:app.querySelector('#lgPass').value})});
+    if(r.ok){trackEvent('login');location.href='/';}else toast('帳號或密碼錯誤');
+  };
+  navTitle.textContent='';
+}
+async function viewProfile(){
+  document.title='會員管理｜KaiNotes';
+  let tab='account';
+  let prof={name:S.me?.name||'訪客',email:'',avatar:document.getElementById('logo')?.src||''};
+  if(api.on()&&S.member!=='guest'){try{const r=await fetch(KN_API.base+'/profile',{credentials:'include',headers:{'X-WP-Nonce':KN_API.nonce}});if(r.ok)prof=await r.json();}catch(_){}}
+  const render=()=>{
+    const bms=allItems().filter(i=>isBookmarked(i.id));
+    app.innerHTML=`<div class="home"><h1 class="large-title">會員管理</h1>
+    <div class="terms-tabs"><button class="${tab==='account'?'on':''}" data-t="account">帳號設定</button><button class="${tab==='bookmarks'?'on':''}" data-t="bookmarks">我的收藏 (${bms.length})</button><button hidden data-t="sub">訂閱管理</button><button hidden data-t="pay">付款方式</button></div>
+    ${tab==='account'?`<div class="card" style="display:grid;gap:12px;max-width:480px">
+      <div style="display:flex;align-items:center;gap:14px"><img src="${esc(prof.avatar)}" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover"><div><strong>${esc(prof.name)}</strong><div class="meta">${S.admin?'管理員':S.member==='member'?'會員':'訪客'}</div></div></div>
+      <label>顯示名稱<input id="pfName" class="bm-search" value="${esc(prof.name)}" style="padding:8px 12px;margin-top:4px"></label>
+      <label>Email<input id="pfEmail" class="bm-search" value="${esc(prof.email)}" style="padding:8px 12px;margin-top:4px"></label>
+      <label>大頭貼網址<input id="pfAvatar" class="bm-search" value="${esc(prof.avatar)}" style="padding:8px 12px;margin-top:4px"></label>
+      <button class="cap cap-accent" id="pfSave">儲存個人資料</button>
+    </div>`:`<div class="ep-list">${bms.length?bms.map(i=>`<div class="ep"><a class="ep-link" href="/note/${esc(i.id)}"><div class="ep-title">${esc(i.title)}</div></a></div>`).join(''):'<p class="sub">尚未收藏任何文章</p>'}</div>`}</div>`;
+    app.querySelectorAll('.terms-tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+    app.querySelector('#pfSave')?.addEventListener('click',async()=>{
+      const r=await fetch(KN_API.base+'/profile',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce},body:JSON.stringify({name:app.querySelector('#pfName').value,email:app.querySelector('#pfEmail').value,avatar:app.querySelector('#pfAvatar').value})});
+      toast(r.ok?'已更新個人資料':'請先登入後再修改');
+    });
+  };
+  render();
+  navTitle.textContent='';
+}
+function viewTerms(kind){
+  const isP=kind==='privacy';
+  document.title=(isP?'隱私權條款':'使用條款')+'｜KaiNotes';
+  app.innerHTML=`<div class="article"><article class="col"><h1 class="a-title">${isP?'隱私權條款':'使用條款'}</h1><div class="body"><div class="card">
+    ${isP?`<p>本隱私權條款說明 KaiNotes 如何蒐集、使用與保護您的個人資料（草案，待法務細部討論定稿）。</p><ul><li><strong>蒐集項目</strong>：註冊帳號時之名稱、Email、頭像，以及瀏覽紀錄與匿名流量統計（IP 雜湊）。</li><li><strong>使用目的</strong>：提供個人化收藏、未登入瀏覽次數控管與全站品質優化。</li><li><strong>資料保護</strong>：不會將個人資料販售或提供予無關第三方。</li></ul>`
+    :`<p>歡迎使用 KaiNotes。使用本服務即代表您同意以下條款（草案，待法務細部討論定稿）。</p><ul><li><strong>非投資建議聲明</strong>：本站整理之 Podcast、社群與週報筆記僅供研究與資訊參考，不構成任何投資買賣建議。</li><li><strong>智慧財產權</strong>：本站所有結構化筆記與版面設計受著作權保護，未經授權禁止大量複製、轉載或爬蟲擷取。</li><li><strong>帳號規範</strong>：請妥善保管帳號憑證，不得共用或轉讓。</li></ul>`}
+  </div></div></article></div>`;
+  navTitle.textContent='';
+}
+async function viewAdminAnalytics(){
+  if(!S.admin) return view404();
+  document.title='流量統計｜KaiNotes';
+  app.innerHTML=`<div class="home"><h1 class="large-title">流量統計（Insights）</h1><p class="sub">載入中…</p></div>`;
+  try{
+    const r=await fetch(KN_API.base+'/analytics',{credentials:'include',headers:{'X-WP-Nonce':KN_API.nonce}});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    const days=Object.keys(d.days||{}).sort().slice(-14);
+    const sum=k=>days.reduce((a,x)=>a+(d.days[x]?.[k]||0),0);
+    const top=Object.entries(d.notes||{}).sort((a,b)=>b[1].pv-a[1].pv).slice(0,15);
+    app.innerHTML=`<div class="home"><h1 class="large-title">流量統計（Insights）</h1>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0">
+      <div class="card"><div class="meta">DAU</div><strong style="font-size:24px">${d.dau||0}</strong></div>
+      <div class="card"><div class="meta">MAU</div><strong style="font-size:24px">${d.mau||0}</strong></div>
+      <div class="card"><div class="meta">14日造訪 (PV)</div><strong style="font-size:24px">${sum('pv')}</strong></div>
+      <div class="card"><div class="meta">不重複 (UV)</div><strong style="font-size:24px">${sum('uv')}</strong></div>
+      <div class="card"><div class="meta">分享次數</div><strong style="font-size:24px">${sum('share')}</strong></div>
+      <div class="card"><div class="meta">收藏次數</div><strong style="font-size:24px">${sum('bookmark')}</strong></div>
+      <div class="card"><div class="meta">登入次數</div><strong style="font-size:24px">${sum('login')}</strong></div>
+    </div>
+    <div class="card"><div id="anChart" style="height:260px"></div></div>
+    <div class="card" style="margin-top:16px"><h3 style="margin-top:0">熱門文章</h3>${top.map(([id,s])=>`<div class="terms-row"><span>${esc(id)}</span><span>PV ${s.pv} · UV ${s.uv} · 分享 ${s.share} · 收藏 ${s.bookmark}</span><span></span></div>`).join('')||'<p class="sub">尚無數據</p>'}</div></div>`;
+    if(window.echarts){
+      const ec=echarts.init(document.getElementById('anChart'));
+      ec.setOption({tooltip:{trigger:'axis'},legend:{data:['造訪 (PV)','不重複 (UV)','分享','收藏']},xAxis:{type:'category',data:days},yAxis:{type:'value'},series:[{name:'造訪 (PV)',type:'line',smooth:true,data:days.map(x=>d.days[x]?.pv||0)},{name:'不重複 (UV)',type:'line',smooth:true,data:days.map(x=>d.days[x]?.uv||0)},{name:'分享',type:'bar',data:days.map(x=>d.days[x]?.share||0)},{name:'收藏',type:'bar',data:days.map(x=>d.days[x]?.bookmark||0)}]});
+    }
+  }catch(err){ app.innerHTML=`<div class="home"><h1 class="large-title">流量統計</h1><p class="sub">載入失敗：${esc(err.message)}</p></div>`; }
+}
+document.getElementById('openAnalyticsFromAdmin')?.addEventListener('click',()=>{hideSheet();navTo('/admin/analytics');});
+function view404(){
+  document.title='404｜KaiNotes';
+  app.innerHTML=`<div class="page-404" style="background-image:url('${api.on()?'/wp-content/plugins/kainotes-core/frontend/brand/hero-bg.jpg':'brand/hero-bg.jpg'}')"><div class="box-404"><h1>404</h1><p>找不到這個頁面</p><a class="focus-more-btn" href="/">回到首頁</a></div></div>`;
+  navTitle.textContent='';
+}
+async function viewAdminTerms(){
+  if(!S.admin) return view404();
+  document.title='名詞管理｜KaiNotes';
+  app.innerHTML=`<div class="home"><h1 class="large-title">名詞管理</h1><p class="sub">載入中…</p></div>`;
+  try{
+    const r=await fetch(KN_API.base+'/terms',{credentials:'include',headers:{'X-WP-Nonce':KN_API.nonce}});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const data=await r.json();
+    let tab='stocks', q='';
+    const renderRows=()=>{
+      const map=tab==='stocks'?data.stocks:data.glossary;
+      const keys=Object.keys(map).filter(k=>!q||k.toLowerCase().includes(q)||String(map[k]).toLowerCase().includes(q)||String(NAMES.en[k]||'').toLowerCase().includes(q)).slice(0,100);
+      const list=app.querySelector('#termsList');
+      if(!list) return;
+      list.innerHTML=keys.map(k=>`<div class="terms-row" ${tab==='stocks'?'style="grid-template-columns:1fr 1fr 1fr auto"':''}><input value="${esc(k)}" disabled><input class="tv" data-k="${esc(k)}" value="${esc(typeof map[k]==='string'?map[k]:JSON.stringify(map[k]))}">${tab==='stocks'?`<input class="ten" data-k="${esc(k)}" value="${esc(NAMES.en[k]||'')}" placeholder="英文名稱">`:''}<button class="cap" data-del="${esc(k)}">刪除</button></div>`).join('');
+      list.querySelectorAll('.tv').forEach(inp=>inp.onchange=e=>{map[inp.dataset.k]=e.target.value});
+      list.querySelectorAll('.ten').forEach(inp=>inp.onchange=e=>{NAMES.en[inp.dataset.k]=e.target.value});
+      list.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{delete map[b.dataset.del];renderRows()});
+    };
+    const render=()=>{
+      app.innerHTML=`<div class="home"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px"><h1 class="large-title" style="margin:0">名詞管理</h1><button class="cap cap-accent" id="saveTermsBtn">儲存變更</button></div>
+      <div class="seg" style="margin-bottom:14px"><button type="button" data-t="stocks" aria-pressed="${tab==='stocks'}">個股名稱 (${Object.keys(data.stocks).length})</button><button type="button" data-t="glossary" aria-pressed="${tab==='glossary'}">專有名詞 (${Object.keys(data.glossary).length})</button></div>
+      <div class="bm-search-wrap"><input type="text" class="bm-search" id="tSearch" value="${esc(q)}" placeholder="搜尋代號或名稱…"></div>
+      <div class="terms-row"><input id="newK" placeholder="代號 / 英文"><input id="newV" placeholder="中文名稱 / 解釋"><button class="cap" id="addTermBtn">新增</button></div>
+      <div id="termsList"></div></div>`;
+      app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+      app.querySelector('#tSearch').oninput=e=>{q=e.target.value.trim().toLowerCase();renderRows()};
+      app.querySelector('#addTermBtn').onclick=()=>{const map=tab==='stocks'?data.stocks:data.glossary;const k=app.querySelector('#newK').value.trim(),v=app.querySelector('#newV').value.trim();if(k&&v){map[k]=v;render()}};
+      app.querySelector('#saveTermsBtn').onclick=async()=>{const sr=await fetch(KN_API.base+'/terms',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce},body:JSON.stringify({stocks:data.stocks,glossary:data.glossary})});toast(sr.ok?'已儲存':'儲存失敗');};
+      renderRows();
+    };
+    render();
+  }catch(err){ app.innerHTML=`<div class="home"><h1 class="large-title">名詞管理</h1><p class="sub">載入失敗：${esc(err.message)}</p></div>`; }
+}
+document.getElementById('openTermsFromAdmin')?.addEventListener('click',()=>{hideSheet();navTo('/admin/terms');});
+document.getElementById('adminCopyChk')?.addEventListener('change',async e=>{
+  if(!S.admin) return;
+  const r=await fetch(KN_API.base+'/terms',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce},body:JSON.stringify({copy_enabled:e.target.checked})});
+  toast(r.ok?(e.target.checked?'已開放訪客複製':'已關閉訪客複製'):'更新失敗');
+});
+document.getElementById('adminBtn')?.addEventListener('click',async()=>{
+  if(!S.admin) return;
+  try{const r=await fetch(KN_API.base+'/terms',{credentials:'include',headers:{'X-WP-Nonce':KN_API.nonce}});if(r.ok){const d=await r.json();const c=document.getElementById('adminCopyChk');if(c)c.checked=!!d.copy_enabled;}}catch(_){}
+});
 function route(){
   const h=curRoute();
  spyIds=[]; spyTitles={}; navTitle.dataset.cur=''; curArtId=null; syncEditBadges();
@@ -1373,6 +1520,13 @@ function route(){
     else if(h.startsWith('show-')) viewShow(h.slice(5));
     else if(h==='notes') viewNotes(new URLSearchParams(location.search).get('type')||homeFilter,false);
     else if(h==='bookmarks') viewNotes('all',true);
+    else if(h==='profile') viewProfile();
+    else if(h==='login') viewLogin();
+    else if(h==='terms') viewTerms('terms');
+    else if(h==='privacy') viewTerms('privacy');
+    else if(h==='404') view404();
+    else if(h==='admin-terms') viewAdminTerms();
+    else if(h==='admin-analytics') viewAdminAnalytics();
     else if(h==='type-podcast'||h==='type-podcast-notes') viewPodcasts();
     else if(h==='type-social'||h==='type-social-notes'||h==='type-social-digest') viewSocials();
     else if(h==='type-weekly'||h==='type-weekly-report') viewWeeklies();

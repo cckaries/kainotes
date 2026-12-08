@@ -175,6 +175,18 @@ main{max-width:1120px;margin:0 auto;padding-bottom:calc(48px + env(safe-area-ins
 .focus-card-more span{font-size:14px;font-weight:600;color:var(--lav-ink)}
 .shows-sec{margin-top:44px}
 .shows-sec .ep-list{margin-top:16px}
+.page-404{position:relative;min-height:calc(100dvh - 56px);width:100vw;margin:0 calc(50% - 50vw);display:grid;place-items:center;padding:24px;box-sizing:border-box;background:url("brand/hero-bg.jpg") center/cover no-repeat}
+.page-404::after{content:"";position:absolute;inset:0;background:light-dark(rgba(255,255,255,.72),rgba(18,18,22,.78))}
+.box-404{position:relative;z-index:1;max-width:420px;width:100%;padding:36px 28px;border-radius:24px;background:var(--nav);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border:1px solid var(--sep);text-align:center}
+.box-404 h1{font-size:48px;font-weight:900;margin:0 0 8px;color:var(--lav-ink)}
+.box-404 p{font-size:16px;color:var(--ink2);margin:0 0 24px}
+.nocopy .article .body{user-select:none;-webkit-user-select:none}
+.terms-tabs{display:flex;gap:8px;margin:16px 0}
+.terms-tabs button{padding:8px 16px;border-radius:10px;background:var(--bg2);color:var(--ink2);font-weight:600;font-size:14px;cursor:pointer}
+.terms-tabs button.on{background:var(--lav);color:var(--lav-ink)}
+.terms-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--sep)}
+.terms-row input{padding:8px 10px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--ink);font-size:14px}
+.bmc-link{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:#FFDD00;color:#000;font-weight:700;font-size:13px;text-decoration:none}
 .hero-banner::after{content:"";position:absolute;inset:0;background:light-dark(linear-gradient(160deg,rgba(255,255,255,.76),rgba(248,244,255,.68)),linear-gradient(160deg,rgba(18,18,22,.78),rgba(28,22,40,.72)));pointer-events:none}
 .hero-inner{position:relative;z-index:1;max-width:860px;margin:0 auto;width:100%}
 .hero-slogan{position:relative;font-size:clamp(32px,5vw,54px);font-weight:900;letter-spacing:-.02em;margin:0 auto 48px;line-height:1.18;max-width:720px}
@@ -567,7 +579,7 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 .site-foot{margin-top:56px;background:var(--bg2);padding-bottom:env(safe-area-inset-bottom,0px)}
 .site-foot .foot-in{display:flex;align-items:center;gap:6px;min-height:48px;max-width:1120px;margin:0 auto;font-size:14px;color:var(--ink2)}
 .site-foot .copy{white-space:nowrap}
-.site-foot .terms{min-height:44px;padding:0 6px;color:var(--ink2);white-space:nowrap}
+.site-foot .terms{min-height:44px;padding:0 6px;color:var(--ink2);white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
 
 .site-foot .social{margin-left:auto;display:flex;gap:2px}
 .site-foot .icon-btn{color:var(--ink2)}
