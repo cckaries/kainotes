@@ -1347,7 +1347,7 @@ function curRoute(){
     history.replaceState(null,'',np);
     return h;
   }
-  const p=location.pathname.replace(/\/+$/,'')||'/';
+  const p=(location.pathname.replace(/^\/kainotes(?=\/|$)/,'')||'/').replace(/\/+$/,'')||'/';
   if(p==='/profile') return 'profile';
   if(p==='/login') return 'login';
   if(p==='/terms') return 'terms';
@@ -1555,6 +1555,6 @@ document.addEventListener('click',e=>{
   navTo(a.pathname+a.search+a.hash);
 });
 applyPalette(); applyTheme();
-if(location.pathname==='/'&&!location.hash&&!api.on()) history.replaceState(null,'','/note/yu-20261202');
+if(!api.on()) route();
 api.boot().catch(e=>console.warn('api.boot',e)).finally(()=>{if(api.on())document.getElementById('adminBtn').hidden=!S.admin;applyTheme();route()});
 }
