@@ -5,3 +5,5 @@ tools/shots/
 *.env
 *.log
 docs/
+frontend/tw-stocks.json
+frontend/glossary.json
