@@ -54,6 +54,7 @@ fetch('/wp-content/plugins/kainotes-core/frontend/tw-stocks.json').then(r=>r.ok?
 const VIEW = {'利多':'bull','利空':'bear','中立':'neutral','分歧':'split','建議':'advice','小結':'wrap','Bullish':'bull','Bearish':'bear','Neutral':'neutral','Divergence':'split','Advice':'advice','Takeaway':'wrap'};
 const KIND_BY_ID = {'summary':'summary','key-data':'keydata','strategy':'strategy','review':'questions','life':'appendix','joke':'appendix','books':'appendix','food':'appendix','sources':'sources'};
 const SHOWS = {'游庭皓的財經皓角':'yu','博音':'boyin','科技浪 Tech.wav':'techwav','財報狗':'cbdog','韭菜畢業班':'leek','社群財經焦點':'social-financial-notes'};
+const TOPICS = {FINANCE:{zh:'財經',en:'Finance'},TECHNOLOGY:{zh:'科技',en:'Technology'},CRYPTO:{zh:'加密貨幣',en:'Crypto'},REAL_ESTATE:{zh:'房產',en:'Real Estate'},HEALTH:{zh:'健康',en:'Health'},EDUCATION:{zh:'教育',en:'Education'},LIVING:{zh:'生活',en:'Living'},SELF_GROWTH:{zh:'自我成長',en:'Self Growth'},OTHERS:{zh:'其他',en:'Others'}};
 const showSlug=n=>SHOWS[n]||encodeURIComponent(n);
 /* Podcast cover art: production fills this from the show's RSS <itunes:image> (n8n already reads the feed)
    or from the note frontmatter `show_cover`. Empty → the initial-letter tile is shown instead. */
@@ -1043,6 +1044,7 @@ function viewNotes(filter,bookmarksOnly){
     <div class="bm-search-wrap"><input type="text" class="bm-search" id="bmSearch" placeholder="搜尋文章......"><button type="button" class="bm-clear" id="bmClear" hidden aria-label="清除搜尋">✕</button></div>
     <div class="filter-row">
       <div class="dd" id="typeDd"></div>
+      <div class="dd" id="topicDd" hidden></div>
       ${shows.length?`<div class="dd" id="showDd"></div>`:''}
       <div class="dd" id="dateDd"></div>
       <div class="date-custom" id="dateCustom"><input type="date" id="dateFrom" aria-label="開始日期"><span>–</span><input type="date" id="dateTo" aria-label="結束日期"></div>
@@ -1053,11 +1055,11 @@ function viewNotes(filter,bookmarksOnly){
   {const listEl=app.querySelector('#homeList'), sent=app.querySelector('#homeSentinel'), dcEl=app.querySelector('#dateCustom'), dFrom=app.querySelector('#dateFrom'), dTo=app.querySelector('#dateTo'), qEl=app.querySelector('#bmSearch'), qClr=app.querySelector('#bmClear');
    const stKey=bookmarksOnly?'kn_bm_state':'kn_notes_state';
    const saved=(()=>{try{return JSON.parse(sessionStorage.getItem(stKey)||'null')}catch(_){return null}})();
-   const PAGE=10; let curList=[], rendered=0, io=null, dateRange=(saved&&saved.dateRange)||'all', selShow=(saved&&saved.show)||'', q=(saved&&saved.q)||'';
+   const PAGE=10; let curList=[], rendered=0, io=null, dateRange=(saved&&saved.dateRange)||'all', selShow=(saved&&saved.show)||'', selTopic=(saved&&saved.topic)||'', q=(saved&&saved.q)||'';
    const urlParams=new URLSearchParams(location.search);
    if(urlParams.get('reset')==='1'){
      try{sessionStorage.removeItem(stKey);}catch(_){}
-     homeFilter='all'; selShow=''; dateRange='all'; q='';
+     homeFilter='all'; selShow=''; selTopic=''; dateRange='all'; q='';
      history.replaceState(null,'','/notes');
    }
    if(saved&&saved.type&&urlParams.get('reset')!=='1') homeFilter=saved.type;
@@ -1066,7 +1068,7 @@ function viewNotes(filter,bookmarksOnly){
    if(dFrom&&saved&&saved.dFrom) dFrom.value=saved.dFrom;
    if(dTo&&saved&&saved.dTo) dTo.value=saved.dTo;
    if(dcEl) dcEl.classList.toggle('on',dateRange==='custom');
-   const saveState=()=>{try{sessionStorage.setItem(stKey,JSON.stringify({q,type:homeFilter,show:selShow,dateRange,dFrom:dFrom?dFrom.value:'',dTo:dTo?dTo.value:''}))}catch(_){}};
+   const saveState=()=>{try{sessionStorage.setItem(stKey,JSON.stringify({q,type:homeFilter,topic:selTopic,show:selShow,dateRange,dFrom:dFrom?dFrom.value:'',dTo:dTo?dTo.value:''}))}catch(_){}};
    const mkDd=(el,opts,val,onChange)=>{
      if(!el) return;
      const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
@@ -1110,7 +1112,8 @@ function viewNotes(filter,bookmarksOnly){
      curList=all.filter(i=>{
        if(bms&&!bms.has(i.id)) return false;
        if(v!=='all'&&(v==='weekly'?(i.type!=='weekly'&&i.type!=='weekly-report'):i.type!==v)) return false;
-       if(selShow&&v!=='social-digest'&&v!=='weekly-report'&&i.series!==selShow) return false;
+       if(selTopic&&v==='podcast-notes'&&(i.topic||'OTHERS')!==selTopic) return false;
+      if(selShow&&v!=='social-digest'&&v!=='weekly-report'&&i.series!==selShow) return false;
        if(!inRange(i.published_at,dateRange)) return false;
        if(q){ const hay=((i.title||'')+' '+(i.series||'')+' '+(i.host||'')+' '+(i.excerpt||'')+' '+(i._doc&&i._doc.html?i._doc.html.replace(/<[^>]+>/g,' '):'')).toLowerCase(); if(!hay.includes(q)) return false; }
        return true;
@@ -1121,7 +1124,14 @@ function viewNotes(filter,bookmarksOnly){
    };
    if(qEl) qEl.addEventListener('input',()=>{q=qEl.value.trim().toLowerCase();if(qClr)qClr.hidden=!qEl.value;saveState();renderList(homeFilter);});
    if(qClr) qClr.addEventListener('click',()=>{qEl.value='';q='';qClr.hidden=true;saveState();renderList(homeFilter);});
-   mkDd(app.querySelector('#typeDd'),L().filters.map(([v,l])=>[v,v==='all'?'全部類型':l]),homeFilter,v=>{homeFilter=v;saveState();renderList(v);});
+   const topicEl=app.querySelector('#topicDd');
+  const syncTopicVis=()=>{if(topicEl) topicEl.hidden=(homeFilter!=='podcast-notes');};
+  if(topicEl){
+    const topicOpts=[['','全部主題'],...Object.entries(TOPICS).map(([k,v])=>[k,S.lang==='en'?v.en:v.zh])];
+    mkDd(topicEl,topicOpts,selTopic,v=>{selTopic=v;saveState();renderList(homeFilter);});
+    syncTopicVis();
+  }
+  mkDd(app.querySelector('#typeDd'),L().filters.map(([v,l])=>[v,v==='all'?'全部類型':l]),homeFilter,v=>{homeFilter=v;if(v!=='podcast-notes')selTopic='';syncTopicVis();saveState();renderList(v);});
    mkDd(app.querySelector('#showDd'),[['','全部節目'],...shows.map(s=>[s,s])],selShow,v=>{selShow=v;saveState();renderList(homeFilter);});
    mkDd(app.querySelector('#dateDd'),[['all','全部時間'],['today','今日'],['yesterday','昨日'],['this-week','本週'],['this-month','本月'],['last-month','前月'],['custom','自訂區間']],dateRange,v=>{dateRange=v;dcEl.classList.toggle('on',v==='custom');saveState();renderList(homeFilter);});
    if(dFrom) dFrom.addEventListener('change',()=>{saveState();if(dateRange==='custom')renderList(homeFilter);});

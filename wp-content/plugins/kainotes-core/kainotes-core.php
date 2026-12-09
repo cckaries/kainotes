@@ -257,6 +257,7 @@ function kn_note_meta(WP_Post $post): array {
     return [
         'id' => $post->post_name,
         'type' => get_post_meta($post->ID, '_kn_type', true) ?: 'podcast-notes',
+        'topic' => get_post_meta($post->ID, '_kn_topic', true) ?: '',
         'title' => $post->post_title,
         'series' => get_post_meta($post->ID, '_kn_series', true) ?: '',
         'host' => get_post_meta($post->ID, '_kn_host', true) ?: '',
@@ -326,6 +327,7 @@ add_action('rest_api_init', function () {
 
                 update_post_meta($post_id, '_kn_markdown', $raw);
                 update_post_meta($post_id, '_kn_type', $m['type'] ?? 'podcast-notes');
+                update_post_meta($post_id, '_kn_topic', $m['topic'] ?? '');
                 update_post_meta($post_id, '_kn_series', $m['series'] ?? '');
                 update_post_meta($post_id, '_kn_host', $m['host'] ?? '');
                 update_post_meta($post_id, '_kn_published_at', $m['published_at'] ?? get_the_date('c', $post_id));

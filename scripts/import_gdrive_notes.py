@@ -307,11 +307,13 @@ def extract_meta(doc, raw_md, clean_md, stock_map):
         if len(parts) == 3:
             clean_md = parts[2].lstrip()
 
+    topic = doc.get("topic") or ("FINANCE" if note_type in ("social-digest", "weekly-report") else "")
     fm_lines = [
         "---",
         f"id: {note_id}",
         f"title: {json.dumps(title, ensure_ascii=False)}",
         f"type: {note_type}",
+        *( [f"topic: {topic}"] if topic else [] ),
         f"series: {json.dumps(series, ensure_ascii=False)}",
         *( [f"host: {json.dumps(host, ensure_ascii=False)}"] if host else [] ),
         *( [f"episode: {episode}"] if episode else [] ),
@@ -345,6 +347,10 @@ def main():
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--from-dir", default="", help="Read pre-exported .md + manifest.json from local dir")
+    ap.add_argument("--single-file", default="", help="Convert and import a single .md file without manifest.json")
+    ap.add_argument("--note-type", default="podcast-notes", help="Note type for --single-file")
+    ap.add_argument("--topic", default="", help="Topic code (e.g. FINANCE, TECHNOLOGY) for --single-file")
+    ap.add_argument("--doc-name", default="", help="Original document title for --single-file")
     args = ap.parse_args()
 
     if not args.dry_run and not args.wp_pass:
@@ -358,7 +364,21 @@ def main():
     glossary = json.load(open(glossary_path, encoding="utf-8")) if os.path.exists(glossary_path) else {"terms": {}}
     orig_terms = len(glossary.get("terms", {}))
 
-    if args.from_dir:
+    if args.single_file:
+        with open(args.single_file, encoding="utf-8") as fh:
+            raw_md = fh.read()
+        base = os.path.splitext(os.path.basename(args.single_file))[0]
+        all_docs = [{"id": base, "name": args.doc_name or base, "note_type": args.note_type, "topic": args.topic, "modifiedTime": ""}]
+        clean_md = clean_gdoc_md(raw_md)
+        learn_stock_names(clean_md, stock_map)
+        learn_glossary(clean_md, glossary)
+        full_md = extract_meta(all_docs[0], raw_md, clean_md, stock_map)[2]
+        if not args.dry_run:
+            post_note(args.wp_url, args.wp_user, wp_pass, full_md)
+        else:
+            print(full_md[:400])
+        return
+    elif args.from_dir:
         manifest = json.load(open(os.path.join(args.from_dir, "manifest.json"), encoding="utf-8"))
         all_docs = manifest[: args.limit] if args.limit > 0 else manifest
         for i, doc in enumerate(all_docs, 1):
