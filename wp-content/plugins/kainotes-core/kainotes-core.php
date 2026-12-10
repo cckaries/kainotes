@@ -377,12 +377,13 @@ add_action('rest_api_init', function () {
             $me = kn_get_member_info();
 
             $gated = false;
+            $client_ip = trim(explode(',', (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'))[0]);
             if ($me['member'] === 'guest') {
-                $ip_key = 'kn_ip_v_' . md5((string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'));
+                $ip_key = 'kn_ip_v_' . md5($client_ip);
                 $views = get_transient($ip_key);
                 if (!is_array($views)) $views = [];
                 if (!in_array($slug, $views, true)) {
-                    if (count($views) < 2) {
+                    if (count($views) < 5) {
                         $views[] = $slug;
                         set_transient($ip_key, $views, DAY_IN_SECONDS);
                     } else {
@@ -413,7 +414,8 @@ add_action('rest_api_init', function () {
             $nid = sanitize_title($b['note_id'] ?? '');
             $day = current_time('Y-m-d');
             $mon = current_time('Y-m');
-            $ip_h = substr(md5((string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0')), 0, 12);
+            $ip_raw = trim(explode(',', (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'))[0]);
+            $ip_h = substr(md5($ip_raw), 0, 12);
             $stats = get_option('kn_stats', ['days' => [], 'months' => [], 'notes' => []]);
             $d = &$stats['days'][$day];
             if (!is_array($d)) $d = ['pv' => 0, 'uv' => [], 'share' => 0, 'bookmark' => 0, 'login' => 0];
@@ -486,6 +488,122 @@ add_action('rest_api_init', function () {
             if (!$u || !$p) return new WP_Error('missing', '請輸入帳號與密碼', ['status' => 400]);
             $user = wp_signon(['user_login' => $u, 'user_password' => $p, 'remember' => true], is_ssl());
             if (is_wp_error($user)) return new WP_Error('auth_fail', '帳號或密碼錯誤', ['status' => 401]);
+            return rest_ensure_response(['ok' => true, 'name' => $user->display_name]);
+        },
+    ]);
+
+    register_rest_route(KN_NS, '/auth/google', [
+        'methods' => 'POST',
+        'permission_callback' => '__return_true',
+        'callback' => function (WP_REST_Request $req) {
+            $b = $req->get_json_params();
+            $tok = trim((string) ($b['id_token'] ?? ''));
+            if (!$tok) return new WP_Error('missing', 'Missing id_token', ['status' => 400]);
+            $res = wp_remote_get('https://oauth2.googleapis.com/tokeninfo?id_token=' . rawurlencode($tok), ['timeout' => 10]);
+            if (is_wp_error($res) || wp_remote_retrieve_response_code($res) !== 200) {
+                return new WP_Error('invalid_token', 'Invalid Google token', ['status' => 401]);
+            }
+            $info = json_decode(wp_remote_retrieve_body($res), true);
+            $expected_aud = '292042011614-t5mr8148v14qrvug83sfanhid5i2bs8j.apps.googleusercontent.com';
+            if (!is_array($info) || ($info['aud'] ?? '') !== $expected_aud || empty($info['email']) || ($info['email_verified'] ?? '') !== 'true' && $info['email_verified'] !== true) {
+                return new WP_Error('invalid_claims', 'Google token verification failed', ['status' => 401]);
+            }
+            $email = sanitize_email($info['email']);
+            $user = get_user_by('email', $email);
+            if (!$user) {
+                $base = sanitize_user(strstr($email, '@', true) ?: 'member', true);
+                $login = $base;
+                $i = 1;
+                while (username_exists($login)) { $login = $base . ($i++); }
+                $uid = wp_create_user($login, wp_generate_password(24, true, true), $email);
+                if (is_wp_error($uid)) return $uid;
+                wp_update_user(['ID' => $uid, 'display_name' => sanitize_text_field($info['name'] ?? $login)]);
+                if (!empty($info['picture'])) update_user_meta($uid, 'kn_avatar', esc_url_raw($info['picture']));
+                $user = get_user_by('id', $uid);
+            } elseif (!empty($info['picture']) && !get_user_meta($user->ID, 'kn_avatar', true)) {
+                update_user_meta($user->ID, 'kn_avatar', esc_url_raw($info['picture']));
+            }
+            wp_set_current_user($user->ID);
+            wp_set_auth_cookie($user->ID, true, is_ssl());
+            return rest_ensure_response(['ok' => true, 'name' => $user->display_name]);
+        },
+    ]);
+
+    register_rest_route(KN_NS, '/auth/apple', [
+        'methods' => 'POST',
+        'permission_callback' => '__return_true',
+        'callback' => function (WP_REST_Request $req) {
+            $b = $req->get_json_params();
+            $tok = trim((string) ($b['id_token'] ?? ''));
+            if (!$tok) return new WP_Error('missing', 'Missing id_token', ['status' => 400]);
+            $parts = explode('.', $tok);
+            if (count($parts) !== 3) return new WP_Error('invalid_token', 'Malformed Apple token', ['status' => 400]);
+            $b64dec = function ($s) {
+                $r = strlen($s) % 4;
+                if ($r) $s .= str_repeat('=', 4 - $r);
+                return base64_decode(strtr($s, '-_', '+/'));
+            };
+            $hdr = json_decode($b64dec($parts[0]), true);
+            $claims = json_decode($b64dec($parts[1]), true);
+            $expected_aud = get_option('kn_apple_client_id', 'app.kainotes.web');
+            if (!is_array($claims) || ($claims['iss'] ?? '') !== 'https://appleid.apple.com' || ($claims['aud'] ?? '') !== $expected_aud || ($claims['exp'] ?? 0) < time()) {
+                return new WP_Error('invalid_claims', 'Apple token claims invalid', ['status' => 401]);
+            }
+            // Verify RS256 signature against Apple JWKS if OpenSSL is available
+            $jwks_res = wp_remote_get('https://appleid.apple.com/auth/keys', ['timeout' => 10]);
+            if (is_wp_error($jwks_res) || wp_remote_retrieve_response_code($jwks_res) !== 200) {
+                return new WP_Error('jwks_err', 'Unable to fetch Apple keys', ['status' => 502]);
+            }
+            $jwks = json_decode(wp_remote_retrieve_body($jwks_res), true);
+            $matched_key = null;
+            foreach (($jwks['keys'] ?? []) as $k) {
+                if (($k['kid'] ?? '') === ($hdr['kid'] ?? '')) { $matched_key = $k; break; }
+            }
+            if (!$matched_key || empty($matched_key['n']) || empty($matched_key['e'])) {
+                return new WP_Error('key_not_found', 'Apple signing key not found', ['status' => 401]);
+            }
+            $der_len = function ($len) {
+                if ($len < 128) return chr($len);
+                $bin = ltrim(pack('N', $len), "\x00");
+                return chr(0x80 | strlen($bin)) . $bin;
+            };
+            $der_int = function ($bytes) use ($der_len) {
+                if (ord($bytes[0]) > 0x7f) $bytes = "\x00" . $bytes;
+                return "\x02" . $der_len(strlen($bytes)) . $bytes;
+            };
+            $mod = $der_int($b64dec($matched_key['n']));
+            $exp = $der_int($b64dec($matched_key['e']));
+            $rsa_pub = "\x30" . $der_len(strlen($mod . $exp)) . $mod . $exp;
+            $bit_str = "\x03" . $der_len(strlen($rsa_pub) + 1) . "\x00" . $rsa_pub;
+            $alg_id = "\x30\x0d\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x01\x05\x00";
+            $spki = "\x30" . $der_len(strlen($alg_id . $bit_str)) . $alg_id . $bit_str;
+            $pem = "-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode($spki), 64, "\n") . "-----END PUBLIC KEY-----\n";
+            if (openssl_verify($parts[0] . '.' . $parts[1], $b64dec($parts[2]), $pem, OPENSSL_ALGO_SHA256) !== 1) {
+                return new WP_Error('bad_sig', 'Apple token signature invalid', ['status' => 401]);
+            }
+            $sub = sanitize_text_field($claims['sub'] ?? '');
+            $email = sanitize_email($claims['email'] ?? '');
+            $user = null;
+            if ($sub) {
+                $found = get_users(['meta_key' => 'kn_apple_sub', 'meta_value' => $sub, 'number' => 1]);
+                if (!empty($found)) $user = $found[0];
+            }
+            if (!$user && $email) $user = get_user_by('email', $email);
+            if (!$user) {
+                $base = sanitize_user(($email ? strstr($email, '@', true) : 'apple_' . substr(md5($sub), 0, 8)) ?: 'member', true);
+                $login = $base;
+                $i = 1;
+                while (username_exists($login)) { $login = $base . ($i++); }
+                $uid = wp_create_user($login, wp_generate_password(24, true, true), $email ?: ($login . '@privaterelay.appleid.com'));
+                if (is_wp_error($uid)) return $uid;
+                $name_obj = is_array($b['user'] ?? null) ? ($b['user']['name'] ?? []) : [];
+                $full_name = trim(($name_obj['lastName'] ?? '') . ($name_obj['firstName'] ?? ''));
+                wp_update_user(['ID' => $uid, 'display_name' => sanitize_text_field($full_name ?: $login)]);
+                $user = get_user_by('id', $uid);
+            }
+            if ($sub) update_user_meta($user->ID, 'kn_apple_sub', $sub);
+            wp_set_current_user($user->ID);
+            wp_set_auth_cookie($user->ID, true, is_ssl());
             return rest_ensure_response(['ok' => true, 'name' => $user->display_name]);
         },
     ]);

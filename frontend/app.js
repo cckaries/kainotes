@@ -206,6 +206,7 @@ const AVATAR="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3
 function renderAcct(){
   const m=S.member==='member', btn=document.getElementById('acctBtn'), av=document.getElementById('acctAvatar');
   av.hidden=!m; btn.querySelector('.acct-ic').style.display=m?'none':''; if(m) av.src=S.me?.avatar||AVATAR; btn.setAttribute('aria-label',m?'會員：Kai':'登入或註冊');
+  const shTitle=document.querySelector('#acctSheet h3, #acctSheet .sheet-head h2'); if(shTitle) shTitle.textContent='會員';
   document.getElementById('acctBody').innerHTML=m
     ?`<div class="acct-head"><img src="${esc(S.me?.avatar||AVATAR)}" alt=""><div><b>${esc(S.me?.name||'Kai')}</b><small>${esc(S.me?(S.me.plan||'')+(S.me.next_charge?` · 下次扣款 ${fmtDate(S.me.next_charge,false)}`:''):'月訂閱 · 下次扣款 1月2日')}</small></div></div>
       <ul class="acct-list"><li><button data-a="profile">個人資料${ICON.chev}</button></li></ul>
@@ -217,14 +218,16 @@ document.querySelectorAll('[data-soc]').forEach(a=>{const href=KN_API.links[a.da
 {const fab=document.getElementById('adminBtn'),ft=document.getElementById('siteFoot');const lift=()=>{const v=Math.max(0,Math.ceil(innerHeight-ft.getBoundingClientRect().top));fab.style.transform=v?`translateY(-${v}px)`:''};addEventListener('scroll',lift,{passive:true});addEventListener('resize',lift);new ResizeObserver(lift).observe(document.body);lift();}
 document.getElementById('acctBtn').addEventListener('click',()=>{renderAcct();showSheet('acctSheet')});
 document.getElementById('acctBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
-  if(a==='login'){hideSheet();navTo('/login');return}
+  if(a==='login'){openLoginModal();return}
   if(a==='profile'){hideSheet();navTo('/profile');return}
   const go={out:'logout',sub:'subscribe',plan:'billing'}[a]; if(api.link(go)){location.href=api.link(go);return}
   if(a==='login'){S.member='member';store.set('member','member');hideSheet();applyTheme();route();toast('已登入（原型模擬）')}
   else if(a==='bookmarks'){hideSheet();navTo('/bookmarks')}
   else if(a==='out'){
-    showSheet('確認登出',`<p style="color:var(--ink2);font-size:15px;margin:0 0 18px">確定要登出目前的 KaiNotes 帳號嗎？</p><div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="cap" id="logoutCancelBtn">取消</button><button type="button" class="cap cap-accent" id="logoutConfirmBtn">確定登出</button></div>`);
-    document.getElementById('logoutCancelBtn').onclick=hideSheet;
+    const shTitle=document.querySelector('#acctSheet h3, #acctSheet .sheet-head h2'); if(shTitle) shTitle.textContent='確認登出';
+    document.getElementById('acctBody').innerHTML=`<p style="color:var(--ink2);font-size:15px;margin:0 0 18px">確定要登出目前的 KaiNotes 帳號嗎？</p><div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="cap" id="logoutCancelBtn">取消</button><button type="button" class="cap cap-accent" id="logoutConfirmBtn">確定登出</button></div>`;
+    showSheet('acctSheet');
+    document.getElementById('logoutCancelBtn').onclick=()=>{hideSheet();renderAcct();};
     document.getElementById('logoutConfirmBtn').onclick=async()=>{
       S.member='guest';store.set('member','guest');hideSheet();
       if(window.KN_API&&KN_API.logoutUrl){try{await fetch(KN_API.logoutUrl,{credentials:'include'});}catch(_){}}
@@ -1285,7 +1288,7 @@ function viewArticle(id){
   const tocItems=sections.map((s,i)=>{const isLocked=locked&&i>=cutIdx;const c=s.counts;const tags=s.kind==='topic'&&!isLocked?['bull','bear','neutral','split'].filter(k=>c[k]).map(k=>`<span class="vt vt-${k}">${ICON[k]||''}${T.view[k]} ${c[k]}</span>`).join(''):'';return `<li><a href="#${s.id}" data-jump="${isLocked&&i>cutIdx?'paywall':s.id}" data-sec="${s.id}"><span>${esc(s.title)}</span>${isLocked?ICON.lock:''}</a>${tags?`<div class="toc-tags">${tags}</div>`:''}</li>`}).join('');
   app.querySelector('#tocList').innerHTML=tocItems; document.getElementById('tocSheetList').innerHTML=tocItems;
   app.querySelector('#tocInline').innerHTML=tocItems;
-  const pwLogin=app.querySelector('#pwLogin'); if(pwLogin){pwLogin.onclick=()=>go('/login');}
+  const pwLogin=app.querySelector('#pwLogin'); if(pwLogin){pwLogin.onclick=()=>openLoginModal();}
   spyTitles={}; sections.forEach(x=>spyTitles[x.id]=x.title);
   navTitle.innerHTML='';
   mountCharts(doc,body);
@@ -1406,29 +1409,44 @@ function trackEvent(ev,nid=''){
   if(!api.on()) return;
   fetch(KN_API.base+'/track',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({event:ev,note_id:nid})}).catch(()=>{});
 }
-function viewLogin(){
-  document.title='登入｜KaiNotes';
-  app.innerHTML=`<div class="home" style="max-width:440px;margin:24px auto"><h1 class="large-title">登入 KaiNotes</h1>
-    <div class="card" style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
-      <button class="cap cap-accent" id="lgGoogleBtn" type="button" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-5 6.7-5z"/></svg><span>Google 登入</span></button>
-      <button class="cap" type="button" onclick="toast('Apple 登入將於後續開放')" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/></svg><span>Apple 登入</span></button>
-    </div></div>`;
-  app.querySelector('#lgGoogleBtn').onclick=()=>{
-    const startGsi=()=>{
+function openLoginModal(){
+  const shTitle=document.querySelector('#acctSheet h3, #acctSheet .sheet-head h2'); if(shTitle) shTitle.textContent='登入 / 註冊';
+  document.getElementById('acctBody').innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 0">
+    <div style="position:relative;overflow:hidden;border-radius:999px"><button class="cap" id="lgGoogleBtn" type="button" style="width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-5 6.7-5z"/></svg><span>Google 登入</span></button><div id="lgGoogleWrap" style="position:absolute;inset:0;opacity:.01;display:flex;align-items:center;justify-content:center"></div></div>
+    <button class="cap" id="lgAppleBtn" type="button" style="width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/></svg><span>Apple 登入</span></button>
+  </div>`;
+  showSheet('acctSheet');
+  const mountGsi=()=>{
+    if(!window._gsiInit){
+      window._gsiInit=true;
       google.accounts.id.initialize({
         client_id:'292042011614-t5mr8148v14qrvug83sfanhid5i2bs8j.apps.googleusercontent.com',
         callback:async(resp)=>{
           const r=await fetch(KN_API.base+'/auth/google',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({id_token:resp.credential})});
-          if(r.ok){trackEvent('login');location.href='/';}else toast('Google 登入失敗，請稍後再試');
+          if(r.ok){trackEvent('login');hideSheet();location.reload();}else toast('Google 登入失敗，請稍後再試');
         }
       });
-      google.accounts.id.prompt();
-    };
-    if(window.google?.accounts?.id) startGsi();
-    else{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=startGsi;s.onerror=()=>toast('無法載入 Google 登入');document.head.appendChild(s);}
+    }
+    const wrap=document.getElementById('lgGoogleWrap');
+    if(wrap){wrap.innerHTML='';google.accounts.id.renderButton(wrap,{theme:'outline',size:'large',width:wrap.offsetWidth||200});}
   };
-  navTitle.textContent='';
+  if(window.google?.accounts?.id) mountGsi();
+  else{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=mountGsi;s.onerror=()=>toast('無法載入 Google 登入');document.head.appendChild(s);}
+  const appleBtn=document.getElementById('lgAppleBtn');
+  if(appleBtn) appleBtn.onclick=()=>{
+    const runApple=async()=>{
+      try{
+        AppleID.auth.init({clientId:KN_API.appleClientId||'app.kainotes.web',scope:'name email',redirectURI:location.origin+'/login',usePopup:true});
+        const resp=await AppleID.auth.signIn();
+        const r=await fetch(KN_API.base+'/auth/apple',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({id_token:resp.authorization?.id_token,user:resp.user||null})});
+        if(r.ok){trackEvent('login');hideSheet();location.reload();}else toast('Apple 登入失敗，請稍後再試');
+      }catch(e){if(e?.error!=='popup_closed_by_user')toast('Apple 登入需要設定 Apple Developer Services ID');}
+    };
+    if(window.AppleID?.auth) runApple();
+    else{const s=document.createElement('script');s.src='https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js';s.async=true;s.onload=runApple;s.onerror=()=>toast('無法載入 Apple 登入');document.head.appendChild(s);}
+  };
 }
+function viewLogin(){ viewHome(); openLoginModal(); }
 async function viewProfile(){
   document.title='會員管理｜KaiNotes';
   let tab='account';
