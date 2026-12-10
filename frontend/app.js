@@ -1344,9 +1344,18 @@ document.addEventListener('click',e=>{
 
 /* ---------- router ---------- */
 function renderSkeleton(){
-  app.innerHTML=`<div class="home"><h1 class="sec-h">${L().today}</h1><div class="focus-row"><div class="kn-skel" style="height:186px"></div></div><div class="filters"><div class="seg has-thumb" id="typeSeg" role="group" aria-label="${L().filterAria}"><span class="seg-thumb" aria-hidden="true"></span>${L().filters.map(([v,l])=>`<button data-v="${v}" aria-pressed="${v===homeFilter}">${l}</button>`).join('')}</div></div><div class="kn-skel" style="width:120px;height:24px;border-radius:8px;margin:28px 0 14px"></div><div class="home-grid"><div class="kn-skel" style="height:180px"></div><div class="kn-skel" style="height:180px"></div><div class="kn-skel" style="height:180px"></div></div></div>`;
-  const b=app.querySelector('#typeSeg button[aria-pressed="true"]'), th=app.querySelector('#typeSeg .seg-thumb');
-  if(b&&th){th.style.transition='none';th.style.width=b.offsetWidth+'px';th.style.transform=`translateX(${b.offsetLeft}px)`;}
+  app.innerHTML=`<div class="home">
+    <section class="hero-banner" style="background-image:url('${api.on()?'/wp-content/plugins/kainotes-core/frontend/brand/hero-bg.jpg':'brand/hero-bg.jpg'}')" aria-label="KaiNotes 產品介紹"><div class="hero-inner">
+      <h1 class="hero-slogan">幫你看懂 KOL 在說什麼</h1>
+      <div class="hero-pillars">
+        <div class="hero-pillar"><div class="kn-skel" style="width:28px;height:28px;border-radius:50%"></div><div class="kn-skel" style="width:72%;height:14px"></div><div class="kn-skel" style="width:88%;height:12px"></div></div>
+        <div class="hero-pillar"><div class="kn-skel" style="width:28px;height:28px;border-radius:50%"></div><div class="kn-skel" style="width:72%;height:14px"></div><div class="kn-skel" style="width:88%;height:12px"></div></div>
+        <div class="hero-pillar"><div class="kn-skel" style="width:28px;height:28px;border-radius:50%"></div><div class="kn-skel" style="width:72%;height:14px"></div><div class="kn-skel" style="width:88%;height:12px"></div></div>
+      </div>
+    </div></section>
+    <div class="focus-head"><h2 class="large-title">${L().today}</h2></div>
+    <div class="focus-row multi"><div class="kn-skel focus-card" style="height:210px"></div><div class="kn-skel focus-card" style="height:210px"></div><div class="kn-skel focus-card" style="height:210px"></div></div>
+  </div>`;
 }
 function renderNoteSkeleton(id){
   const T=L(), it=LIST.find(x=>x.id===id);
