@@ -529,79 +529,102 @@ add_action('rest_api_init', function () {
         },
     ]);
 
-    register_rest_route(KN_NS, '/auth/apple', [
+    register_rest_route(KN_NS, '/auth/magic/send', [
         'methods' => 'POST',
         'permission_callback' => '__return_true',
         'callback' => function (WP_REST_Request $req) {
             $b = $req->get_json_params();
-            $tok = trim((string) ($b['id_token'] ?? ''));
-            if (!$tok) return new WP_Error('missing', 'Missing id_token', ['status' => 400]);
-            $parts = explode('.', $tok);
-            if (count($parts) !== 3) return new WP_Error('invalid_token', 'Malformed Apple token', ['status' => 400]);
-            $b64dec = function ($s) {
-                $r = strlen($s) % 4;
-                if ($r) $s .= str_repeat('=', 4 - $r);
-                return base64_decode(strtr($s, '-_', '+/'));
-            };
-            $hdr = json_decode($b64dec($parts[0]), true);
-            $claims = json_decode($b64dec($parts[1]), true);
-            $expected_aud = get_option('kn_apple_client_id', 'app.kainotes.web');
-            if (!is_array($claims) || ($claims['iss'] ?? '') !== 'https://appleid.apple.com' || ($claims['aud'] ?? '') !== $expected_aud || ($claims['exp'] ?? 0) < time()) {
-                return new WP_Error('invalid_claims', 'Apple token claims invalid', ['status' => 401]);
+            $email = strtolower(sanitize_email($b['email'] ?? ''));
+            if (!$email || !is_email($email)) {
+                return new WP_Error('bad_email', '請輸入有效的 Email 地址', ['status' => 400]);
             }
-            // Verify RS256 signature against Apple JWKS if OpenSSL is available
-            $jwks_res = wp_remote_get('https://appleid.apple.com/auth/keys', ['timeout' => 10]);
-            if (is_wp_error($jwks_res) || wp_remote_retrieve_response_code($jwks_res) !== 200) {
-                return new WP_Error('jwks_err', 'Unable to fetch Apple keys', ['status' => 502]);
+            $client_ip = trim(explode(',', (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'))[0]);
+            $rl_ip = 'kn_ml_rl_ip_' . md5($client_ip);
+            $rl_em = 'kn_ml_rl_em_' . md5($email);
+            if (get_transient($rl_ip) || get_transient($rl_em)) {
+                return new WP_Error('rate_limited', '請求過於頻繁，請稍候 60 秒再試', ['status' => 429]);
             }
-            $jwks = json_decode(wp_remote_retrieve_body($jwks_res), true);
-            $matched_key = null;
-            foreach (($jwks['keys'] ?? []) as $k) {
-                if (($k['kid'] ?? '') === ($hdr['kid'] ?? '')) { $matched_key = $k; break; }
+            $api_key = getenv('RESEND_API_KEY') ?: ($_ENV['RESEND_API_KEY'] ?? get_option('kn_resend_api_key', ''));
+            $from_email = getenv('RESEND_FROM_EMAIL') ?: ($_ENV['RESEND_FROM_EMAIL'] ?? get_option('kn_resend_from', 'KaiNotes <noreply@kainotes.app>'));
+            if (!$api_key) {
+                return new WP_Error('not_configured', '尚未設定 RESEND_API_KEY', ['status' => 500]);
             }
-            if (!$matched_key || empty($matched_key['n']) || empty($matched_key['e'])) {
-                return new WP_Error('key_not_found', 'Apple signing key not found', ['status' => 401]);
+            $raw_token = bin2hex(random_bytes(32));
+            $tok_hash = hash('sha256', $raw_token);
+            set_transient('kn_ml_tok_' . $tok_hash, ['email' => $email], 15 * MINUTE_IN_SECONDS);
+            set_transient($rl_ip, 1, 60);
+            set_transient($rl_em, 1, 60);
+
+            $verify_url = home_url('/auth/magic?token=' . rawurlencode($raw_token));
+            $safe_url = esc_url($verify_url);
+            $html = '<!doctype html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><style>
+              body{margin:0;padding:24px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f5f5f7;color:#1d1d1f}
+              .card{max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px 28px;border:1px solid #e5e5ea}
+              .btn{display:inline-block;margin:20px 0;padding:12px 24px;border-radius:999px;background:#7c5dfa;color:#ffffff!important;text-decoration:none;font-weight:600;font-size:15px}
+              .muted{color:#6e6e73;font-size:13px;line-height:1.6;word-break:break-all}
+              @media(prefers-color-scheme:dark){
+                body{background:#141414;color:#f5f5f7}
+                .card{background:#1f1f21;border-color:#2c2c2e}
+                .muted{color:#a1a1a6}
+              }
+            </style></head><body><div class="card">
+              <h2 style="margin:0 0 12px;font-size:20px">登入 KaiNotes</h2>
+              <p style="margin:0 0 8px;font-size:15px;line-height:1.6">點擊下方按鈕即可直接登入你的 KaiNotes 帳號（連結將於 <strong>15 分鐘</strong>後失效，且僅限使用一次）：</p>
+              <a class="btn" href="' . $safe_url . '">登入 KaiNotes</a>
+              <p class="muted">若按鈕無法點擊，請複製以下網址貼到瀏覽器開啟：<br>' . $safe_url . '</p>
+              <p class="muted" style="margin-top:16px">若你未曾要求此登入連結，請忽略這封信件。</p>
+            </div></body></html>';
+
+            $res = wp_remote_post('https://api.resend.com/emails', [
+                'timeout' => 12,
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $api_key,
+                    'Content-Type' => 'application/json',
+                ],
+                'body' => wp_json_encode([
+                    'from' => $from_email,
+                    'to' => [$email],
+                    'subject' => '登入 KaiNotes｜魔法登入連結',
+                    'html' => $html,
+                    'text' => "請點擊以下連結登入 KaiNotes（15 分鐘內有效，僅限使用一次）：\n\n" . $verify_url . "\n",
+                ]),
+            ]);
+            if (is_wp_error($res) || wp_remote_retrieve_response_code($res) >= 300) {
+                delete_transient('kn_ml_tok_' . $tok_hash);
+                return new WP_Error('mail_failed', '寄送登入信失敗，請稍後再試', ['status' => 502]);
             }
-            $der_len = function ($len) {
-                if ($len < 128) return chr($len);
-                $bin = ltrim(pack('N', $len), "\x00");
-                return chr(0x80 | strlen($bin)) . $bin;
-            };
-            $der_int = function ($bytes) use ($der_len) {
-                if (ord($bytes[0]) > 0x7f) $bytes = "\x00" . $bytes;
-                return "\x02" . $der_len(strlen($bytes)) . $bytes;
-            };
-            $mod = $der_int($b64dec($matched_key['n']));
-            $exp = $der_int($b64dec($matched_key['e']));
-            $rsa_pub = "\x30" . $der_len(strlen($mod . $exp)) . $mod . $exp;
-            $bit_str = "\x03" . $der_len(strlen($rsa_pub) + 1) . "\x00" . $rsa_pub;
-            $alg_id = "\x30\x0d\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x01\x05\x00";
-            $spki = "\x30" . $der_len(strlen($alg_id . $bit_str)) . $alg_id . $bit_str;
-            $pem = "-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode($spki), 64, "\n") . "-----END PUBLIC KEY-----\n";
-            if (openssl_verify($parts[0] . '.' . $parts[1], $b64dec($parts[2]), $pem, OPENSSL_ALGO_SHA256) !== 1) {
-                return new WP_Error('bad_sig', 'Apple token signature invalid', ['status' => 401]);
+            return rest_ensure_response(['ok' => true]);
+        },
+    ]);
+
+    register_rest_route(KN_NS, '/auth/magic/verify', [
+        'methods' => 'POST',
+        'permission_callback' => '__return_true',
+        'callback' => function (WP_REST_Request $req) {
+            $b = $req->get_json_params();
+            $raw_token = trim((string) ($b['token'] ?? ''));
+            if (!preg_match('/^[a-f0-9]{64}$/', $raw_token)) {
+                return new WP_Error('invalid_token', '登入連結無效或格式錯誤', ['status' => 400]);
             }
-            $sub = sanitize_text_field($claims['sub'] ?? '');
-            $email = sanitize_email($claims['email'] ?? '');
-            $user = null;
-            if ($sub) {
-                $found = get_users(['meta_key' => 'kn_apple_sub', 'meta_value' => $sub, 'number' => 1]);
-                if (!empty($found)) $user = $found[0];
+            $tkey = 'kn_ml_tok_' . hash('sha256', $raw_token);
+            $payload = get_transient($tkey);
+            // Single-use: delete immediately upon lookup
+            delete_transient($tkey);
+            if (!is_array($payload) || empty($payload['email'])) {
+                return new WP_Error('expired_token', '登入連結已過期或已使用，請重新寄送', ['status' => 401]);
             }
-            if (!$user && $email) $user = get_user_by('email', $email);
+            $email = sanitize_email($payload['email']);
+            $user = get_user_by('email', $email);
             if (!$user) {
-                $base = sanitize_user(($email ? strstr($email, '@', true) : 'apple_' . substr(md5($sub), 0, 8)) ?: 'member', true);
+                $base = sanitize_user(strstr($email, '@', true) ?: 'member', true);
                 $login = $base;
                 $i = 1;
                 while (username_exists($login)) { $login = $base . ($i++); }
-                $uid = wp_create_user($login, wp_generate_password(24, true, true), $email ?: ($login . '@privaterelay.appleid.com'));
+                $uid = wp_create_user($login, wp_generate_password(24, true, true), $email);
                 if (is_wp_error($uid)) return $uid;
-                $name_obj = is_array($b['user'] ?? null) ? ($b['user']['name'] ?? []) : [];
-                $full_name = trim(($name_obj['lastName'] ?? '') . ($name_obj['firstName'] ?? ''));
-                wp_update_user(['ID' => $uid, 'display_name' => sanitize_text_field($full_name ?: $login)]);
+                wp_update_user(['ID' => $uid, 'display_name' => $login]);
                 $user = get_user_by('id', $uid);
             }
-            if ($sub) update_user_meta($user->ID, 'kn_apple_sub', $sub);
             wp_set_current_user($user->ID);
             wp_set_auth_cookie($user->ID, true, is_ssl());
             return rest_ensure_response(['ok' => true, 'name' => $user->display_name]);
