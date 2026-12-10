@@ -534,7 +534,7 @@ add_action('rest_api_init', function () {
                 return new WP_Error('invalid_token', 'Invalid Google token', ['status' => 401]);
             }
             $info = json_decode(wp_remote_retrieve_body($res), true);
-            $expected_aud = '292042011614-t5mr8148v14qrvug83sfanhid5i2bs8j.apps.googleusercontent.com';
+            $expected_aud = '873820390185-0e63kcff6jbmjbe8te3o6novh9c1o3gn.apps.googleusercontent.com';
             if (!is_array($info) || ($info['aud'] ?? '') !== $expected_aud || empty($info['email']) || ($info['email_verified'] ?? '') !== 'true' && $info['email_verified'] !== true) {
                 return new WP_Error('invalid_claims', 'Google token verification failed', ['status' => 401]);
             }

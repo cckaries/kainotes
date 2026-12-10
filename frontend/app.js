@@ -1419,7 +1419,7 @@ function openLoginModal(){
     if(!window._gsiInit){
       window._gsiInit=true;
       google.accounts.id.initialize({
-        client_id:'292042011614-t5mr8148v14qrvug83sfanhid5i2bs8j.apps.googleusercontent.com',
+        client_id:'873820390185-0e63kcff6jbmjbe8te3o6novh9c1o3gn.apps.googleusercontent.com',
         callback:async(resp)=>{
           const r=await fetch(KN_API.base+'/auth/google',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({id_token:resp.credential})});
           if(r.ok){trackEvent('login');hideSheet();location.reload();}else toast('Google 登入失敗，請稍後再試');
