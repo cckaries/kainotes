@@ -214,7 +214,7 @@ function renderAcct(){
     :`<div class="acct-cta"><p>登入後即可閱讀完整筆記並管理個人收藏。</p><button class="cap cap-accent" data-a="login">登入</button></div>`;
 }
 document.getElementById('termsBtn')?.addEventListener('click',()=>showSheet('termsSheet'));
-document.querySelectorAll('[data-soc]').forEach(a=>{const href=KN_API.links[a.dataset.soc];if(href){a.href=href;a.target='_blank';a.rel='noopener';return}a.addEventListener('click',e=>{e.preventDefault();toast(a.dataset.soc==='threads'?'正式站會連到 KaiNotes 的 Threads 帳號':'正式站會連到 KaiNotes 的 Telegram 頻道')})});
+document.querySelectorAll('[data-soc]').forEach(a=>{const def={threads:'https://www.threads.com/@kainotes.ai',telegram:'https://t.me/KaiNotes_AI'};const href=(KN_API.links&&KN_API.links[a.dataset.soc])||def[a.dataset.soc];if(href){a.href=href;a.target='_blank';a.rel='noopener noreferrer';return}});
 {const fab=document.getElementById('adminBtn'),ft=document.getElementById('siteFoot');const lift=()=>{const v=Math.max(0,Math.ceil(innerHeight-ft.getBoundingClientRect().top));fab.style.transform=v?`translateY(-${v}px)`:''};addEventListener('scroll',lift,{passive:true});addEventListener('resize',lift);new ResizeObserver(lift).observe(document.body);lift();}
 document.getElementById('acctBtn').addEventListener('click',()=>{if(S.member!=='member'){openLoginModal();return;}renderAcct();showSheet('acctSheet')});
 document.getElementById('acctBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
