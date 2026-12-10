@@ -18,7 +18,7 @@ const I18N = {
   loading:'載入中…', today:'今日焦點', readMore:'閱讀全文', hot:'本週熱門個股', nNotes:n=>`${n} 篇`, filters:[['all','全部'],['podcast-notes','Podcast'],['social-digest','社群焦點'],['weekly','週報']],
   filterAria:'篩選類型', free:'免費', listen:'收聽原集', listenShort:'收聽', transcript:'逐字稿', minutes:n=>`閱讀約 ${n} 分鐘`,
   related:'相關個股', answerIn:'答案在', relatedSection:'相關段落', source:'資料：', approx:'約 ', orMore:' 以上',
-  pwTitle:'訂閱後閱讀完整筆記', pwBody:p=>`本篇還有 ${p.join('、')}。`, pwSub:'訂閱 KaiNotes', pwLogin:'已經訂閱？登入',
+  pwTitle:'登入後閱讀完整筆記', pwBody:p=>`本篇還有 ${p.join('、')}。`, pwSub:'登入 / 註冊', pwLogin:'登入 / 註冊 KaiNotes',
   pTopics:(n,d)=>`${n} 個主題段（${d}）`, pPoint:(l,n)=>`${l} ${n} 點`, pJoin:'、', pCharts:n=>`${n} 張圖表`, pStrategy:n=>`投資策略 ${n} 點`, pQuestions:n=>`複習問題 ${n} 題`,
   disclaimer:'內容僅供參考，非投資建議。', sameShow:'推薦閱讀', prevEp:'上一集', nextEp:'下一集', quotes:'相關個股', nTk:n=>`${n} 檔`, quotesAria:'查看相關個股', quoteAsOf:d=>`${d}收盤`, nSec:n=>`${n} 段`,
   tw:'台股', us:'美股', mentioned:n=>`${n} 篇筆記提及`, noMention:'這週沒有筆記提到這檔個股。',
@@ -38,7 +38,7 @@ const I18N = {
   loading:'Loading…', today:'Today', readMore:'Read the digest', hot:'Trending tickers this week', nNotes:n=>`${n} ${n>1?'notes':'note'}`, filters:[['all','All'],['podcast-notes','Podcasts'],['social-digest','Social'],['weekly','Weekly']],
   filterAria:'Filter by type', free:'Free', listen:'Listen', listenShort:'Listen', transcript:'Transcript', minutes:n=>`${n} min read`,
   related:'Related tickers', answerIn:'Answer in', relatedSection:'related section', source:'Source: ', approx:'About ', orMore:' or more',
-  pwTitle:'Subscribe to read the full note', pwBody:p=>`This note also has ${p.join(', ')}.`, pwSub:'Subscribe to KaiNotes', pwLogin:'Already subscribed? Sign in',
+  pwTitle:'Sign in to read the full note', pwBody:p=>`This note also has ${p.join(', ')}.`, pwSub:'Sign in / Register', pwLogin:'Sign in / Register',
   pTopics:(n,d)=>`${n} topic sections (${d})`, pPoint:(l,n)=>`${n} ${l.toLowerCase()}`, pJoin:', ', pCharts:n=>`${n} ${n>1?'charts':'chart'}`, pStrategy:n=>`${n} strategy points`, pQuestions:n=>`${n} review questions`,
   disclaimer:'Notes compiled by KaiNotes from the episode, for reference only and not investment advice.', sameShow:'Recommended', prevEp:'Previous episode', nextEp:'Next episode', quotes:'Tickers in this note', nTk:n=>`${n}`, quotesAria:'Show related tickers', quoteAsOf:d=>`Close, ${d}`, nSec:n=>`${n} sections`,
   tw:'Taiwan', us:'US', mentioned:n=>`mentioned in ${n} ${n>1?'notes':'note'}`, noMention:'No notes mentioned this ticker this week.',
@@ -50,7 +50,7 @@ const I18N = {
 };
 const NAMES = {zh:{'2330':'台積電','NVDA':'輝達','AAPL':'蘋果','GOOGL':'Alphabet','BRK.B':'波克夏','AXP':'美國運通','KO':'可口可樂','META':'Meta','2454':'聯發科','AVGO':'博通','MRVL':'邁威爾','2383':'台光電','3017':'奇鋐','2324':'仁寶','5904':'寶雅','3443':'創意'},
  en:{'2330':'TSMC','NVDA':'NVIDIA','AAPL':'Apple','GOOGL':'Alphabet','BRK.B':'Berkshire','AXP':'American Express','KO':'Coca-Cola','META':'Meta','2454':'MediaTek','AVGO':'Broadcom','MRVL':'Marvell','2383':'Elite Material','3017':'Asia Vital Components','2324':'Compal','5904':'Poya','3443':'GUC'}};
-fetch('/wp-content/plugins/kainotes-core/frontend/tw-stocks.json').then(r=>r.ok?r.json():fetch('/tw-stocks.json').then(x=>x.ok?x.json():null)).then(m=>{if(m){Object.assign(NAMES.zh,m);if(typeof route==='function'&&(!api.on()||(LIST.length&&(!curRoute().startsWith('note-')||MD_CACHE[curRoute().slice(5)]))))route();}}).catch(()=>{});
+fetch('/wp-content/plugins/kainotes-core/frontend/tw-stocks.json').then(r=>r.ok?r.json():fetch('/tw-stocks.json').then(x=>x.ok?x.json():null)).then(m=>{if(m){Object.assign(NAMES.zh,m,KN_API.stocks||{});if(typeof route==='function'&&(!api.on()||(LIST.length&&(!curRoute().startsWith('note-')||MD_CACHE[curRoute().slice(5)]))))route();}}).catch(()=>{});
 const VIEW = {'利多':'bull','利空':'bear','中立':'neutral','分歧':'split','建議':'advice','小結':'wrap','Bullish':'bull','Bearish':'bear','Neutral':'neutral','Divergence':'split','Advice':'advice','Takeaway':'wrap'};
 const KIND_BY_ID = {'summary':'summary','key-data':'keydata','strategy':'strategy','review':'questions','life':'appendix','joke':'appendix','books':'appendix','food':'appendix','sources':'sources'};
 const SHOWS = {'游庭皓的財經皓角':'yu','博音':'boyin','科技浪 Tech.wav':'techwav','財報狗':'cbdog','韭菜畢業班':'leek','社群財經焦點':'social-financial-notes'};
@@ -222,7 +222,16 @@ document.getElementById('acctBody').addEventListener('click',e=>{const b=e.targe
   const go={out:'logout',sub:'subscribe',plan:'billing'}[a]; if(api.link(go)){location.href=api.link(go);return}
   if(a==='login'){S.member='member';store.set('member','member');hideSheet();applyTheme();route();toast('已登入（原型模擬）')}
   else if(a==='bookmarks'){hideSheet();navTo('/bookmarks')}
-  else if(a==='out'){S.member='guest';store.set('member','guest');hideSheet();applyTheme();route();toast('已登出')}
+  else if(a==='out'){
+    showSheet('確認登出',`<p style="color:var(--ink2);font-size:15px;margin:0 0 18px">確定要登出目前的 KaiNotes 帳號嗎？</p><div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="cap" id="logoutCancelBtn">取消</button><button type="button" class="cap cap-accent" id="logoutConfirmBtn">確定登出</button></div>`);
+    document.getElementById('logoutCancelBtn').onclick=hideSheet;
+    document.getElementById('logoutConfirmBtn').onclick=async()=>{
+      S.member='guest';store.set('member','guest');hideSheet();
+      if(window.KN_API&&KN_API.logoutUrl){try{await fetch(KN_API.logoutUrl,{credentials:'include'});}catch(_){}}
+      toast('已登出');
+      go('/');
+    };
+  }
   else toast(a==='sub'?L().tSub:'會員資料頁不在這版原型範圍內');});
 document.getElementById('navTitle').addEventListener('click',()=>{ if(document.getElementById('art')) showSheet('tocSheet'); });
 /* drag a sheet down by its handle to close (phone layout) */
@@ -513,6 +522,7 @@ function buildSections(doc){
     } else if(cur) cur.nodes.push(node);
   });
   sections.forEach(s=>{
+    if(!s.id||s.id.startsWith('sec-')){if(/^(?:笑話|段子|笑話分享)$/.test(s.title))s.id='joke';}
     s.kind = KIND_BY_ID[s.id]||'topic';
     s.counts={bull:0,bear:0,neutral:0,split:0}; s.charts=0;
     s.el=renderSection(s,doc);
@@ -556,6 +566,7 @@ function renderSection(s,doc){
         const k=VIEW[n.textContent.trim()]; card=document.createElement('div'); card.className='card view-'+k;
         card.innerHTML=`<span class="lbl lbl-${k}">${ICON[k]||''}${esc(n.textContent.trim())}</span>`; sec.append(card); card.dataset.k=k; if(!sec.querySelector('#'+s.id+'-'+k)) card.id=s.id+'-'+k; return;
       }
+      if(n.tagName==='H3'){ card=null; sec.append(n); return; }
       if(n.tagName==='P'&&!card&&RELATED_RE.test(n.textContent)){
         const [intro,rel]=n.innerHTML.split(RELATED_RE); n.innerHTML=intro; n.classList.add('intro'); sec.append(n);
         const codes=[...rel.matchAll(/[(（]([A-Z]{1,5}(?:\.[A-Z])?|\d{4})[)）]/g)].map(x=>x[1]);
@@ -592,13 +603,20 @@ function renderSection(s,doc){
       if(n.nodeType!==1){ if(n.textContent.trim()) ensureCard().append(n); return; }
       if(n.tagName==='H3'){ card=document.createElement('div'); card.className='joke-card'; sec.append(card); return; }
       if(n.tagName==='UL'||n.tagName==='OL'){
+        let pendingExt=null;
         [...n.children].forEach(li=>{
           const t=li.textContent.trim();
           const isExt=/^(傳達概念|延伸|寓意|Takeaway|Concept)\s*[：:]/i.test(t);
           const sub=li.querySelector(':scope > ul, :scope > ol');
           if(sub) sub.remove();
-          if(!isExt&&card&&card.querySelector('.joke-main')) card=null;
-          addItem(li,isExt);
+          if(/^(?:本文|傳達概念|延伸|寓意|Text|Joke|Takeaway|Concept)\s*[：:]\s*$/i.test(t)&&!sub){
+            pendingExt=isExt;
+            return;
+          }
+          const ext=pendingExt!==null?pendingExt:isExt;
+          pendingExt=null;
+          if(!ext&&card&&card.querySelector('.joke-main')) card=null;
+          addItem(li,ext);
           if(sub) [...sub.children].forEach(sli=>addItem(sli,true));
         });
       } else ensureCard().append(n);
@@ -1252,7 +1270,7 @@ function viewArticle(id){
       const st=rest.find(x=>x.kind==='strategy'); if(st) parts.push(T.pStrategy(st.counts.items));
       const q=rest.find(x=>x.kind==='questions'); if(q) parts.push(T.pQuestions(q.counts.items));
       const pw=document.createElement('div'); pw.className='paywall'; pw.id='paywall';
-      pw.innerHTML=`<h3>${T.pwTitle}</h3><p>${esc(T.pwBody(parts))}</p><ul class="locked-list">${rest.map(x=>`<li>${ICON.lock}${esc(x.title)}</li>`).join('')}</ul><button class="cap cap-accent" id="pwSub">${T.pwSub}</button><button class="login" id="pwLogin">${T.pwLogin}</button>`;
+      pw.innerHTML=`<h3>${T.pwTitle}</h3><p>${esc(T.pwBody(parts))}</p><ul class="locked-list">${rest.map(x=>`<li>${ICON.lock}${esc(x.title)}</li>`).join('')}</ul><button class="cap cap-accent" id="pwLogin">${T.pwLogin}</button>`;
       body.append(pw);
     }
   });
@@ -1267,7 +1285,7 @@ function viewArticle(id){
   const tocItems=sections.map((s,i)=>{const isLocked=locked&&i>=cutIdx;const c=s.counts;const tags=s.kind==='topic'&&!isLocked?['bull','bear','neutral','split'].filter(k=>c[k]).map(k=>`<span class="vt vt-${k}">${ICON[k]||''}${T.view[k]} ${c[k]}</span>`).join(''):'';return `<li><a href="#${s.id}" data-jump="${isLocked&&i>cutIdx?'paywall':s.id}" data-sec="${s.id}"><span>${esc(s.title)}</span>${isLocked?ICON.lock:''}</a>${tags?`<div class="toc-tags">${tags}</div>`:''}</li>`}).join('');
   app.querySelector('#tocList').innerHTML=tocItems; document.getElementById('tocSheetList').innerHTML=tocItems;
   app.querySelector('#tocInline').innerHTML=tocItems;
-  const pwSub=app.querySelector('#pwSub'); if(pwSub){pwSub.onclick=()=>toast(T.tSub);app.querySelector('#pwLogin').onclick=()=>{S.member='member';store.set('member','member');applyTheme();route();toast(L().tMember)}}
+  const pwLogin=app.querySelector('#pwLogin'); if(pwLogin){pwLogin.onclick=()=>go('/login');}
   spyTitles={}; sections.forEach(x=>spyTitles[x.id]=x.title);
   navTitle.innerHTML='';
   mountCharts(doc,body);
@@ -1391,19 +1409,23 @@ function trackEvent(ev,nid=''){
 function viewLogin(){
   document.title='登入｜KaiNotes';
   app.innerHTML=`<div class="home" style="max-width:440px;margin:24px auto"><h1 class="large-title">登入 KaiNotes</h1>
-    <div class="card" style="margin-top:16px;display:grid;gap:12px">
-      <button class="cap" type="button" onclick="toast('請先綁定正式網域後啟用 Google OAuth')">使用 Google 帳號登入</button>
-      <button class="cap" type="button" onclick="toast('請先綁定正式網域後啟用 Apple 登入')">使用 Apple 帳號登入</button>
-      <button class="cap" type="button" onclick="toast('請先綁定正式網域後啟用 Facebook 登入')">使用 Facebook 帳號登入</button>
-      <button class="cap" type="button" onclick="toast('Passkey / 2FA 將於正式網域上線後啟用')">使用 Passkey 登入</button>
-      <hr style="border:0;border-top:1px solid var(--sep);margin:4px 0">
-      <input id="lgUser" class="bm-search" placeholder="帳號或 Email" style="padding:10px 14px">
-      <input id="lgPass" type="password" class="bm-search" placeholder="密碼" style="padding:10px 14px">
-      <button class="cap cap-accent" id="lgBtn" type="button">登入</button>
+    <div class="card" style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <button class="cap cap-accent" id="lgGoogleBtn" type="button" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-5 6.7-5z"/></svg><span>Google 登入</span></button>
+      <button class="cap" type="button" onclick="toast('Apple 登入將於後續開放')" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/></svg><span>Apple 登入</span></button>
     </div></div>`;
-  app.querySelector('#lgBtn').onclick=async()=>{
-    const r=await fetch(KN_API.base+'/login',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:app.querySelector('#lgUser').value,password:app.querySelector('#lgPass').value})});
-    if(r.ok){trackEvent('login');location.href='/';}else toast('帳號或密碼錯誤');
+  app.querySelector('#lgGoogleBtn').onclick=()=>{
+    const startGsi=()=>{
+      google.accounts.id.initialize({
+        client_id:'292042011614-t5mr8148v14qrvug83sfanhid5i2bs8j.apps.googleusercontent.com',
+        callback:async(resp)=>{
+          const r=await fetch(KN_API.base+'/auth/google',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({id_token:resp.credential})});
+          if(r.ok){trackEvent('login');location.href='/';}else toast('Google 登入失敗，請稍後再試');
+        }
+      });
+      google.accounts.id.prompt();
+    };
+    if(window.google?.accounts?.id) startGsi();
+    else{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=startGsi;s.onerror=()=>toast('無法載入 Google 登入');document.head.appendChild(s);}
   };
   navTitle.textContent='';
 }
@@ -1547,6 +1569,10 @@ function route(){
   const sy=sessionStorage.getItem('kn_scroll:'+location.pathname);
   if(sy!==null) requestAnimationFrame(()=>scrollTo(0,+sy));
 }
+document.body.classList.add('nocopy');
+const _blockCopy=e=>{if(e.target.closest&&e.target.closest('.article .body')){e.preventDefault();return false;}};
+['copy','cut','contextmenu','selectstart','dragstart'].forEach(ev=>document.addEventListener(ev,_blockCopy));
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&/^[cxu]$/i.test(e.key)&&document.querySelector('.article .body')){e.preventDefault();}});
 let _restoring=false;
 const bt=document.createElement('button');bt.className='admin-fab';bt.type='button';bt.setAttribute('aria-label','回到頂端');bt.style.cssText='left:auto;right:20px;display:none';bt.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>';bt.addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));document.body.append(bt);
 const isMobileOS=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);

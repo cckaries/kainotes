@@ -52,7 +52,7 @@ SPECIAL_SECTIONS = [
     (r"(?:📊\s*)?關鍵數據", "關鍵數據", "key-data"),
     (r"(?:💡\s*)?投資策略", "投資策略", "strategy"),
     (r"(?:🗣️?\s*主持人觀點與生活分享|(?:🎧|🍎|💡)?\s*生活(?:觀點|分享))", "生活分享", "life"),
-    (r"(?:[😄😆]\s*)?(?:笑話|段子)", "笑話", "joke"),
+    (r"(?:[😄😆😂🤣]\s*)?(?:笑話分享|笑話|段子)", "笑話", "joke"),
     (r"(?:[🔗📚]\s*)?(?:資料來源|追蹤名單|追蹤清單)", "資料來源", "sources"),
     (r"(?:📚\s*)?書籍分享", "書籍分享", "books"),
     (r"(?:📋\s*)?複習與思考", "複習與思考", "review"),
@@ -88,6 +88,8 @@ def clean_gdoc_md(md):
         ):
             continue
         s = re.sub(r"^(#{2,4})\s+\*\*(.+?)\*\*\s*$", r"\1 \2", s)
+        if re.search(r"🤖[：:]\s*「內容僅供參考[，,！!]*」", s):
+            continue
         s = re.sub(r"^⏺\s*", "## ", s)
 
         matched_special = False
@@ -98,15 +100,15 @@ def clean_gdoc_md(md):
                 break
 
         if not matched_special:
-            if re.match(r"^(?:####\s*)?(?:📈)\s*(?:看多|利多共識|利多)\s*$", s):
+            if re.match(r"^(?:#{2,4}\s*)?(?:📈)\s*(?:看多|利多共識|利多)\s*$", s):
                 s = "### 利多"
-            elif re.match(r"^(?:####\s*)?(?:📉)\s*(?:看空|利空共識|利空)\s*$", s):
+            elif re.match(r"^(?:#{2,4}\s*)?(?:📉)\s*(?:看空|利空共識|利空)\s*$", s):
                 s = "### 利空"
-            elif re.match(r"^(?:####\s*)?(?:🤔|⚖️?)\s*(?:中立資訊|中立)\s*$", s):
+            elif re.match(r"^(?:#{2,4}\s*)?(?:🤔|⚖️?)\s*(?:中立資訊|中立)\s*$", s):
                 s = "### 中立"
-            elif re.match(r"^(?:####\s*)?(?:🤔|⚖️?)\s*(?:意見分歧|分歧)\s*$", s):
+            elif re.match(r"^(?:#{2,4}\s*)?(?:🤔|⚖️?)\s*(?:意見分歧|分歧)\s*$", s):
                 s = "### 分歧"
-            elif re.match(r"^(?:####\s*)?(?:🤖)\s*(?:AI\s*小結|小結)\s*$", s):
+            elif re.match(r"^(?:#{2,4}\s*)?(?:🤖)\s*(?:AI\s*小結|小結)\s*$", s):
                 s = "### 小結"
             elif re.match(r"^####\s*(?:💡|🤖)\s*(.+)$", s):
                 s = re.sub(r"^####\s*(?:💡|🤖)\s*(.+)$", r"### \1", s)
@@ -120,7 +122,48 @@ def clean_gdoc_md(md):
             s = "  " + s
 
         out.append(s)
-    return process_social_sources("\n".join(out).strip() + "\n")
+def normalize_joke_section(text: str) -> str:
+    """Normalize AI-generated joke section variants into prototype card structure."""
+    m = re.search(r"(^## 笑話 \{#joke\}\s*\n)([\s\S]*?)(?=^## |\Z)", text, flags=re.M)
+    if not m:
+        return text
+    header, sec = m.group(1), m.group(2)
+    lines = sec.splitlines()
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        cur = lines[i]
+        stripped = cur.strip()
+        # Case A: label-only bullet like "- **本文：**" or "- 本文：" followed by "- <text>"
+        lbl_m = re.match(r"^[-*]\s+(?:\*\*)?(本文|傳達概念|延伸|寓意)\s*[：:]\s*(?:\*\*)?$", stripped)
+        if lbl_m and i + 1 < len(lines):
+            nxt = lines[i + 1].strip()
+            nxt_m = re.match(r"^[-*]\s+(.+)$", nxt)
+            if nxt_m:
+                label = lbl_m.group(1)
+                prefix = "  - " if label != "本文" else "- "
+                out.append(f"{prefix}{label}：{nxt_m.group(1)}")
+                i += 2
+                continue
+        # Case B: "- 笑話一：..." followed by indented "  - 本文：..." / "  - 傳達概念：..."
+        title_m = re.match(r"^[-*]\s+(?:\*\*)?(?:笑話|段子)[一二三四五六七八九十\d]*[：:]\s*(.+?)(?:\*\*)?$", stripped)
+        if title_m and i + 1 < len(lines) and re.match(r"^\s{2,}[-*]\s+", lines[i + 1]):
+            out.append(f"### {title_m.group(1)}")
+            i += 1
+            while i < len(lines) and re.match(r"^\s{2,}[-*]\s+", lines[i]):
+                sub = lines[i].strip()
+                if re.match(r"^[-*]\s+(?:\*\*)?本文\s*[：:]", sub):
+                    out.append(sub)
+                else:
+                    out.append(f"  {sub}")
+                i += 1
+            continue
+        out.append(cur)
+        i += 1
+    return text[:m.start()] + header + "\n".join(out) + "\n" + text[m.end():]
+
+
+    return normalize_joke_section(process_social_sources("\n".join(out).strip() + "\n"))
 
 
 def process_social_sources(md):
