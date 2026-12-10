@@ -216,13 +216,11 @@ function renderAcct(){
 document.getElementById('termsBtn')?.addEventListener('click',()=>showSheet('termsSheet'));
 document.querySelectorAll('[data-soc]').forEach(a=>{const href=KN_API.links[a.dataset.soc];if(href){a.href=href;a.target='_blank';a.rel='noopener';return}a.addEventListener('click',e=>{e.preventDefault();toast(a.dataset.soc==='threads'?'正式站會連到 KaiNotes 的 Threads 帳號':'正式站會連到 KaiNotes 的 Telegram 頻道')})});
 {const fab=document.getElementById('adminBtn'),ft=document.getElementById('siteFoot');const lift=()=>{const v=Math.max(0,Math.ceil(innerHeight-ft.getBoundingClientRect().top));fab.style.transform=v?`translateY(-${v}px)`:''};addEventListener('scroll',lift,{passive:true});addEventListener('resize',lift);new ResizeObserver(lift).observe(document.body);lift();}
-document.getElementById('acctBtn').addEventListener('click',()=>{renderAcct();showSheet('acctSheet')});
+document.getElementById('acctBtn').addEventListener('click',()=>{if(S.member!=='member'){openLoginModal();return;}renderAcct();showSheet('acctSheet')});
 document.getElementById('acctBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   if(a==='login'){openLoginModal();return}
   if(a==='profile'){hideSheet();navTo('/profile');return}
-  const go={out:'logout',sub:'subscribe',plan:'billing'}[a]; if(api.link(go)){location.href=api.link(go);return}
-  if(a==='login'){S.member='member';store.set('member','member');hideSheet();applyTheme();route();toast('已登入（原型模擬）')}
-  else if(a==='bookmarks'){hideSheet();navTo('/bookmarks')}
+  if(a==='bookmarks'){hideSheet();navTo('/bookmarks');return}
   else if(a==='out'){
     const shTitle=document.querySelector('#acctSheet h3, #acctSheet .sheet-head h2'); if(shTitle) shTitle.textContent='確認登出';
     document.getElementById('acctBody').innerHTML=`<p style="color:var(--ink2);font-size:15px;margin:0 0 18px">確定要登出目前的 KaiNotes 帳號嗎？</p><div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="cap" id="logoutCancelBtn">取消</button><button type="button" class="cap cap-accent" id="logoutConfirmBtn">確定登出</button></div>`;
@@ -230,9 +228,9 @@ document.getElementById('acctBody').addEventListener('click',e=>{const b=e.targe
     document.getElementById('logoutCancelBtn').onclick=()=>{hideSheet();renderAcct();};
     document.getElementById('logoutConfirmBtn').onclick=async()=>{
       S.member='guest';store.set('member','guest');hideSheet();
-      if(window.KN_API&&KN_API.logoutUrl){try{await fetch(KN_API.logoutUrl,{credentials:'include'});}catch(_){}}
+      if(api.on()){try{await fetch(KN_API.base+'/logout',{method:'POST',credentials:'include',headers:{'X-WP-Nonce':KN_API.nonce||''}});}catch(_){}}
       toast('已登出');
-      go('/');
+      location.href='/';
     };
   }
   else toast(a==='sub'?L().tSub:'會員資料頁不在這版原型範圍內');});
@@ -1412,6 +1410,7 @@ function trackEvent(ev,nid=''){
 function openLoginModal(){
   const shTitle=document.querySelector('#acctSheet h3, #acctSheet .sheet-head h2'); if(shTitle) shTitle.textContent='登入 / 註冊';
   document.getElementById('acctBody').innerHTML=`<div style="display:grid;gap:12px;padding:4px 0">
+    <p style="margin:0;color:var(--ink2);font-size:14px;line-height:1.5">登入後即可閱讀完整筆記並管理個人收藏。</p>
     <div style="position:relative;overflow:hidden;border-radius:999px"><button class="cap" id="lgGoogleBtn" type="button" style="width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-5 6.7-5z"/></svg><span>使用 Google 帳號登入</span></button><div id="lgGoogleWrap" style="position:absolute;inset:0;opacity:.01;display:flex;align-items:center;justify-content:center"></div></div>
   </div>`;
   showSheet('acctSheet');

@@ -559,6 +559,15 @@ add_action('rest_api_init', function () {
         },
     ]);
 
+    register_rest_route(KN_NS, '/logout', [
+        'methods' => 'POST',
+        'permission_callback' => '__return_true',
+        'callback' => function () {
+            if (is_user_logged_in()) wp_logout();
+            return rest_ensure_response(['ok' => true]);
+        },
+    ]);
+
     register_rest_route(KN_NS, '/profile', [
         [
             'methods' => 'GET',
