@@ -779,15 +779,9 @@ add_action('template_redirect', function () {
         $html = str_replace('<p class="sub" style="padding-top:24px">載入中…</p>', $ssr, $html);
     } else {
         $seo = "<title>KaiNotes｜AI 財經與 Podcast 筆記整理平台</title>\n"
-            . "<meta name=\"description\" content=\"KaiNotes 幫你看懂 KOL 在說什麼：精確統整最新 Podcast 單集重點、彙整 X 社群財經焦點與財經週報。\">\n"
+            . "<meta name=\"description\" content=\"KaiNotes 是一個免費開放瀏覽的財經與知識筆記整理平台，透過自動化與 AI 協助整理公開 Podcast 單集重點、社群財經焦點與財經週報共識。\">\n"
             . "<meta property=\"og:site_name\" content=\"KaiNotes\">\n";
         $html = preg_replace('/<title>.*?<\/title>/s', $seo, $html, 1);
-        $ssr = '<div class="home"><section class="hero-banner" aria-label="KaiNotes 產品介紹"><div class="hero-inner">'
-            . '<h1 class="hero-slogan">KaiNotes — 幫你看懂 KOL 在說什麼</h1>'
-            . '<p style="max-width:640px;margin:0 auto 24px">KaiNotes 是一個免費開放瀏覽的財經與知識筆記整理平台，透過自動化與 AI 協助整理公開 Podcast 單集重點、社群財經焦點與財經週報共識。無需登入即可公開瀏覽平台介紹與免費閱讀額度內之完整筆記；登入僅用於解鎖完整閱讀與個人收藏同步，不使用 Google API 生成任何影像或從事違反 Google API 服務條款之行為。</p>'
-            . '<p><a href="/notes">瀏覽所有筆記</a> · <a href="/terms">使用條款</a> · <a href="/privacy">隱私權條款</a></p>'
-            . '</div></section></div>';
-        $html = str_replace('<p class="sub" style="padding-top:24px">載入中…</p>', $ssr, $html);
     }
 
     status_header(200);
