@@ -1030,7 +1030,6 @@ function viewHome(){
   app.innerHTML=`<div class="home">
     <section class="hero-banner" style="background-image:url('${api.on()?'/wp-content/plugins/kainotes-core/frontend/brand/hero-bg.jpg':'brand/hero-bg.jpg'}')" aria-label="KaiNotes 產品介紹"><div class="hero-inner">
       <h1 class="hero-slogan">幫你看懂 KOL 在說什麼</h1>
-      <p style="margin:-30px auto 34px;max-width:620px;font-size:14px;line-height:1.6;color:var(--ink2)">KaiNotes — AI-organized Podcast notes, social finance digests, and weekly market reports. Browse public notes freely without signing in.</p>
       <div class="hero-pillars">
         <a class="hero-pillar" href="/notes?type=podcast-notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg><div><strong>Podcast 筆記</strong>精確統整最新單集重點</div></a>
         <a class="hero-pillar" href="/notes?type=social-digest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><div><strong>社群財經焦點</strong>彙整 X 上的熱門財經話題</div></a>
