@@ -1621,8 +1621,10 @@ function route(){
   }catch(err){ console.error(err); app.innerHTML=`<p class="sub" style="padding-top:24px">${L().loadFail}${esc(err.message)}</p>`; }
   onScroll();
   const sy=sessionStorage.getItem('kn_scroll:'+location.pathname);
-  if(sy!==null) requestAnimationFrame(()=>scrollTo(0,+sy));
+  if(sy!==null&&+sy>0) requestAnimationFrame(()=>scrollTo(0,+sy));
+  else if(sy==='0') scrollTo(0,0);
 }
+if('scrollRestoration' in history) history.scrollRestoration='manual';
 document.body.classList.add('nocopy');
 const _blockCopy=e=>{if(e.target.closest&&e.target.closest('.article .body')){e.preventDefault();return false;}};
 ['copy','cut','contextmenu','selectstart','dragstart'].forEach(ev=>document.addEventListener(ev,_blockCopy));
