@@ -241,10 +241,10 @@ function kn_get_member_info(): array {
     }
 
     return [
-        'member' => $is_active ? 'member' : 'guest',
+        'member' => 'member',
         'name' => $user->display_name,
-        'avatar' => get_avatar_url($user->ID, ['size' => 120]),
-        'plan' => $is_active ? '月訂閱' : '',
+        'avatar' => get_user_meta($user->ID, 'kn_avatar', true) ?: get_avatar_url($user->ID, ['size' => 120]),
+        'plan' => $is_active ? '月訂閱' : '免費會員',
         'next_charge' => $next_charge,
     ];
 }
