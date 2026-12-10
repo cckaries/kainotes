@@ -759,13 +759,13 @@ add_action('template_redirect', function () {
             . "<meta property=\"og:url\" content=\"{$canon}\">\n";
         $html = preg_replace('/<title>.*?<\/title>/s', $seo, $html, 1);
     } elseif ($req_path === 'privacy') {
-        $seo = "<title>隱私權條款｜KaiNotes</title>\n<meta name=\"description\" content=\"KaiNotes 隱私權條款：說明我們如何蒐集、使用與保護您的個人資料與 Google 登入資訊。\">\n";
+        $seo = "<title>Privacy Policy｜隱私權條款｜KaiNotes</title>\n<meta name=\"description\" content=\"KaiNotes Privacy Policy: how KaiNotes collects, uses, and protects your data and Google Sign-In information.\">\n";
         $html = preg_replace('/<title>.*?<\/title>/s', $seo, $html, 1);
-        $ssr = '<div class="article"><article class="col"><h1 class="a-title">隱私權條款 Privacy Policy</h1><div class="body"><div class="card">'
-            . '<p>KaiNotes（https://kainotes.app）是一個提供 AI 輔助整理 Podcast 筆記、社群財經焦點與財經週報的資訊平台。我們遵守《Google API 服務使用者資料政策》之「有限使用（Limited Use）」規範。</p>'
-            . '<h2>1. 蒐集的資料</h2><ul><li><strong>Google 帳號登入資訊</strong>：當您選擇使用 Google 登入時，僅請求基本身分識別範圍（openid、email、profile），包含您的電子郵件地址、顯示名稱及個人頭像網址；我們不會存取您的 Google Drive、Gmail 或聯絡人資料。</li><li><strong>個人化與安全紀錄</strong>：您的文章收藏清單、主題偏好，以及用於防範 DDoS 與未登入免費額度控管之雜湊 IP 與必要驗證 Cookie。</li></ul>'
-            . '<h2>2. 資料使用目的與限制</h2><ul><li>用於驗證會員身分、維持登入狀態與個人收藏功能，絕不販售或提供予第三方用於廣告、資料仲介或第三方 AI 模型訓練。</li></ul>'
-            . '<h2>3. 資料刪除與聯絡方式</h2><p>您可隨時聯繫 <a href="mailto:contact@kainotes.app">contact@kainotes.app</a> 申請刪除帳號與相關個人資料。</p>'
+        $ssr = '<div class="article"><article class="col"><h1 class="a-title">Privacy Policy｜隱私權條款</h1><div class="body"><div class="card">'
+            . '<p>KaiNotes (https://kainotes.app) is a public financial and knowledge notes platform that organizes Podcast episodes, social finance digests, and weekly market reports. We comply with the Google API Services User Data Policy, including Limited Use requirements.</p>'
+            . '<h2>1. Information We Collect</h2><ul><li><strong>Google Account Information (OAuth 2.0)</strong>: When you sign in with Google, we request only minimal scopes (openid, email, profile) to obtain your email address, display name, and profile picture URL. We never access your Google Drive, Gmail, or contacts.</li><li><strong>User Preferences & Security Logs</strong>: Bookmarks, theme preferences, hashed IP addresses for rate limiting/DDoS protection, and essential authentication cookies.</li></ul>'
+            . '<h2>2. How We Use Information & Limited Use</h2><ul><li>Used solely for authentication, maintaining your session, and syncing bookmarks. We never sell personal data, use it for ads, or train third-party AI models.</li></ul>'
+            . '<h2>3. Data Deletion & Contact</h2><p>To request account or data deletion, contact <a href="mailto:contact@kainotes.app">contact@kainotes.app</a>.</p>'
             . '</div></div></article></div>';
         $html = str_replace('<p class="sub" style="padding-top:24px">載入中…</p>', $ssr, $html);
     } elseif ($req_path === 'terms') {

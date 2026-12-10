@@ -1030,6 +1030,7 @@ function viewHome(){
   app.innerHTML=`<div class="home">
     <section class="hero-banner" style="background-image:url('${api.on()?'/wp-content/plugins/kainotes-core/frontend/brand/hero-bg.jpg':'brand/hero-bg.jpg'}')" aria-label="KaiNotes 產品介紹"><div class="hero-inner">
       <h1 class="hero-slogan">幫你看懂 KOL 在說什麼</h1>
+      <p style="margin:-30px auto 34px;max-width:620px;font-size:14px;line-height:1.6;color:var(--ink2)">KaiNotes — AI-organized Podcast notes, social finance digests, and weekly market reports. Browse public notes freely without signing in.</p>
       <div class="hero-pillars">
         <a class="hero-pillar" href="/notes?type=podcast-notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg><div><strong>Podcast 筆記</strong>精確統整最新單集重點</div></a>
         <a class="hero-pillar" href="/notes?type=social-digest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><div><strong>社群財經焦點</strong>彙整 X 上的熱門財經話題</div></a>
@@ -1461,29 +1462,29 @@ function viewTerms(kind){
   const isP=kind==='privacy';
   document.title=(isP?'隱私權條款':'使用條款')+'｜KaiNotes';
   app.innerHTML=`<div class="article"><article class="col"><h1 class="a-title">${isP?'隱私權條款 Privacy Policy':'使用條款 Terms of Service'}</h1><div class="body"><div class="card">
-    ${isP?`<p><strong>最後更新日期：2026 年 12 月 10 日</strong></p>
-    <p>KaiNotes（以下簡稱「本服務」，網址：https://kainotes.app）是一個提供 AI 輔助整理 Podcast 筆記、社群財經焦點與財經週報的資訊平台。我們非常重視您的隱私權，本隱私權條款說明我們如何蒐集、使用、儲存及保護您的個人資料，並遵守《Google API 服務使用者資料政策》（Google API Services User Data Policy）之「有限使用（Limited Use）」規範。</p>
-    <h3>1. 我們蒐集的資料</h3>
+    ${isP?`<p><strong>Last Updated: December 10, 2026 / 最後更新日期：2026 年 12 月 10 日</strong></p>
+    <p>KaiNotes (https://kainotes.app) is a public financial and knowledge notes platform that organizes Podcast episodes, social finance digests, and weekly market reports. This Privacy Policy explains how KaiNotes collects, uses, stores, and protects your information, in full compliance with the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+    <h3>1. Information We Collect / 我們蒐集的資料</h3>
     <ul>
-      <li><strong>Google 帳號登入資訊</strong>：當您選擇使用 Google OAuth 登入本服務時，我們僅請求最基本的公開身分識別範圍（<code>openid</code>、<code>email</code>、<code>profile</code>），包含您的電子郵件地址、顯示名稱及個人頭像網址。我們<strong>不會</strong>存取您的 Google Drive、Gmail、聯絡人或其他與登入無關的 Google 服務資料。</li>
-      <li><strong>個人化使用資料</strong>：您在 KaiNotes 內主動建立的個人設定（例如深淺色主題偏好）與文章收藏清單。</li>
-      <li><strong>技術與安全紀錄</strong>：為防範 DDoS 攻擊、暴力破解與維持未登入訪客之免費閱讀額度控管，系統會以單向雜湊（MD5/SHA-256）形式處理連線 IP 與瀏覽紀錄，並使用必要的安全驗證 Cookie（WordPress Session Cookie）。</li>
+      <li><strong>Google Account Information (OAuth 2.0)</strong>: When you choose to sign in with Google, KaiNotes requests only minimal identity scopes (<code>openid</code>, <code>email</code>, <code>profile</code>) to obtain your email address, display name, and profile picture URL. We <strong>do not</strong> access your Google Drive, Gmail, contacts, or any other Google services.</li>
+      <li><strong>User Preferences & Bookmarks</strong>: Theme preferences and saved article bookmarks created by you inside KaiNotes.</li>
+      <li><strong>Security & Technical Logs</strong>: One-way hashed IP addresses (MD5/SHA-256) and essential authentication cookies (WordPress Session Cookie) used strictly for DDoS protection, rate limiting, and free-tier guest reading limits.</li>
     </ul>
-    <h3>2. 資料使用目的</h3>
+    <h3>2. How We Use Information / 資料使用目的</h3>
     <ul>
-      <li>驗證您的會員身分、建立並維持您的 KaiNotes 登入狀態與個人收藏功能。</li>
-      <li>防止系統濫用、偵測異常流量及維護網站資訊安全。</li>
-      <li>統計網站整體造訪與閱讀熱度（僅使用去識別化數據）以改善內容與閱讀體驗。</li>
+      <li>To authenticate your KaiNotes account, maintain your login session, and sync your personal bookmarks.</li>
+      <li>To prevent abuse, mitigate DDoS/CSRF attacks, and maintain service security.</li>
+      <li>To measure aggregated, anonymized site traffic to improve content quality.</li>
     </ul>
-    <h3>3. Google 使用者資料的保護與限制</h3>
+    <h3>3. Google User Data & Limited Use / Google 資料保護與限制</h3>
     <ul>
-      <li>我們絕不販售、出租或交易您的個人資料予任何第三方。</li>
-      <li>透過 Google API 取得的資料僅用於 KaiNotes 站內帳號認證與個人化顯示，絕不用於廣告投放、資料仲介，亦不會提供給任何第三方 AI 模型訓練。</li>
+      <li>KaiNotes never sells, rents, or shares your personal data or Google user data with third parties, data brokers, or advertisers.</li>
+      <li>Google user data is used solely for authentication and displaying your profile inside KaiNotes, and is never used to train third-party AI models or generate any imagery (including strict prohibition of NCII).</li>
     </ul>
-    <h3>4. 資料保存與刪除權利</h3>
-    <p>您可隨時透過會員管理頁面更新顯示名稱與頭像，或聯繫我們（<a href="mailto:contact@kainotes.app">contact@kainotes.app</a>）申請刪除您的帳號與所有關聯個人資料，我們將於收到請求後盡速完成刪除。</p>
-    <h3>5. 隱私權條款修訂</h3>
-    <p>本服務得視法令或服務需求不定期修訂本條款，修訂後將公佈於本頁面（https://kainotes.app/privacy）。</p>`
+    <h3>4. Data Retention & Deletion / 資料保存與刪除</h3>
+    <p>You may update your profile at any time or request complete deletion of your account and associated data by contacting <a href="mailto:contact@kainotes.app">contact@kainotes.app</a>.</p>
+    <h3>5. Changes to This Policy / 條款修訂</h3>
+    <p>Updates to this Privacy Policy will be published on this page (https://kainotes.app/privacy).</p>`
     :`<p><strong>最後更新日期：2026 年 12 月 10 日</strong></p>
     <p>歡迎使用 KaiNotes（網址：https://kainotes.app，以下簡稱「本服務」）。本服務提供 AI 輔助整理之公開 Podcast 節目筆記、社群財經焦點與財經週報閱讀服務。當您瀏覽或登入使用本服務時，即表示您已閱讀、瞭解並同意遵守以下使用條款。</p>
     <h3>1. 服務內容與非投資建議聲明</h3>
