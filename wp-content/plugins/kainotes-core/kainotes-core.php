@@ -406,6 +406,16 @@ add_action('rest_api_init', function () {
         'methods' => 'POST',
         'permission_callback' => '__return_true',
         'callback' => function (WP_REST_Request $req) {
+            $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+            $host = wp_parse_url(home_url(), PHP_URL_HOST);
+            if ($origin && wp_parse_url($origin, PHP_URL_HOST) !== $host) {
+                return new WP_Error('csrf_origin', 'Invalid origin', ['status' => 403]);
+            }
+            $ip = trim(explode(',', (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'))[0]);
+            $rl_k = 'kn_rl_track_' . md5($ip);
+            $cnt = (int) get_transient($rl_k);
+            if ($cnt >= 60) return new WP_Error('rate_limited', '請求過於頻繁，請稍後再試', ['status' => 429]);
+            set_transient($rl_k, $cnt + 1, 60);
             $b = $req->get_json_params();
             $ev = sanitize_key($b['event'] ?? 'view');
             if (!in_array($ev, ['view', 'share', 'bookmark', 'login'], true)) {
@@ -482,6 +492,16 @@ add_action('rest_api_init', function () {
         'methods' => 'POST',
         'permission_callback' => '__return_true',
         'callback' => function (WP_REST_Request $req) {
+            $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+            $host = wp_parse_url(home_url(), PHP_URL_HOST);
+            if ($origin && wp_parse_url($origin, PHP_URL_HOST) !== $host) {
+                return new WP_Error('csrf_origin', 'Invalid origin', ['status' => 403]);
+            }
+            $ip = trim(explode(',', (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'))[0]);
+            $rl_k = 'kn_rl_auth_' . md5($ip);
+            $cnt = (int) get_transient($rl_k);
+            if ($cnt >= 15) return new WP_Error('rate_limited', '請求過於頻繁，請稍後再試', ['status' => 429]);
+            set_transient($rl_k, $cnt + 1, 60);
             $b = $req->get_json_params();
             $u = sanitize_text_field($b['username'] ?? '');
             $p = (string) ($b['password'] ?? '');
@@ -496,6 +516,16 @@ add_action('rest_api_init', function () {
         'methods' => 'POST',
         'permission_callback' => '__return_true',
         'callback' => function (WP_REST_Request $req) {
+            $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+            $host = wp_parse_url(home_url(), PHP_URL_HOST);
+            if ($origin && wp_parse_url($origin, PHP_URL_HOST) !== $host) {
+                return new WP_Error('csrf_origin', 'Invalid origin', ['status' => 403]);
+            }
+            $ip = trim(explode(',', (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'))[0]);
+            $rl_k = 'kn_rl_auth_' . md5($ip);
+            $cnt = (int) get_transient($rl_k);
+            if ($cnt >= 15) return new WP_Error('rate_limited', '請求過於頻繁，請稍後再試', ['status' => 429]);
+            set_transient($rl_k, $cnt + 1, 60);
             $b = $req->get_json_params();
             $tok = trim((string) ($b['id_token'] ?? ''));
             if (!$tok) return new WP_Error('missing', 'Missing id_token', ['status' => 400]);
@@ -522,108 +552,6 @@ add_action('rest_api_init', function () {
                 $user = get_user_by('id', $uid);
             } elseif (!empty($info['picture']) && !get_user_meta($user->ID, 'kn_avatar', true)) {
                 update_user_meta($user->ID, 'kn_avatar', esc_url_raw($info['picture']));
-            }
-            wp_set_current_user($user->ID);
-            wp_set_auth_cookie($user->ID, true, is_ssl());
-            return rest_ensure_response(['ok' => true, 'name' => $user->display_name]);
-        },
-    ]);
-
-    register_rest_route(KN_NS, '/auth/magic/send', [
-        'methods' => 'POST',
-        'permission_callback' => '__return_true',
-        'callback' => function (WP_REST_Request $req) {
-            $b = $req->get_json_params();
-            $email = strtolower(sanitize_email($b['email'] ?? ''));
-            if (!$email || !is_email($email)) {
-                return new WP_Error('bad_email', '請輸入有效的 Email 地址', ['status' => 400]);
-            }
-            $client_ip = trim(explode(',', (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'))[0]);
-            $rl_ip = 'kn_ml_rl_ip_' . md5($client_ip);
-            $rl_em = 'kn_ml_rl_em_' . md5($email);
-            if (get_transient($rl_ip) || get_transient($rl_em)) {
-                return new WP_Error('rate_limited', '請求過於頻繁，請稍候 60 秒再試', ['status' => 429]);
-            }
-            $api_key = getenv('RESEND_API_KEY') ?: ($_ENV['RESEND_API_KEY'] ?? get_option('kn_resend_api_key', ''));
-            $from_email = getenv('RESEND_FROM_EMAIL') ?: ($_ENV['RESEND_FROM_EMAIL'] ?? get_option('kn_resend_from', 'KaiNotes <noreply@kainotes.app>'));
-            if (!$api_key) {
-                return new WP_Error('not_configured', '尚未設定 RESEND_API_KEY', ['status' => 500]);
-            }
-            $raw_token = bin2hex(random_bytes(32));
-            $tok_hash = hash('sha256', $raw_token);
-            set_transient('kn_ml_tok_' . $tok_hash, ['email' => $email], 15 * MINUTE_IN_SECONDS);
-            set_transient($rl_ip, 1, 60);
-            set_transient($rl_em, 1, 60);
-
-            $verify_url = home_url('/auth/magic?token=' . rawurlencode($raw_token));
-            $safe_url = esc_url($verify_url);
-            $html = '<!doctype html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><style>
-              body{margin:0;padding:24px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f5f5f7;color:#1d1d1f}
-              .card{max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px 28px;border:1px solid #e5e5ea}
-              .btn{display:inline-block;margin:20px 0;padding:12px 24px;border-radius:999px;background:#7c5dfa;color:#ffffff!important;text-decoration:none;font-weight:600;font-size:15px}
-              .muted{color:#6e6e73;font-size:13px;line-height:1.6;word-break:break-all}
-              @media(prefers-color-scheme:dark){
-                body{background:#141414;color:#f5f5f7}
-                .card{background:#1f1f21;border-color:#2c2c2e}
-                .muted{color:#a1a1a6}
-              }
-            </style></head><body><div class="card">
-              <h2 style="margin:0 0 12px;font-size:20px">登入 KaiNotes</h2>
-              <p style="margin:0 0 8px;font-size:15px;line-height:1.6">點擊下方按鈕即可直接登入你的 KaiNotes 帳號（連結將於 <strong>15 分鐘</strong>後失效，且僅限使用一次）：</p>
-              <a class="btn" href="' . $safe_url . '">登入 KaiNotes</a>
-              <p class="muted">若按鈕無法點擊，請複製以下網址貼到瀏覽器開啟：<br>' . $safe_url . '</p>
-              <p class="muted" style="margin-top:16px">若你未曾要求此登入連結，請忽略這封信件。</p>
-            </div></body></html>';
-
-            $res = wp_remote_post('https://api.resend.com/emails', [
-                'timeout' => 12,
-                'headers' => [
-                    'Authorization' => 'Bearer ' . $api_key,
-                    'Content-Type' => 'application/json',
-                ],
-                'body' => wp_json_encode([
-                    'from' => $from_email,
-                    'to' => [$email],
-                    'subject' => '登入 KaiNotes｜魔法登入連結',
-                    'html' => $html,
-                    'text' => "請點擊以下連結登入 KaiNotes（15 分鐘內有效，僅限使用一次）：\n\n" . $verify_url . "\n",
-                ]),
-            ]);
-            if (is_wp_error($res) || wp_remote_retrieve_response_code($res) >= 300) {
-                delete_transient('kn_ml_tok_' . $tok_hash);
-                return new WP_Error('mail_failed', '寄送登入信失敗，請稍後再試', ['status' => 502]);
-            }
-            return rest_ensure_response(['ok' => true]);
-        },
-    ]);
-
-    register_rest_route(KN_NS, '/auth/magic/verify', [
-        'methods' => 'POST',
-        'permission_callback' => '__return_true',
-        'callback' => function (WP_REST_Request $req) {
-            $b = $req->get_json_params();
-            $raw_token = trim((string) ($b['token'] ?? ''));
-            if (!preg_match('/^[a-f0-9]{64}$/', $raw_token)) {
-                return new WP_Error('invalid_token', '登入連結無效或格式錯誤', ['status' => 400]);
-            }
-            $tkey = 'kn_ml_tok_' . hash('sha256', $raw_token);
-            $payload = get_transient($tkey);
-            // Single-use: delete immediately upon lookup
-            delete_transient($tkey);
-            if (!is_array($payload) || empty($payload['email'])) {
-                return new WP_Error('expired_token', '登入連結已過期或已使用，請重新寄送', ['status' => 401]);
-            }
-            $email = sanitize_email($payload['email']);
-            $user = get_user_by('email', $email);
-            if (!$user) {
-                $base = sanitize_user(strstr($email, '@', true) ?: 'member', true);
-                $login = $base;
-                $i = 1;
-                while (username_exists($login)) { $login = $base . ($i++); }
-                $uid = wp_create_user($login, wp_generate_password(24, true, true), $email);
-                if (is_wp_error($uid)) return $uid;
-                wp_update_user(['ID' => $uid, 'display_name' => $login]);
-                $user = get_user_by('id', $uid);
             }
             wp_set_current_user($user->ID);
             wp_set_auth_cookie($user->ID, true, is_ssl());
@@ -712,6 +640,32 @@ add_action('rest_api_init', function () {
             return rest_ensure_response(['asof' => gmdate('c'), 'd' => new stdClass()]);
         },
     ]);
+});
+
+/**
+ * Security headers & AI scraper blocking.
+ */
+add_action('send_headers', function () {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+    header('X-Robots-Tag: noai, noimageai');
+});
+add_filter('rest_post_dispatch', function ($result) {
+    if ($result instanceof WP_HTTP_Response) {
+        $result->header('X-Content-Type-Options', 'nosniff');
+        $result->header('X-Robots-Tag', 'noai, noimageai');
+    }
+    return $result;
+});
+add_filter('robots_txt', function ($output) {
+    $bots = ['GPTBot', 'ChatGPT-User', 'CCBot', 'anthropic-ai', 'Claude-Web', 'Google-Extended', 'Bytespider', 'PerplexityBot', 'Applebot-Extended'];
+    $extra = "\n";
+    foreach ($bots as $b) {
+        $extra .= "User-agent: {$b}\nDisallow: /\n\n";
+    }
+    return $output . $extra;
 });
 
 /**
