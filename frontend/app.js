@@ -1481,7 +1481,7 @@ function viewTerms(kind){
       <li>透過 Google API 取得的資料僅用於 KaiNotes 站內帳號認證與個人化顯示，絕不用於廣告投放、資料仲介，亦不會提供給任何第三方 AI 模型訓練。</li>
     </ul>
     <h3>4. 資料保存與刪除權利</h3>
-    <p>您可隨時透過會員管理頁面更新顯示名稱與頭像，或聯繫我們（<a href="mailto:cckaries@gmail.com">cckaries@gmail.com</a>）申請刪除您的帳號與所有關聯個人資料，我們將於收到請求後盡速完成刪除。</p>
+    <p>您可隨時透過會員管理頁面更新顯示名稱與頭像，或聯繫我們（<a href="mailto:contact@kainotes.app">contact@kainotes.app</a>）申請刪除您的帳號與所有關聯個人資料，我們將於收到請求後盡速完成刪除。</p>
     <h3>5. 隱私權條款修訂</h3>
     <p>本服務得視法令或服務需求不定期修訂本條款，修訂後將公佈於本頁面（https://kainotes.app/privacy）。</p>`
     :`<p><strong>最後更新日期：2026 年 12 月 10 日</strong></p>
@@ -1504,7 +1504,7 @@ function viewTerms(kind){
     <h3>4. 智慧財產權</h3>
     <p>本站之結構化筆記排版、整理內容與網站介面設計之智慧財產權歸 KaiNotes 所有；原始節目與貼文之著作權歸原創作者所有。未經授權禁止大量複製、轉載、爬蟲擷取或用於商業訓練。</p>
     <h3>5. 聯絡方式</h3>
-    <p>如對本條款有任何疑問，請聯繫：<a href="mailto:cckaries@gmail.com">cckaries@gmail.com</a>。</p>`}
+    <p>如對本條款有任何疑問，請聯繫：<a href="mailto:contact@kainotes.app">contact@kainotes.app</a>。</p>`}
   </div></div></article></div>`;
   navTitle.textContent='';
 }

@@ -765,7 +765,7 @@ add_action('template_redirect', function () {
             . '<p>KaiNotes（https://kainotes.app）是一個提供 AI 輔助整理 Podcast 筆記、社群財經焦點與財經週報的資訊平台。我們遵守《Google API 服務使用者資料政策》之「有限使用（Limited Use）」規範。</p>'
             . '<h2>1. 蒐集的資料</h2><ul><li><strong>Google 帳號登入資訊</strong>：當您選擇使用 Google 登入時，僅請求基本身分識別範圍（openid、email、profile），包含您的電子郵件地址、顯示名稱及個人頭像網址；我們不會存取您的 Google Drive、Gmail 或聯絡人資料。</li><li><strong>個人化與安全紀錄</strong>：您的文章收藏清單、主題偏好，以及用於防範 DDoS 與未登入免費額度控管之雜湊 IP 與必要驗證 Cookie。</li></ul>'
             . '<h2>2. 資料使用目的與限制</h2><ul><li>用於驗證會員身分、維持登入狀態與個人收藏功能，絕不販售或提供予第三方用於廣告、資料仲介或第三方 AI 模型訓練。</li></ul>'
-            . '<h2>3. 資料刪除與聯絡方式</h2><p>您可隨時聯繫 <a href="mailto:cckaries@gmail.com">cckaries@gmail.com</a> 申請刪除帳號與相關個人資料。</p>'
+            . '<h2>3. 資料刪除與聯絡方式</h2><p>您可隨時聯繫 <a href="mailto:contact@kainotes.app">contact@kainotes.app</a> 申請刪除帳號與相關個人資料。</p>'
             . '</div></div></article></div>';
         $html = str_replace('<p class="sub" style="padding-top:24px">載入中…</p>', $ssr, $html);
     } elseif ($req_path === 'terms') {
