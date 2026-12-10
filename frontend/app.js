@@ -1460,9 +1460,51 @@ async function viewProfile(){
 function viewTerms(kind){
   const isP=kind==='privacy';
   document.title=(isP?'隱私權條款':'使用條款')+'｜KaiNotes';
-  app.innerHTML=`<div class="article"><article class="col"><h1 class="a-title">${isP?'隱私權條款':'使用條款'}</h1><div class="body"><div class="card">
-    ${isP?`<p>本隱私權條款說明 KaiNotes 如何蒐集、使用與保護您的個人資料（草案，待法務細部討論定稿）。</p><ul><li><strong>蒐集項目</strong>：註冊帳號時之名稱、Email、頭像，以及瀏覽紀錄與匿名流量統計（IP 雜湊）。</li><li><strong>使用目的</strong>：提供個人化收藏、未登入瀏覽次數控管與全站品質優化。</li><li><strong>資料保護</strong>：不會將個人資料販售或提供予無關第三方。</li></ul>`
-    :`<p>歡迎使用 KaiNotes。使用本服務即代表您同意以下條款（草案，待法務細部討論定稿）。</p><ul><li><strong>非投資建議聲明</strong>：本站整理之 Podcast、社群與週報筆記僅供研究與資訊參考，不構成任何投資買賣建議。</li><li><strong>智慧財產權</strong>：本站所有結構化筆記與版面設計受著作權保護，未經授權禁止大量複製、轉載或爬蟲擷取。</li><li><strong>帳號規範</strong>：請妥善保管帳號憑證，不得共用或轉讓。</li></ul>`}
+  app.innerHTML=`<div class="article"><article class="col"><h1 class="a-title">${isP?'隱私權條款 Privacy Policy':'使用條款 Terms of Service'}</h1><div class="body"><div class="card">
+    ${isP?`<p><strong>最後更新日期：2026 年 12 月 10 日</strong></p>
+    <p>KaiNotes（以下簡稱「本服務」，網址：https://kainotes.app）是一個提供 AI 輔助整理 Podcast 筆記、社群財經焦點與財經週報的資訊平台。我們非常重視您的隱私權，本隱私權條款說明我們如何蒐集、使用、儲存及保護您的個人資料，並遵守《Google API 服務使用者資料政策》（Google API Services User Data Policy）之「有限使用（Limited Use）」規範。</p>
+    <h3>1. 我們蒐集的資料</h3>
+    <ul>
+      <li><strong>Google 帳號登入資訊</strong>：當您選擇使用 Google OAuth 登入本服務時，我們僅請求最基本的公開身分識別範圍（<code>openid</code>、<code>email</code>、<code>profile</code>），包含您的電子郵件地址、顯示名稱及個人頭像網址。我們<strong>不會</strong>存取您的 Google Drive、Gmail、聯絡人或其他與登入無關的 Google 服務資料。</li>
+      <li><strong>個人化使用資料</strong>：您在 KaiNotes 內主動建立的個人設定（例如深淺色主題偏好）與文章收藏清單。</li>
+      <li><strong>技術與安全紀錄</strong>：為防範 DDoS 攻擊、暴力破解與維持未登入訪客之免費閱讀額度控管，系統會以單向雜湊（MD5/SHA-256）形式處理連線 IP 與瀏覽紀錄，並使用必要的安全驗證 Cookie（WordPress Session Cookie）。</li>
+    </ul>
+    <h3>2. 資料使用目的</h3>
+    <ul>
+      <li>驗證您的會員身分、建立並維持您的 KaiNotes 登入狀態與個人收藏功能。</li>
+      <li>防止系統濫用、偵測異常流量及維護網站資訊安全。</li>
+      <li>統計網站整體造訪與閱讀熱度（僅使用去識別化數據）以改善內容與閱讀體驗。</li>
+    </ul>
+    <h3>3. Google 使用者資料的保護與限制</h3>
+    <ul>
+      <li>我們絕不販售、出租或交易您的個人資料予任何第三方。</li>
+      <li>透過 Google API 取得的資料僅用於 KaiNotes 站內帳號認證與個人化顯示，絕不用於廣告投放、資料仲介，亦不會提供給任何第三方 AI 模型訓練。</li>
+    </ul>
+    <h3>4. 資料保存與刪除權利</h3>
+    <p>您可隨時透過會員管理頁面更新顯示名稱與頭像，或聯繫我們（<a href="mailto:cckaries@gmail.com">cckaries@gmail.com</a>）申請刪除您的帳號與所有關聯個人資料，我們將於收到請求後盡速完成刪除。</p>
+    <h3>5. 隱私權條款修訂</h3>
+    <p>本服務得視法令或服務需求不定期修訂本條款，修訂後將公佈於本頁面（https://kainotes.app/privacy）。</p>`
+    :`<p><strong>最後更新日期：2026 年 12 月 10 日</strong></p>
+    <p>歡迎使用 KaiNotes（網址：https://kainotes.app，以下簡稱「本服務」）。本服務提供 AI 輔助整理之公開 Podcast 節目筆記、社群財經焦點與財經週報閱讀服務。當您瀏覽或登入使用本服務時，即表示您已閱讀、瞭解並同意遵守以下使用條款。</p>
+    <h3>1. 服務內容與非投資建議聲明</h3>
+    <ul>
+      <li>KaiNotes 所呈現之所有筆記、摘要、關鍵數據與觀點整理，均由自動化與 AI 流程依公開影音與貼文彙整而成，僅供資訊參考與學習研究使用，<strong>不構成任何形式之投資買賣建議、財務規劃或法律意見</strong>。</li>
+      <li>投資人應自行判斷市場風險並獨立查證原始資訊來源，本服務不對任何依據本站內容所為之投資決策承擔損益責任。</li>
+    </ul>
+    <h3>2. 帳號與登入規範</h3>
+    <ul>
+      <li>未登入訪客可於免登入狀態下完整瀏覽免費額度內之筆記內容；登入會員可解鎖完整筆記閱讀與個人收藏功能。</li>
+      <li>您不得以自動化爬蟲、大量註冊帳號、規避存取限制或干擾伺服器正常運作之方式使用本服務。</li>
+    </ul>
+    <h3>3. 禁止不當使用與安全規範</h3>
+    <ul>
+      <li>嚴禁利用本服務進行任何違法行為、DDoS 攻擊、CSRF、注入攻擊，或散播任何未經同意的私密影像（NCII）與侵權內容。</li>
+      <li>本服務不使用任何 Google API 生成影像或從事違反《Google API 服務條款》之行為。</li>
+    </ul>
+    <h3>4. 智慧財產權</h3>
+    <p>本站之結構化筆記排版、整理內容與網站介面設計之智慧財產權歸 KaiNotes 所有；原始節目與貼文之著作權歸原創作者所有。未經授權禁止大量複製、轉載、爬蟲擷取或用於商業訓練。</p>
+    <h3>5. 聯絡方式</h3>
+    <p>如對本條款有任何疑問，請聯繫：<a href="mailto:cckaries@gmail.com">cckaries@gmail.com</a>。</p>`}
   </div></div></article></div>`;
   navTitle.textContent='';
 }

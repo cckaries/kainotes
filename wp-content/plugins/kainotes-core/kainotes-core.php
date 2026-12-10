@@ -743,6 +743,7 @@ add_action('template_redirect', function () {
         1
     );
 
+    $req_path = trim((string) wp_parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');
     if ($is_note) {
         $post = get_queried_object();
         $meta = kn_note_meta($post);
@@ -757,6 +758,36 @@ add_action('template_redirect', function () {
             . "<meta property=\"og:description\" content=\"{$desc}\">\n"
             . "<meta property=\"og:url\" content=\"{$canon}\">\n";
         $html = preg_replace('/<title>.*?<\/title>/s', $seo, $html, 1);
+    } elseif ($req_path === 'privacy') {
+        $seo = "<title>隱私權條款｜KaiNotes</title>\n<meta name=\"description\" content=\"KaiNotes 隱私權條款：說明我們如何蒐集、使用與保護您的個人資料與 Google 登入資訊。\">\n";
+        $html = preg_replace('/<title>.*?<\/title>/s', $seo, $html, 1);
+        $ssr = '<div class="article"><article class="col"><h1 class="a-title">隱私權條款 Privacy Policy</h1><div class="body"><div class="card">'
+            . '<p>KaiNotes（https://kainotes.app）是一個提供 AI 輔助整理 Podcast 筆記、社群財經焦點與財經週報的資訊平台。我們遵守《Google API 服務使用者資料政策》之「有限使用（Limited Use）」規範。</p>'
+            . '<h2>1. 蒐集的資料</h2><ul><li><strong>Google 帳號登入資訊</strong>：當您選擇使用 Google 登入時，僅請求基本身分識別範圍（openid、email、profile），包含您的電子郵件地址、顯示名稱及個人頭像網址；我們不會存取您的 Google Drive、Gmail 或聯絡人資料。</li><li><strong>個人化與安全紀錄</strong>：您的文章收藏清單、主題偏好，以及用於防範 DDoS 與未登入免費額度控管之雜湊 IP 與必要驗證 Cookie。</li></ul>'
+            . '<h2>2. 資料使用目的與限制</h2><ul><li>用於驗證會員身分、維持登入狀態與個人收藏功能，絕不販售或提供予第三方用於廣告、資料仲介或第三方 AI 模型訓練。</li></ul>'
+            . '<h2>3. 資料刪除與聯絡方式</h2><p>您可隨時聯繫 <a href="mailto:cckaries@gmail.com">cckaries@gmail.com</a> 申請刪除帳號與相關個人資料。</p>'
+            . '</div></div></article></div>';
+        $html = str_replace('<p class="sub" style="padding-top:24px">載入中…</p>', $ssr, $html);
+    } elseif ($req_path === 'terms') {
+        $seo = "<title>使用條款｜KaiNotes</title>\n<meta name=\"description\" content=\"KaiNotes 使用條款與非投資建議聲明。\">\n";
+        $html = preg_replace('/<title>.*?<\/title>/s', $seo, $html, 1);
+        $ssr = '<div class="article"><article class="col"><h1 class="a-title">使用條款 Terms of Service</h1><div class="body"><div class="card">'
+            . '<p>歡迎使用 KaiNotes（https://kainotes.app）。本服務提供 AI 輔助整理之公開 Podcast 筆記、社群財經焦點與財經週報閱讀服務。</p>'
+            . '<h2>1. 非投資建議聲明</h2><p>本站內容僅供資訊參考與研究學習，不構成任何投資買賣建議。</p>'
+            . '<h2>2. 禁止不當使用與合規聲明</h2><p>嚴禁自動化爬蟲、DDoS、CSRF、注入攻擊及任何未經同意的私密影像（NCII）或違反《Google API 服務條款》之行為。</p>'
+            . '</div></div></article></div>';
+        $html = str_replace('<p class="sub" style="padding-top:24px">載入中…</p>', $ssr, $html);
+    } else {
+        $seo = "<title>KaiNotes｜AI 財經與 Podcast 筆記整理平台</title>\n"
+            . "<meta name=\"description\" content=\"KaiNotes 幫你看懂 KOL 在說什麼：精確統整最新 Podcast 單集重點、彙整 X 社群財經焦點與財經週報。\">\n"
+            . "<meta property=\"og:site_name\" content=\"KaiNotes\">\n";
+        $html = preg_replace('/<title>.*?<\/title>/s', $seo, $html, 1);
+        $ssr = '<div class="home"><section class="hero-banner" aria-label="KaiNotes 產品介紹"><div class="hero-inner">'
+            . '<h1 class="hero-slogan">KaiNotes — 幫你看懂 KOL 在說什麼</h1>'
+            . '<p style="max-width:640px;margin:0 auto 24px">KaiNotes 是一個免費開放瀏覽的財經與知識筆記整理平台，透過自動化與 AI 協助整理公開 Podcast 單集重點、社群財經焦點與財經週報共識。無需登入即可公開瀏覽平台介紹與免費閱讀額度內之完整筆記；登入僅用於解鎖完整閱讀與個人收藏同步，不使用 Google API 生成任何影像或從事違反 Google API 服務條款之行為。</p>'
+            . '<p><a href="/notes">瀏覽所有筆記</a> · <a href="/terms">使用條款</a> · <a href="/privacy">隱私權條款</a></p>'
+            . '</div></section></div>';
+        $html = str_replace('<p class="sub" style="padding-top:24px">載入中…</p>', $ssr, $html);
     }
 
     status_header(200);
