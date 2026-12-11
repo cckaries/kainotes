@@ -34,7 +34,7 @@ NON_STOCK_TERMS = {
     "GDP", "GPM", "GPU", "HBM", "HK", "HVDC", "IGBT", "IL", "IN", "IPC", "IPO", "JP", "JPY", "KR",
     "KYC", "LLM", "LPDDR", "LTA", "LTPO", "MCL", "MEMS", "MLCC", "MOM", "MOQ", "MOSFET", "MR",
     "NAND", "NBM", "NDR", "NL", "NRE", "NTD", "NVBA", "NVL", "NVLINK", "OCS", "ODM", "OEM", "OPEX",
-    "OPM", "OSAT", "PAM4", "PB", "PBOC", "PCB", "PCE", "PCIE", "PE", "PEG", "PMIC", "PMI", "PPI",
+    "OPM", "OSAT", "PAM4", "PB", "PBOC", "PCB", "PCE", "PCIE", "PE", "PEG", "PMIC", "PMI", "PPI", "PQC",
     "QOQ", "RDMA", "RLDC", "RMA", "RMB", "ROA", "ROE", "ROI", "RWA", "SAAS", "SCAP", "SDK", "SEP",
     "SERDES", "SG", "SKU", "SOC", "SOP", "SSR", "TCO", "TDP", "TDR", "TGV", "TLDR", "TPU", "TT",
     "TW", "TWD", "UALINK", "UK", "US", "USDC", "USD", "USDT", "VC", "VIX", "VN", "VR", "VRM", "WFE",
