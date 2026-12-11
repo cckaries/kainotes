@@ -171,7 +171,8 @@ function kn_parse_markdown(string $raw): array {
     }
 
     if (empty($meta['excerpt']) && preg_match('/##\s*(?:摘要|Summary).*?\n+(.+?)(?:\n\n|\n##|$)/s', $body, $ex)) {
-        $plain = trim(preg_replace('/[*_`#\[\]]+/', '', $ex[1]));
+        $plain = preg_replace('/\[([^\]]+)\]\([^)]+\)/', '$1', $ex[1]);
+        $plain = trim(preg_replace('/[*_`#]+/', '', $plain));
         $meta['excerpt'] = mb_substr($plain, 0, 180);
     }
 
@@ -419,7 +420,7 @@ add_action('rest_api_init', function () {
                 if (!in_array($slug, $views, true)) {
                     if (count($views) < 3) {
                         $views[] = $slug;
-                        set_transient($ip_key, $views, DAY_IN_SECONDS);
+                        set_transient($ip_key, $views, 0);
                     } else {
                         $locked_info = kn_locked_summary($raw, $free_until);
                         $raw = kn_trim_markdown($raw, $free_until);

@@ -1016,6 +1016,7 @@ const navTitle=document.getElementById('navTitle');
 function itemMeta(it){ return it.full? (()=>{const d=parseDoc(it.id);return {...d.fm,id:it.id,excerpt:null,_doc:d}})() : loc(it); }
 function allItems(){ return LIST.map(itemMeta); }
 function firstSummary(doc){const t=document.createElement('div');t.innerHTML=doc.html;const li=t.querySelector('ul li');return li?li.textContent.replace(/^[^：:]*[：:]\s*/,''):''}
+const typePath=tp=>'/type/'+(tp==='podcast-notes'?'podcast':tp==='social-digest'?'social':(tp==='weekly'||tp==='weekly-report')?'weekly':tp);
 function cardHTML(it,opts={}){
   const free=(it.access?it.access.free_until:it.free_until)==='none';
   const ex=it.excerpt||(it._doc?firstSummary(it._doc):'');
@@ -1024,7 +1025,7 @@ function cardHTML(it,opts={}){
   const hasSeries=!!it.series;
   const meta=hasSeries?`<a class="series-link" href="/show/${showSlug(it.series)}">${esc(it.series)}</a><span>${fmtDate(it.published_at)}</span>`:(it.coverage?`<span>${esc(it.coverage)}</span>`:'');
   const freeTag=free&&S.member!=='member'?`<span class="free">${L().free}</span>`:'';
-  return `<div class="note-card"><div class="kind">${L().kinds[it.type]}${freeTag}</div><h3><a class="card-link" href="/note/${esc(it.id)}">${esc(title)}</a></h3>${meta?`<div class="meta">${meta}</div>`:''}${ex?`<p>${esc(ex)}</p>`:''}${opts.extra||''}${(it.tickers||[]).length&&!opts.noTk?`<div class="tks">${it.tickers.slice(0,5).map(t=>`<a class="tk" translate="no" href="/stock/${slugTk(t)}" aria-label="${esc(TN(t))} ${esc(t)}">${esc(t)}</a>`).join('')}</div>`:''}</div>`;
+  return `<div class="note-card"><div class="kind"><a href="${typePath(it.type)}" style="color:inherit;text-decoration:none">${L().kinds[it.type]}</a>${freeTag}</div><h3><a class="card-link" href="/note/${esc(it.id)}">${esc(title)}</a></h3>${meta?`<div class="meta">${meta}</div>`:''}${ex?`<p>${esc(ex)}</p>`:''}${opts.extra||''}${(it.tickers||[]).length&&!opts.noTk?`<div class="tks">${it.tickers.slice(0,5).map(t=>`<a class="tk" translate="no" href="/stock/${slugTk(t)}" aria-label="${esc(TN(t))} ${esc(t)}">${esc(t)}</a>`).join('')}</div>`:''}</div>`;
 }
 
 const getBookmarks=()=>{try{return JSON.parse(localStorage.getItem('kn_bookmarks')||'[]')}catch(_){return []}};
@@ -1035,8 +1036,8 @@ function viewHome(){
   document.title='KaiNotes';
   const items=allItems();
   const todayStr=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'});
-  let today=items.filter(i=>dayKey(i.published_at)===todayStr).sort(cmpDate);
-  if(!today.length) today=[...items].sort(cmpDate).slice(0,5);
+  let today=items.filter(i=>dayKey(i.published_at)===todayStr).sort((a,b)=>String(b.published_at).localeCompare(String(a.published_at)));
+  if(!today.length) today=[...items].sort((a,b)=>String(b.published_at).localeCompare(String(a.published_at))).slice(0,5);
   const podItems=items.filter(i=>i.type==='podcast-notes'&&i.series);
   const showNames=[...new Set(podItems.map(i=>i.series))];
   const shows=showNames.map(name=>{const eps=podItems.filter(i=>i.series===name).sort(cmpDate);return {name,eps}}).filter(x=>x.eps.length).sort((a,b)=>cmpDate(a.eps[0],b.eps[0]));
@@ -1050,11 +1051,12 @@ function viewHome(){
       </div>
     </div><button type="button" class="hero-down" aria-label="往下看今日焦點"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></section>
     <div class="focus-head" id="todayFocus"><h2 class="large-title">${L().today}</h2><a class="focus-more-btn" href="/notes?reset=1">所有文章${ICON.chev}</a></div>
-    <div class="focus-row${today.length>0?' multi':''}">${today.map(t=>{const pod=t.type==='podcast-notes';const ex=t.excerpt||(t._doc?firstSummary(t._doc):'');return `<a class="focus-card" href="/note/${esc(t.id)}"><div class="kind">${L().kinds[t.type]}</div><h2>${esc(t.title)}</h2>${pod?`<div class="meta">${esc(t.series)}　${fmtDate(t.published_at)}</div>`:(t.coverage?`<div class="meta">${esc(t.coverage)}</div>`:'')}<p>${esc(twoSentences(ex))}</p></a>`}).join('')}<a class="focus-card focus-card-more" href="/notes?reset=1"><img src="${document.getElementById('logo')?.src||''}" alt="KaiNotes"><strong>KaiNotes</strong><span>查看更多文章</span></a></div>
+    <div class="focus-row${today.length>0?' multi':''}">${today.map(t=>{const ex=t.excerpt||(t._doc?firstSummary(t._doc):'');const sr=t.series||(t.type==='social-digest'?'社群財經焦點':'財經週報');return `<a class="focus-card" href="/note/${esc(t.id)}"><div class="kind"><span class="kind-link" data-type-href="${typePath(t.type)}">${L().kinds[t.type]}</span></div><h2>${esc(t.title)}</h2><div class="meta">${esc(sr)}　${fmtDate(t.published_at)}</div><p>${esc(twoSentences(ex))}</p></a>`}).join('')}<a class="focus-card focus-card-more" href="/notes?reset=1"><img src="${document.getElementById('logo')?.src||''}" alt="KaiNotes"><strong>KaiNotes</strong><span>查看更多文章</span></a></div>
     <div class="focus-nav"><button class="fn-arrow" data-d="-1" aria-label="上一張" disabled>${ICON.chev}</button><div class="focus-dots">${[...today,null].map((t,i)=>`<button data-i="${i}" aria-label="${i+1} / ${today.length+1}"><span${i?'':' class="on"'}></span></button>`).join('')}</div><button class="fn-arrow" data-d="1" aria-label="下一張">${ICON.chev}</button></div>
     ${shows.length?`<section class="shows-sec" aria-label="收錄節目"><h2 class="large-title">收錄節目</h2><div class="ep-list">${shows.map(sh=>`<div class="ep show-row"><a class="ep-link" href="/show/${showSlug(sh.name)}">${coverTile(sh.name,sh.eps)}<span style="flex:1;min-width:0"><span class="ep-title" style="display:block;margin:0">${esc(sh.name)}</span><span class="ep-date" style="display:block">${sh.eps[0].host?`${esc(sh.eps[0].host)}　`:''}${L().nNotesLong(sh.eps.length)}</span><span class="ep-ex">${L().latest}${esc(sh.eps[0].title)}</span></span>${ICON.chev.replace('<svg','<svg class="chev"')}</a></div>`).join('')}</div></section>`:''}
   </div>`;
   app.querySelector('.hero-down')?.addEventListener('click',()=>{const b=app.querySelector('.hero-banner');if(b)scrollTo({top:b.offsetTop+b.offsetHeight-56,behavior:'smooth'});});
+  app.querySelectorAll('.kind-link[data-type-href]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();navTo(el.dataset.typeHref);}));
   if(window._focusTimer){clearInterval(window._focusTimer);window._focusTimer=null;}
   const fr=app.querySelector('.focus-row.multi'); if(fr){ let cur=0; const go=i=>{i=((i%fr.children.length)+fr.children.length)%fr.children.length;const c=fr.children[i];fr.scrollTo({left:c.offsetLeft-fr.firstElementChild.offsetLeft,behavior:'smooth'})};
   app.querySelector('.focus-nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d)go(cur+ +b.dataset.d);else go(+b.dataset.i);startAuto()}); fr.addEventListener('scroll',()=>{const cards=[...fr.children];const x=fr.scrollLeft;let k=0;cards.forEach((c,i)=>{if(Math.abs(c.offsetLeft-fr.offsetLeft-x)<Math.abs(cards[k].offsetLeft-fr.offsetLeft-x))k=i});cur=k;app.querySelectorAll('.focus-dots span').forEach((d,i)=>d.classList.toggle('on',i===k));const ar=app.querySelectorAll('.fn-arrow');ar[0].disabled=k===0;ar[1].disabled=k===cards.length-1},{passive:true});
@@ -1259,7 +1261,7 @@ function viewArticle(id){
       <h1 class="a-title">${esc(fm.title)}</h1>
       <div class="a-src"><div class="a-src-l"><p class="a-series"><a href="/show/${showSlug(fm.series)}">${esc(fm.series)}</a></p>
       <p class="a-meta">${fm.host?`<span>${esc(fm.host)}</span>`:''}<span>${fmtDate(fm.published_at)}</span></p></div>
-      <button class="share-btn${isBookmarked(id)?' bm-on':''}" id="bmBtn" aria-label="收藏" title="收藏" aria-pressed="${isBookmarked(id)}"><svg viewBox="0 0 24 24" fill="${isBookmarked(id)?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button>
+      ${(!api.on()||S.member==='member')?`<button class="share-btn${isBookmarked(id)?' bm-on':''}" id="bmBtn" aria-label="收藏" title="收藏" aria-pressed="${isBookmarked(id)}"><svg viewBox="0 0 24 24" fill="${isBookmarked(id)?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button>`:''}
       <button class="share-btn" id="shareBtn" aria-label="分享" title="分享">${ICON.share}</button>
       ${(!api.on()||S.admin)?`<button class="share-btn art-edit-dot" id="artEditBtn" aria-label="編輯與勘誤" title="編輯與勘誤"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>`:''}
       ${fm.source_url?`<a class="play" href="${esc(fm.source_url)}" target="_blank" rel="noopener noreferrer" aria-label="${T.listen}" title="${T.listen}">${ICON.play}</a>`:''}</div>
@@ -1308,10 +1310,11 @@ function viewArticle(id){
       body.append(pw);
     }
   }
-  if(!it._gated&&!doc._gated&&it._guestQuota&&!body.querySelector('#paywall')){
-    const q=it._guestQuota;
+  const showQuota=!it._gated&&!doc._gated&&!body.querySelector('#paywall')&&(it._guestQuota||(S.member==='newip'?{used:1,limit:3,remaining:2}:null));
+  if(showQuota){
+    const q=showQuota;
     const gq=document.createElement('div'); gq.className='card'; gq.style.cssText='margin-top:24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap';
-    gq.innerHTML=`<div style="font-size:14px;color:var(--ink2)">免費訪客每日可完整閱讀 <strong style="color:var(--ink)">${q.limit}</strong> 篇筆記・今日已讀 <strong style="color:var(--ink)">${q.used}</strong> 篇，剩餘 <strong style="color:var(--lav-ink)">${q.remaining}</strong> 篇</div><button class="cap cap-accent" id="gqLoginBtn" type="button">登入 / 註冊</button>`;
+    gq.innerHTML=`<div style="font-size:14px;color:var(--ink2)">目前還能完整閱讀 <strong style="color:var(--lav-ink)">${q.remaining}</strong> 篇，登入 KaiNotes 以完整閱讀所有文章</div><button class="cap cap-accent" id="gqLoginBtn" type="button">登入 / 註冊 KaiNotes</button>`;
     body.append(gq);
     gq.querySelector('#gqLoginBtn').onclick=()=>openLoginModal();
   }
@@ -1319,7 +1322,7 @@ function viewArticle(id){
   app.querySelector('#foot').innerHTML=`<p class="disclaimer">${T.disclaimer}</p>${recs.length?`<div class="rec-head"><h2>${T.sameShow}</h2><div class="rec-nav" hidden><button class="fn-arrow" data-d="-1" aria-label="往前" disabled>${ICON.chev}</button><button class="fn-arrow" data-d="1" aria-label="往後">${ICON.chev}</button></div></div><div class="rec-row">${recs.map(r=>`<a class="rec" href="/note/${esc(r.it.id)}"><span class="kind">${T.kinds[r.it.type]}${r.next?` · ${T.nextEp}`:r.prev?` · ${T.prevEp}`:''}</span><span class="rec-t">${esc(r.it.title)}</span>${(()=>{const ex=r.it.excerpt||(r.it._doc?firstSummary(r.it._doc):'');const t=twoSentences(ex);return t?`<span class="rec-x">${esc(t)}</span>`:''})()}<span class="rec-m">${r.it.series?esc(r.it.series)+' · '+fmtDate(r.it.published_at,false):esc(r.it.coverage||fmtDate(r.it.published_at,false))}</span></a>`).join('')}</div>`:''}`;
   const rr=app.querySelector('.rec-row'); if(rr) bindRecRow(rr, app.querySelector('.rec-nav'));
   const qb=app.querySelector('#quoteBtn');if(qb)qb.addEventListener('click',()=>openQuotes(fm.tickers));
-  app.querySelector('#bmBtn').addEventListener('click',function(){const on=toggleBookmark(id);this.setAttribute('aria-pressed',String(on));this.classList.toggle('bm-on',on);this.querySelector('svg').setAttribute('fill',on?'currentColor':'none');toast(on?'已加入收藏':'已取消收藏');});
+  app.querySelector('#bmBtn')?.addEventListener('click',function(){const on=toggleBookmark(id);this.setAttribute('aria-pressed',String(on));this.classList.toggle('bm-on',on);this.querySelector('svg').setAttribute('fill',on?'currentColor':'none');toast(on?'已加入收藏':'已取消收藏');});
   app.querySelector('#shareBtn').addEventListener('click',()=>openShare(fm.title,api.shareUrl(id),{kind:T.kinds[fm.type],series:fm.series,date:fmtDate(fm.published_at,false)}));
   curArtId=id; syncEditBadges();
   const eb=app.querySelector('#artEditBtn'); if(eb) eb.addEventListener('click',()=>openEditor(id,'edit'));
@@ -1333,16 +1336,9 @@ function viewArticle(id){
   setupScrollSpy(sections.filter((s,i)=>!locked||i<=cutIdx).map(s=>s.id));
 }
 
-function twoSentences(t){ if(!t) return ''; const s=String(t).trim(); const parts=s.split(/(?<=[。！？!?])|(?<=[.!?])\s+(?=[A-Z\u4e00-\u9fff])/).filter(x=>x.trim()); let out=parts.slice(0,2).join(S.lang==='en'?' ':'').trim(); if(out.length<16&&parts.length>2) out=parts.slice(0,3).join(S.lang==='en'?' ':'').trim(); return out||s.slice(0,140); }
+function twoSentences(t){ if(!t) return ''; const s=String(t).replace(/https?:\/\/\S+/g,'').trim(); const parts=s.split(/(?<=[。！？!?])(?![)）」』"])|(?<=[.!?])\s+(?=[A-Z\u4e00-\u9fff])/).filter(x=>x.trim()); let out=parts.slice(0,2).join(S.lang==='en'?' ':'').trim(); if(out.length<16&&parts.length>2) out=parts.slice(0,3).join(S.lang==='en'?' ':'').trim(); return out||s.slice(0,140); }
 function recommend(it,fm){
-  const all=LIST.filter(x=>x.id!==it.id).map(loc); const t0=fm.published_at; const out=[];
-  const prev=all.filter(x=>x.series===fm.series&&x.published_at<t0).sort((a,b)=>b.published_at.localeCompare(a.published_at))[0];
-  const next=all.filter(x=>x.series===fm.series&&x.published_at>t0).sort((a,b)=>a.published_at.localeCompare(b.published_at))[0];
-  if(next) out.push({it:next,next:true});
-  if(prev) out.push({it:prev,prev:true});
-  all.filter(x=>dayKey(x.published_at)===dayKey(t0)&&x!==prev&&x!==next).forEach(x=>out.push({it:x}));
-  all.filter(x=>x.published_at<t0&&!out.some(o=>o.it===x)).sort((a,b)=>b.published_at.localeCompare(a.published_at)).forEach(x=>{ if(out.length<5) out.push({it:x}); });
-  return out.slice(0,5);
+  return LIST.filter(x=>x.id!==it.id).map(loc).sort((a,b)=>String(b.published_at).localeCompare(String(a.published_at))).slice(0,10).map(x=>({it:x}));
 }
 function viewStub(it){
   const T=L();
