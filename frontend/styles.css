@@ -135,6 +135,9 @@ main{max-width:1120px;margin:0 auto;padding-bottom:calc(48px + env(safe-area-ins
 .focus-dots span.on{background:var(--accent2)}
 @media(max-width:759px){.focus-row{margin-left:calc(-1*max(5vw,16px));margin-right:calc(-1*max(5vw,16px));padding:0 max(5vw,16px);scroll-padding:0 max(5vw,16px)}}
 .focus-card .kind{font-size:13px;font-weight:600;color:var(--lav-ink)}
+.focus-card .kind-link:hover,.note-card .kind a:hover{text-decoration:underline;text-underline-offset:3px}
+.focus-card .series-link{color:inherit;text-decoration:none}
+.focus-card .series-link:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .focus-card h2{font-size:24px;line-height:1.35;margin:6px 0 2px;font-weight:700}
 .focus-card .meta{font-size:15px;color:var(--ink2)}
 .focus-card p{margin:12px 0 0;font-size:17px;line-height:1.7}
