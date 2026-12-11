@@ -1254,7 +1254,7 @@ function viewArticle(id){
   sections.forEach(s=>tickerize(s.el,fm.tickers));
   const cutAfter={summary:'summary','key-data':'keydata',none:null}[S.cut];
   let cutIdx=sections.length; if(cutAfter){ const i=sections.findIndex(s=>s.kind===cutAfter); if(i>=0) cutIdx=i+1; }
-  const locked=S.member!=='member'&&cutIdx<sections.length;
+  const locked=(S.admin?S.member==='guest':(!api.on()&&S.member!=='member'))&&cutIdx<sections.length;
   app.innerHTML=`<div class="article"><article class="col" lang="${T.lang}" id="art">
     <header class="a-head">
       <a class="kind-pill" href="/type/${fm.type==='podcast-notes'?'podcast':fm.type==='social-digest'?'social':(fm.type==='weekly'||fm.type==='weekly-report')?'weekly':fm.type}">${T.kinds[fm.type]}</a>
