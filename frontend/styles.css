@@ -360,7 +360,8 @@ main{max-width:1120px;margin:0 auto;padding-bottom:calc(48px + env(safe-area-ins
    The order holds in both themes: bear is always darker than neutral. */
 :root{--tag-bear:light-dark(#dcdce2,#0e0e0f);--tag-bear-sh:inset 0 1px 2px light-dark(rgba(0,0,0,.12),rgba(0,0,0,.6));--tag-neutral:light-dark(#ffffff,#2c2c2e)}
 .lbl-bear,.vt-bear{background:var(--tag-bear);color:var(--ink);box-shadow:var(--tag-bear-sh)}
-.date-custom input[type="date"]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer;display:block}
+.date-custom input[type="date"]{min-width:142px;padding-right:8px}
+.date-custom input[type="date"]::-webkit-calendar-picker-indicator{opacity:1!important;cursor:pointer;display:block!important;width:16px;height:16px;flex:none}
 #todayFocus{scroll-margin-top:76px}
 .beta-tag{background:var(--lav);color:var(--lav-ink);font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;line-height:1.3;margin-left:-4px;letter-spacing:.02em}
 .lbl-neutral,.vt-neutral{background:var(--tag-neutral);color:var(--ink2);box-shadow:inset 0 0 0 1px var(--sep)}

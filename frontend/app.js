@@ -1079,7 +1079,7 @@ function viewNotes(filter,bookmarksOnly){
       <div class="dd" id="topicDd" hidden></div>
       ${shows.length?`<div class="dd" id="showDd"></div>`:''}
       <div class="dd" id="dateDd"></div>
-      <div class="date-custom" id="dateCustom"><input type="date" id="dateFrom" aria-label="開始日期" max="${new Date().toISOString().slice(0,10)}"><span>–</span><input type="date" id="dateTo" aria-label="結束日期" max="${new Date().toISOString().slice(0,10)}"><button type="button" class="cap cap-accent" id="dateApplyBtn" style="padding:6px 14px;min-height:34px">套用</button></div>
+      <div class="date-custom" id="dateCustom"><input type="date" id="dateFrom" aria-label="開始日期" max="${new Date().toISOString().slice(0,10)}"><span>–</span><input type="date" id="dateTo" aria-label="結束日期" max="${new Date().toISOString().slice(0,10)}"><span id="dateErr" style="color:#ff453a;font-size:12px;display:none;width:100%"></span></div>
     </div>
     <div id="homeList"></div>
     <div id="homeSentinel" style="height:24px"></div>
