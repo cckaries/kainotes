@@ -603,12 +603,18 @@ add_action('rest_api_init', function () {
             'permission_callback' => function () { return current_user_can('manage_options'); },
             'callback' => function () {
                 $stocks_f = KN_CORE_DIR . 'frontend/tw-stocks.json';
+                $stocks_en_f = KN_CORE_DIR . 'frontend/stocks-en.json';
                 $gloss_f = KN_CORE_DIR . 'frontend/glossary.json';
                 $base_stocks = file_exists($stocks_f) ? (json_decode(file_get_contents($stocks_f), true) ?: []) : [];
+                $base_stocks_en = file_exists($stocks_en_f) ? (json_decode(file_get_contents($stocks_en_f), true) ?: []) : [];
                 $base_gloss = file_exists($gloss_f) ? (json_decode(file_get_contents($gloss_f), true) ?: []) : [];
+                $ov_stocks = get_option('kn_stocks_override', null);
+                $ov_stocks_en = get_option('kn_stocks_en_override', null);
+                $ov_gloss = get_option('kn_glossary_override', null);
                 return rest_ensure_response([
-                    'stocks' => array_merge($base_stocks, get_option('kn_stocks_override', []) ?: []),
-                    'glossary' => array_merge($base_gloss, get_option('kn_glossary_override', []) ?: []),
+                    'stocks' => is_array($ov_stocks) && !empty($ov_stocks) ? $ov_stocks : $base_stocks,
+                    'stocks_en' => is_array($ov_stocks_en) ? $ov_stocks_en : $base_stocks_en,
+                    'glossary' => is_array($ov_gloss) && !empty($ov_gloss) ? $ov_gloss : $base_gloss,
                     'copy_enabled' => (bool) get_option('kn_copy_enabled', false),
                 ]);
             },
@@ -621,6 +627,10 @@ add_action('rest_api_init', function () {
                 if (isset($body['stocks']) && is_array($body['stocks'])) {
                     update_option('kn_stocks_override', $body['stocks'], false);
                     @file_put_contents(KN_CORE_DIR . 'frontend/tw-stocks.json', wp_json_encode($body['stocks'], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+                }
+                if (isset($body['stocks_en']) && is_array($body['stocks_en'])) {
+                    update_option('kn_stocks_en_override', $body['stocks_en'], false);
+                    @file_put_contents(KN_CORE_DIR . 'frontend/stocks-en.json', wp_json_encode($body['stocks_en'], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
                 }
                 if (isset($body['glossary']) && is_array($body['glossary'])) {
                     update_option('kn_glossary_override', $body['glossary'], false);
@@ -717,6 +727,7 @@ add_action('template_redirect', function () {
     $api_cfg = [
         'base' => $site_url . '/wp-json/' . KN_NS,
         'stocks' => get_option('kn_stocks_override', []) ?: new stdClass(),
+        'stocks_en' => get_option('kn_stocks_en_override', []) ?: new stdClass(),
         'paths' => [
             'notes' => '/notes',
             'note' => '/notes/{id}',

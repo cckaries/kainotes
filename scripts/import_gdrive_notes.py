@@ -27,13 +27,25 @@ DOC_MIME = "application/vnd.google-apps.document"
 FOLDER_MIME = "application/vnd.google-apps.folder"
 
 NON_STOCK_TERMS = {
-    "AI", "API", "ASIC", "BM", "BOJ", "CAGR", "CAPEX", "CCL", "CEO", "CFO", "CPI", "CPO",
-    "CPU", "CSP", "DRAM", "DYOR", "ECB", "EMS", "EPS", "ETF", "FCN", "FED", "FIRE", "FOMC",
-    "FOPLP", "GDP", "GPU", "HBM", "IPO", "JPY", "KR", "LLM", "MCL", "MOM", "NAND", "NTD",
-    "NVBA", "NVLINK", "OCS", "ODM", "OEM", "OSAT", "PB", "PCB", "PCE", "PE", "PPI", "QOQ",
-    "RMB", "ROA", "ROE", "ROI", "SAAS", "SCAP", "SDK", "SOC", "TDP", "TGV", "TLDR", "TW",
-    "TWD", "UK", "US", "USD", "VC", "VIX", "WOW", "YOY", "ABF", "TDR", "EU", "CN", "JP",
+    "ABF", "AI", "API", "AR", "ARR", "ASIC", "B2B", "B2C", "BBU", "BIS", "BM", "BMC", "BOJ", "CAGR",
+    "CAPEX", "CCL", "CEO", "CEX", "CFO", "CN", "COGS", "COO", "CPI", "CPO", "CPU", "CRS", "CSP",
+    "CXL", "DD", "DE", "DEX", "DOJ", "DRAM", "DUV", "DYOR", "ECB", "EMS", "EOL", "EPS", "ETF",
+    "EU", "EUV", "EV", "FAB", "FAU", "FCN", "FED", "FIRE", "FOMC", "FOPLP", "FR", "FTC", "GDDR",
+    "GDP", "GPM", "GPU", "HBM", "HK", "HVDC", "IGBT", "IL", "IN", "IPC", "IPO", "JP", "JPY", "KR",
+    "KYC", "LLM", "LPDDR", "LTA", "LTPO", "MCL", "MEMS", "MLCC", "MOM", "MOQ", "MOSFET", "MR",
+    "NAND", "NBM", "NDR", "NL", "NRE", "NTD", "NVBA", "NVL", "NVLINK", "OCS", "ODM", "OEM", "OPEX",
+    "OPM", "OSAT", "PAM4", "PB", "PBOC", "PCB", "PCE", "PCIE", "PE", "PEG", "PMIC", "PMI", "PPI",
+    "QOQ", "RDMA", "RLDC", "RMA", "RMB", "ROA", "ROE", "ROI", "RWA", "SAAS", "SCAP", "SDK", "SEP",
+    "SERDES", "SG", "SKU", "SOC", "SOP", "SSR", "TCO", "TDP", "TDR", "TGV", "TLDR", "TPU", "TT",
+    "TW", "TWD", "UALINK", "UK", "US", "USDC", "USD", "USDT", "VC", "VIX", "VN", "VR", "VRM", "WFE",
+    "WOW", "YOY",
 }
+
+def canonical_ticker(raw: str) -> str:
+    s = re.sub(r"\s+", " ", raw.strip()).upper()
+    s = re.sub(r"^(\d{4,6})(?:\.(?:TT|TW|TWO)|\s+TT)$", r"\1", s)
+    s = re.sub(r"^([A-Z]{1,6})(?:\.US|\s+US)$", r"\1", s)
+    return s
 
 KNOWN_GLOBAL_STOCKS = {
     "AAPL", "ABNB", "ADBE", "AMD", "AMAT", "AMZN", "ANET", "APP", "ARM", "ASML", "ASTS",
@@ -196,23 +208,26 @@ def process_social_sources(md):
     return body_before + sec_head + "\n".join(new_lines) + "\n" + body_after
 
 
-def learn_stock_names(md, stock_map):
-    for m in re.finditer(r"([\u4e00-\u9fffA-Za-z0-9&.\- ]{2,24}?)\s*\(([A-Z]{1,5}|\d{4,6}\.[A-Z]{1,3})\)", md):
+def learn_stock_names(md, stock_map, glossary=None):
+    gloss_terms = (glossary or {}).get("terms", {})
+    gloss_aliases = {str(v.get("alias", "")).strip().upper() for v in gloss_terms.values() if isinstance(v, dict)}
+    for m in re.finditer(r"([\u4e00-\u9fffA-Za-z0-9&.\- ]{2,24}?)\s*[（(]([A-Z]{1,5}(?:[.\s]US)?|\d{4,6}(?:[.\s](?:TT|TW|TWO)|\.[A-Z]{1,3}))[）)]", md):
         name = re.sub(r"^(?:[*•\-\s:：]+|(?:和|與|及|因|根據|投資|劍指|對|如|像)\s+)+", "", m.group(1)).strip()
-        code = m.group(2).strip()
-        if not name or len(name) > 12 or len(name.split()) > 3 or code in NON_STOCK_TERMS:
+        code = canonical_ticker(m.group(2))
+        if not name or len(name) > 12 or len(name.split()) > 3 or code in NON_STOCK_TERMS or code in gloss_terms or code in gloss_aliases:
             continue
-        if code in KNOWN_GLOBAL_STOCKS or "." in code:
+        if code in KNOWN_GLOBAL_STOCKS or "." in code or code in stock_map:
             cur = stock_map.get(code, "")
             if not cur:
                 stock_map[code] = name
-            elif name.lower() not in cur.lower():
-                has_zh_cur = bool(re.search(r"[\u4e00-\u9fff]", cur))
-                has_zh_new = bool(re.search(r"[\u4e00-\u9fff]", name))
-                if has_zh_cur and not has_zh_new:
-                    stock_map[code] = f"{cur} {name}"
-                elif has_zh_new and not has_zh_cur:
-                    stock_map[code] = f"{name} {cur}"
+                continue
+            has_zh_cur = bool(re.search(r"[\u4e00-\u9fff]", cur))
+            has_en_cur = bool(re.search(r"[A-Za-z]", cur))
+            has_zh_new = bool(re.search(r"[\u4e00-\u9fff]", name))
+            if has_zh_new and not has_zh_cur:
+                stock_map[code] = f"{name} {cur}".strip()
+            elif not has_zh_new and not has_en_cur:
+                stock_map[code] = f"{cur} {name}".strip()
 
 
 def learn_glossary(md, glossary):
@@ -236,16 +251,18 @@ def extract_tickers(md, stock_map):
     found = []
     # Strip year mentions like "2022年" so "2022" is never mistaken for TW stock 2022
     md_no_years = re.sub(r"(?<!\d)(?:19|20)\d{2}\s*年", "", md)
-    # 1. 4-digit TW codes only when parenthesized e.g. (2330) or （2327）
-    for code in re.findall(r"[（(](\d{4})[）)]", md_no_years):
+    # 1. 4-digit TW codes (including 2383.TT / 2383 TT / 2383.TW)
+    for raw_code in re.findall(r"[（(](\d{4}(?:[.\s](?:TT|TW|TWO))?)[）)]", md_no_years):
+        code = canonical_ticker(raw_code)
         if code in stock_map and code not in found:
             found.append(code)
-    # 2. Exchange-suffixed global tickers e.g. 000660.KS, 6758.T
-    for sym in re.findall(r"\b(\d{4,6}\.[A-Z]{1,2})\b", md):
+    # 2. Exchange-suffixed global tickers e.g. 000660.KS, 6758.T (exclude .TT/.TW/.TWO)
+    for sym in re.findall(r"\b(\d{4,6}\.(?!TT\b|TW\b|TWO\b)[A-Z]{1,2})\b", md):
         if sym not in found:
             found.append(sym)
-    # 3. Known global/US tickers only when parenthesized e.g. (NVDA) / （NVDA）
-    for sym in re.findall(r"[（(]([A-Z]{2,5}(?:\.[A-Z])?)[）)]", md):
+    # 3. Known global/US tickers only when parenthesized e.g. (NVDA) / (NVDA.US) / (NVDA US)
+    for raw_sym in re.findall(r"[（(]([A-Z]{2,5}(?:[.\s]US|\.[A-Z])?)[）)]", md):
+        sym = canonical_ticker(raw_sym)
         if sym in NON_STOCK_TERMS:
             continue
         if (sym in KNOWN_GLOBAL_STOCKS or sym in stock_map) and sym not in found:
@@ -413,7 +430,7 @@ def main():
         base = os.path.splitext(os.path.basename(args.single_file))[0]
         all_docs = [{"id": base, "name": args.doc_name or base, "note_type": args.note_type, "topic": args.topic, "modifiedTime": ""}]
         clean_md = clean_gdoc_md(raw_md)
-        learn_stock_names(clean_md, stock_map)
+        learn_stock_names(clean_md, stock_map, glossary)
         learn_glossary(clean_md, glossary)
         full_md = extract_meta(all_docs[0], raw_md, clean_md, stock_map)[2]
         if not args.dry_run:
@@ -427,7 +444,7 @@ def main():
         for i, doc in enumerate(all_docs, 1):
             raw_md = open(os.path.join(args.from_dir, f"{doc['id']}.md"), encoding="utf-8").read()
             clean_md = clean_gdoc_md(raw_md)
-            learn_stock_names(clean_md, stock_map)
+            learn_stock_names(clean_md, stock_map, glossary)
             learn_glossary(clean_md, glossary)
             note_id, title, full_md = extract_meta(doc, raw_md, clean_md, stock_map)
             if args.dry_run:
@@ -458,7 +475,7 @@ def main():
             subprocess.check_call(["gdrive", "readonly", "export", doc["id"], out_path, "--format", "md"], stdout=subprocess.DEVNULL)
             raw_md = open(out_path, encoding="utf-8").read()
             clean_md = clean_gdoc_md(raw_md)
-            learn_stock_names(clean_md, stock_map)
+            learn_stock_names(clean_md, stock_map, glossary)
             learn_glossary(clean_md, glossary)
             note_id, title, full_md = extract_meta(doc, raw_md, clean_md, stock_map)
             if args.dry_run:

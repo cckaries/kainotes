@@ -50,7 +50,7 @@ const I18N = {
 };
 const NAMES = {zh:{'2330':'台積電','NVDA':'輝達','AAPL':'蘋果','GOOGL':'Alphabet','BRK.B':'波克夏','AXP':'美國運通','KO':'可口可樂','META':'Meta','2454':'聯發科','AVGO':'博通','MRVL':'邁威爾','2383':'台光電','3017':'奇鋐','2324':'仁寶','5904':'寶雅','3443':'創意'},
  en:{'2330':'TSMC','NVDA':'NVIDIA','AAPL':'Apple','GOOGL':'Alphabet','BRK.B':'Berkshire','AXP':'American Express','KO':'Coca-Cola','META':'Meta','2454':'MediaTek','AVGO':'Broadcom','MRVL':'Marvell','2383':'Elite Material','3017':'Asia Vital Components','2324':'Compal','5904':'Poya','3443':'GUC'}};
-fetch('/wp-content/plugins/kainotes-core/frontend/tw-stocks.json').then(r=>r.ok?r.json():fetch('/tw-stocks.json').then(x=>x.ok?x.json():null)).then(m=>{if(m){Object.assign(NAMES.zh,m,KN_API.stocks||{});if(typeof route==='function'&&(!api.on()||(LIST.length&&(!curRoute().startsWith('note-')||MD_CACHE[curRoute().slice(5)]))))route();}}).catch(()=>{});
+fetch('/wp-content/plugins/kainotes-core/frontend/tw-stocks.json').then(r=>r.ok?r.json():fetch('/tw-stocks.json').then(x=>x.ok?x.json():null)).then(m=>{if(m){Object.assign(NAMES.zh,m,KN_API.stocks||{});Object.assign(NAMES.en,KN_API.stocks_en||{});if(typeof route==='function'&&(!api.on()||(LIST.length&&(!curRoute().startsWith('note-')||MD_CACHE[curRoute().slice(5)]))))route();}}).catch(()=>{});
 const VIEW = {'利多':'bull','利空':'bear','中立':'neutral','分歧':'split','建議':'advice','小結':'wrap','Bullish':'bull','Bearish':'bear','Neutral':'neutral','Divergence':'split','Advice':'advice','Takeaway':'wrap'};
 const KIND_BY_ID = {'summary':'summary','key-data':'keydata','strategy':'strategy','review':'questions','life':'appendix','joke':'appendix','books':'appendix','food':'appendix','sources':'sources'};
 const SHOWS = {'游庭皓的財經皓角':'yu','博音':'boyin','科技浪 Tech.wav':'techwav','財報狗':'cbdog','韭菜畢業班':'leek','社群財經焦點':'social-financial-notes'};
@@ -1293,7 +1293,7 @@ function viewArticle(id){
   setupScrollSpy(sections.filter((s,i)=>!locked||i<=cutIdx).map(s=>s.id));
 }
 
-function twoSentences(t){ if(!t) return ''; const m=String(t).match(/[^。！？!?]+[。！？!?]?|[^.]+(?:\.(?=\s|$))?/g)||[]; const parts=String(t).split(/(?<=[。！？!?])|(?<=\.)\s+/).filter(x=>x.trim()); return parts.slice(0,2).join(S.lang==='en'?' ':'').trim(); }
+function twoSentences(t){ if(!t) return ''; const s=String(t).trim(); const parts=s.split(/(?<=[。！？!?])|(?<=[.!?])\s+(?=[A-Z\u4e00-\u9fff])/).filter(x=>x.trim()); let out=parts.slice(0,2).join(S.lang==='en'?' ':'').trim(); if(out.length<16&&parts.length>2) out=parts.slice(0,3).join(S.lang==='en'?' ':'').trim(); return out||s.slice(0,140); }
 function recommend(it,fm){
   const all=LIST.filter(x=>x.id!==it.id).map(loc); const t0=fm.published_at; const out=[];
   const prev=all.filter(x=>x.series===fm.series&&x.published_at<t0).sort((a,b)=>b.published_at.localeCompare(a.published_at))[0];
@@ -1560,16 +1560,20 @@ async function viewAdminTerms(){
     const r=await fetch(KN_API.base+'/terms',{credentials:'include',headers:{'X-WP-Nonce':KN_API.nonce}});
     if(!r.ok) throw new Error('HTTP '+r.status);
     const data=await r.json();
-    let tab='stocks', q='';
+    let tab='stocks', q='', limit=100;
+    const stocksEn={...NAMES.en,...(data.stocks_en||{})};
     const renderRows=()=>{
       const map=tab==='stocks'?data.stocks:data.glossary;
-      const keys=Object.keys(map).filter(k=>!q||k.toLowerCase().includes(q)||String(map[k]).toLowerCase().includes(q)||String(NAMES.en[k]||'').toLowerCase().includes(q)).slice(0,100);
+      const allKeys=Object.keys(map).filter(k=>!q||k.toLowerCase().includes(q)||String(map[k]).toLowerCase().includes(q)||String(stocksEn[k]||'').toLowerCase().includes(q));
+      const keys=allKeys.slice(0,limit);
       const list=app.querySelector('#termsList');
       if(!list) return;
-      list.innerHTML=keys.map(k=>`<div class="terms-row" ${tab==='stocks'?'style="grid-template-columns:1fr 1fr 1fr auto"':''}><input value="${esc(k)}" disabled><input class="tv" data-k="${esc(k)}" value="${esc(typeof map[k]==='string'?map[k]:JSON.stringify(map[k]))}">${tab==='stocks'?`<input class="ten" data-k="${esc(k)}" value="${esc(NAMES.en[k]||'')}" placeholder="英文名稱">`:''}<button class="cap" data-del="${esc(k)}">刪除</button></div>`).join('');
-      list.querySelectorAll('.tv').forEach(inp=>inp.onchange=e=>{map[inp.dataset.k]=e.target.value});
-      list.querySelectorAll('.ten').forEach(inp=>inp.onchange=e=>{NAMES.en[inp.dataset.k]=e.target.value});
-      list.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{delete map[b.dataset.del];renderRows()});
+      list.innerHTML=keys.map(k=>`<div class="terms-row" ${tab==='stocks'?'style="grid-template-columns:1fr 1fr 1fr auto"':''}><input value="${esc(k)}" disabled><input class="tv" data-k="${esc(k)}" value="${esc(typeof map[k]==='string'?map[k]:JSON.stringify(map[k]))}">${tab==='stocks'?`<input class="ten" data-k="${esc(k)}" value="${esc(stocksEn[k]||'')}" placeholder="英文名稱">`:''}<button class="cap" data-del="${esc(k)}">刪除</button></div>`).join('')
+        +(allKeys.length>limit?`<div style="text-align:center;margin-top:16px"><button type="button" class="cap" id="termsMoreBtn">顯示更多（已顯示 ${keys.length} / ${allKeys.length} 筆）</button></div>`:`<p class="sub" style="text-align:center;margin-top:12px">共 ${allKeys.length} 筆</p>`);
+      list.querySelectorAll('.tv').forEach(inp=>inp.oninput=e=>{map[inp.dataset.k]=e.target.value});
+      list.querySelectorAll('.ten').forEach(inp=>inp.oninput=e=>{stocksEn[inp.dataset.k]=e.target.value;NAMES.en[inp.dataset.k]=e.target.value});
+      list.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{delete map[b.dataset.del];if(tab==='stocks')delete stocksEn[b.dataset.del];renderRows()});
+      const mb=list.querySelector('#termsMoreBtn'); if(mb) mb.onclick=()=>{limit+=100;renderRows();};
     };
     const render=()=>{
       app.innerHTML=`<div class="home"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px"><h1 class="large-title" style="margin:0">名詞管理</h1><button class="cap cap-accent" id="saveTermsBtn">儲存變更</button></div>
@@ -1577,10 +1581,10 @@ async function viewAdminTerms(){
       <div class="bm-search-wrap"><input type="text" class="bm-search" id="tSearch" value="${esc(q)}" placeholder="搜尋代號或名稱…"></div>
       <div class="terms-row"><input id="newK" placeholder="代號 / 英文"><input id="newV" placeholder="中文名稱 / 解釋"><button class="cap" id="addTermBtn">新增</button></div>
       <div id="termsList"></div></div>`;
-      app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
-      app.querySelector('#tSearch').oninput=e=>{q=e.target.value.trim().toLowerCase();renderRows()};
+      app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;limit=100;render()});
+      app.querySelector('#tSearch').oninput=e=>{q=e.target.value.trim().toLowerCase();limit=100;renderRows()};
       app.querySelector('#addTermBtn').onclick=()=>{const map=tab==='stocks'?data.stocks:data.glossary;const k=app.querySelector('#newK').value.trim(),v=app.querySelector('#newV').value.trim();if(k&&v){map[k]=v;render()}};
-      app.querySelector('#saveTermsBtn').onclick=async()=>{const sr=await fetch(KN_API.base+'/terms',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce},body:JSON.stringify({stocks:data.stocks,glossary:data.glossary})});toast(sr.ok?'已儲存':'儲存失敗');};
+      app.querySelector('#saveTermsBtn').onclick=async()=>{const sr=await fetch(KN_API.base+'/terms',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce},body:JSON.stringify({stocks:data.stocks,stocks_en:stocksEn,glossary:data.glossary})});if(sr.ok){Object.assign(NAMES.zh,data.stocks);Object.assign(NAMES.en,stocksEn);}toast(sr.ok?'已儲存':'儲存失敗');};
       renderRows();
     };
     render();
@@ -1626,9 +1630,9 @@ function route(){
 }
 if('scrollRestoration' in history) history.scrollRestoration='manual';
 document.body.classList.add('nocopy');
-const _blockCopy=e=>{if(e.target.closest&&e.target.closest('.article .body')){e.preventDefault();return false;}};
+const _blockCopy=e=>{if(S.admin)return;if(e.target.closest&&e.target.closest('.article .body')){e.preventDefault();return false;}};
 ['copy','cut','contextmenu','selectstart','dragstart'].forEach(ev=>document.addEventListener(ev,_blockCopy));
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&/^[cxu]$/i.test(e.key)&&document.querySelector('.article .body')){e.preventDefault();}});
+document.addEventListener('keydown',e=>{if(S.admin)return;if((e.ctrlKey||e.metaKey)&&/^[cxu]$/i.test(e.key)&&document.querySelector('.article .body')){e.preventDefault();}});
 let _restoring=false;
 const bt=document.createElement('button');bt.className='admin-fab';bt.type='button';bt.setAttribute('aria-label','回到頂端');bt.style.cssText='left:auto;right:20px;display:none';bt.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>';bt.addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));document.body.append(bt);
 const isMobileOS=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -1648,5 +1652,5 @@ document.addEventListener('click',e=>{
 });
 applyPalette(); applyTheme();
 if(!api.on()) route();
-api.boot().catch(e=>console.warn('api.boot',e)).finally(()=>{if(api.on())document.getElementById('adminBtn').hidden=!S.admin;applyTheme();route()});
+api.boot().catch(e=>console.warn('api.boot',e)).finally(()=>{if(api.on()){document.getElementById('adminBtn').hidden=!S.admin;document.body.classList.toggle('nocopy',!S.admin);}applyTheme();route()});
 }
