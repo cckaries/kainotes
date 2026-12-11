@@ -862,6 +862,7 @@ function saveNoteRevision(id,newMd,source,note){
   MD_CACHE[id]=newMd; EDITS[id]=newMd; saveJson('kn-edits-v1',EDITS);
   REVISIONS[id].unshift({ts:new Date().toISOString(),source,note:note||'更新內文',md:newMd});
   saveJson('kn-revs-v1',REVISIONS);
+  if(api.on()&&S.admin){fetch(KN_API.base+'/notes',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce||''},body:JSON.stringify({markdown:newMd})}).then(r=>{if(!r.ok)toast('後端儲存失敗（HTTP '+r.status+'）');}).catch(()=>toast('後端儲存失敗'));}
   const y=scrollY; viewArticle(id); scrollTo(0,y); syncEditBadges();
 }
 function syncEdDirty(){
