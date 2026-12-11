@@ -1384,6 +1384,10 @@ document.addEventListener('click',e=>{
 
 /* ---------- router ---------- */
 function renderSkeleton(){
+  if(curRoute()!=='home'){
+    app.innerHTML=`<div class="home"><div class="kn-skel" style="width:140px;height:34px;border-radius:10px;margin:12px 0 18px"></div><div class="kn-skel" style="height:44px;border-radius:14px;margin-bottom:16px"></div><div style="display:grid;gap:12px"><div class="kn-skel" style="height:120px;border-radius:16px"></div><div class="kn-skel" style="height:120px;border-radius:16px"></div><div class="kn-skel" style="height:120px;border-radius:16px"></div></div></div>`;
+    return;
+  }
   app.innerHTML=`<div class="home">
     <section class="hero-banner" style="background-image:url('${api.on()?'/wp-content/plugins/kainotes-core/frontend/brand/hero-bg.jpg':'brand/hero-bg.jpg'}')" aria-label="KaiNotes 產品介紹"><div class="hero-inner">
       <h1 class="hero-slogan">幫你看懂 KOL 在說什麼</h1>
