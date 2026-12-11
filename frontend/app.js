@@ -1275,6 +1275,11 @@ function viewArticle(id){
       body.append(pw);
     }
   });
+  if(doc._gated&&!body.querySelector('#paywall')){
+    const pw=document.createElement('div'); pw.className='paywall'; pw.id='paywall';
+    pw.innerHTML=`<h3>${T.pwTitle}</h3><p>免費訪客每日可完整閱讀 5 篇筆記，登入後即可閱讀本篇完整內容並管理個人收藏。</p><button class="cap cap-accent" id="pwLogin">${T.pwLogin}</button>`;
+    body.append(pw);
+  }
   const recs=recommend(it,fm);
   app.querySelector('#foot').innerHTML=`<p class="disclaimer">${T.disclaimer}</p>${recs.length?`<div class="rec-head"><h2>${T.sameShow}</h2><div class="rec-nav" hidden><button class="fn-arrow" data-d="-1" aria-label="往前" disabled>${ICON.chev}</button><button class="fn-arrow" data-d="1" aria-label="往後">${ICON.chev}</button></div></div><div class="rec-row">${recs.map(r=>`<a class="rec" href="/note/${esc(r.it.id)}"><span class="kind">${T.kinds[r.it.type]}${r.next?` · ${T.nextEp}`:r.prev?` · ${T.prevEp}`:''}</span><span class="rec-t">${esc(r.it.title)}</span>${(()=>{const ex=r.it.excerpt||(r.it._doc?firstSummary(r.it._doc):'');const t=twoSentences(ex);return t?`<span class="rec-x">${esc(t)}</span>`:''})()}<span class="rec-m">${r.it.series?esc(r.it.series)+' · '+fmtDate(r.it.published_at,false):esc(r.it.coverage||fmtDate(r.it.published_at,false))}</span></a>`).join('')}</div>`:''}`;
   const rr=app.querySelector('.rec-row'); if(rr) bindRecRow(rr, app.querySelector('.rec-nav'));
