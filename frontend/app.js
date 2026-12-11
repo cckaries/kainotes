@@ -1561,6 +1561,7 @@ async function viewAdminTerms(){
     if(!r.ok) throw new Error('HTTP '+r.status);
     const data=await r.json();
     let tab='stocks', q='', limit=100;
+    data.stocks={...NAMES.zh,...(data.stocks||{})};
     const stocksEn={...NAMES.en,...(data.stocks_en||{})};
     const renderRows=()=>{
       const map=tab==='stocks'?data.stocks:data.glossary;
