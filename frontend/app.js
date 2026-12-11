@@ -1665,9 +1665,9 @@ function route(){
     else viewHome();
   }catch(err){ console.error(err); app.innerHTML=`<p class="sub" style="padding-top:24px">${L().loadFail}${esc(err.message)}</p>`; }
   onScroll();
-  const sy=sessionStorage.getItem('kn_scroll:'+location.pathname);
+  const sy=location.pathname==='/'?null:sessionStorage.getItem('kn_scroll:'+location.pathname);
   if(sy!==null&&+sy>0) requestAnimationFrame(()=>scrollTo(0,+sy));
-  else if(sy==='0') scrollTo(0,0);
+  else scrollTo(0,0);
 }
 if('scrollRestoration' in history) history.scrollRestoration='manual';
 document.body.classList.add('nocopy');
@@ -1678,7 +1678,7 @@ let _restoring=false;
 const bt=document.createElement('button');bt.className='admin-fab';bt.type='button';bt.setAttribute('aria-label','回到頂端');bt.style.cssText='left:auto;right:20px;display:none';bt.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>';bt.addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));document.body.append(bt);
 const isMobileOS=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const updateBt=()=>{bt.style.display=(!isMobileOS&&scrollY>360)?'grid':'none';const f=document.getElementById('siteFoot');const v=f?Math.max(0,Math.ceil(innerHeight-f.getBoundingClientRect().top)):0;bt.style.transform=v?`translateY(-${v}px)`:'';};
-addEventListener('scroll',()=>{updateBt();if(!_restoring)try{sessionStorage.setItem('kn_scroll:'+location.pathname,String(Math.round(scrollY)))}catch(_){}},{passive:true});
+addEventListener('scroll',()=>{updateBt();if(!_restoring&&location.pathname!=='/')try{sessionStorage.setItem('kn_scroll:'+location.pathname,String(Math.round(scrollY)))}catch(_){}},{passive:true});
 addEventListener('resize',updateBt);new ResizeObserver(updateBt).observe(document.body);
 addEventListener('popstate',()=>{ hideSheet(); _restoring=true; route(); const hasSy=sessionStorage.getItem('kn_scroll:'+location.pathname)!==null; if(!hasSy) scrollTo(0,0); setTimeout(()=>{_restoring=false;},120); });
 document.addEventListener('click',e=>{
@@ -1687,6 +1687,7 @@ document.addEventListener('click',e=>{
   if(a.origin!==location.origin){ a.target='_blank'; a.rel='noopener noreferrer'; return; }
   if(a.pathname.startsWith('/wp-')) return;
   const href=a.getAttribute('href')||'';
+  if(a.classList.contains('brand')&&curRoute()==='home'){e.preventDefault();scrollTo({top:0,behavior:'smooth'});return;}
   if(href.startsWith('#')) return;
   e.preventDefault();
   navTo(a.pathname+a.search+a.hash);
