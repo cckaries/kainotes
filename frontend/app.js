@@ -1277,7 +1277,7 @@ function viewArticle(id){
       body.append(pw);
     }
   });
-  if(doc._gated&&!body.querySelector('#paywall')){
+  if((it._gated||doc._gated)&&!body.querySelector('#paywall')){
     const pw=document.createElement('div'); pw.className='paywall'; pw.id='paywall';
     pw.innerHTML=`<h3>${T.pwTitle}</h3><p>免費訪客每日可完整閱讀 5 篇筆記，登入後即可閱讀本篇完整內容並管理個人收藏。</p><button class="cap cap-accent" id="pwLogin">${T.pwLogin}</button>`;
     body.append(pw);
