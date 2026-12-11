@@ -50,7 +50,7 @@ const I18N = {
 };
 const NAMES = {zh:{'2330':'台積電','NVDA':'輝達','AAPL':'蘋果','GOOGL':'Alphabet','BRK.B':'波克夏','AXP':'美國運通','KO':'可口可樂','META':'Meta','2454':'聯發科','AVGO':'博通','MRVL':'邁威爾','2383':'台光電','3017':'奇鋐','2324':'仁寶','5904':'寶雅','3443':'創意'},
  en:{'2330':'TSMC','NVDA':'NVIDIA','AAPL':'Apple','GOOGL':'Alphabet','BRK.B':'Berkshire','AXP':'American Express','KO':'Coca-Cola','META':'Meta','2454':'MediaTek','AVGO':'Broadcom','MRVL':'Marvell','2383':'Elite Material','3017':'Asia Vital Components','2324':'Compal','5904':'Poya','3443':'GUC'}};
-fetch('/wp-content/plugins/kainotes-core/frontend/tw-stocks.json').then(r=>r.ok?r.json():fetch('/tw-stocks.json').then(x=>x.ok?x.json():null)).then(m=>{if(m){Object.assign(NAMES.zh,m,KN_API.stocks||{});Object.assign(NAMES.en,KN_API.stocks_en||{});if(typeof route==='function'&&(!api.on()||(LIST.length&&(!curRoute().startsWith('note-')||MD_CACHE[curRoute().slice(5)]))))route();}}).catch(()=>{});
+fetch('/wp-content/plugins/kainotes-core/frontend/tw-stocks.json').then(r=>r.ok?r.json():fetch('/tw-stocks.json').then(x=>x.ok?x.json():null)).then(m=>{if(m){for(const[k,v]of Object.entries(m))if(!NAMES.zh[k]||/^\d{4,5}[A-Z]?$/.test(k))NAMES.zh[k]=v;Object.assign(NAMES.zh,KN_API.stocks||{});Object.assign(NAMES.en,KN_API.stocks_en||{});if(typeof route==='function'&&(!api.on()||(LIST.length&&(!curRoute().startsWith('note-')||MD_CACHE[curRoute().slice(5)]))))route();}}).catch(()=>{});
 const VIEW = {'利多':'bull','利空':'bear','中立':'neutral','分歧':'split','建議':'advice','小結':'wrap','Bullish':'bull','Bearish':'bear','Neutral':'neutral','Divergence':'split','Advice':'advice','Takeaway':'wrap'};
 const KIND_BY_ID = {'summary':'summary','key-data':'keydata','strategy':'strategy','review':'questions','life':'appendix','joke':'appendix','books':'appendix','food':'appendix','sources':'sources'};
 const SHOWS = {'游庭皓的財經皓角':'yu','博音':'boyin','科技浪 Tech.wav':'techwav','財報狗':'cbdog','韭菜畢業班':'leek','社群財經焦點':'social-financial-notes'};
@@ -113,9 +113,10 @@ const api={
   },
   /* make sure a note's markdown is available before rendering its page */
   async note(id){
-    if(!api.on()||MD_CACHE[id]) return;
-    const r=await api.get('note',{id}); MD_CACHE[id]=r.markdown;
-    const it=LIST.find(x=>x.id===id); if(it) it.full=true;
+    if(!api.on()) return;
+    let gated=false;
+    if(!MD_CACHE[id]){const r=await api.get('note',{id});MD_CACHE[id]=r.markdown;gated=!!r.gated;}
+    const it=LIST.find(x=>x.id===id); if(it){it.full=true;if(gated)it._gated=true;}
   },
   link(name){return api.on()&&KN_API.links[name]||''},
   shareUrl(id){return KN_API.canonical?`${KN_API.canonical}/notes/${encodeURIComponent(id)}`:location.href},
@@ -1233,7 +1234,7 @@ function prepDoc(doc){
 function viewArticle(id){
   const it=LIST.find(x=>x.id===id); if(!it) return viewHome();
   trackEvent('view',id);
-  if(!it.full) return viewStub(loc(it));
+  if(!it.full&&!MD_CACHE[id]&&!EDITS[id]) return viewStub(loc(it));
   const doc=prepDoc(parseDoc(id)); const fm=doc.fm; const T=L();
   document.title=`${fm.title}｜KaiNotes`;
   const sections=buildSections(doc);

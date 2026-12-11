@@ -329,25 +329,6 @@ add_action('rest_api_init', function () {
                 update_post_meta($post_id, '_kn_type', $m['type'] ?? 'podcast-notes');
                 update_post_meta($post_id, '_kn_topic', $m['topic'] ?? '');
                 update_post_meta($post_id, '_kn_series', $m['series'] ?? '');
-
-                // Auto-learn stock names into tw-stocks.json
-                $stocks_f = KN_CORE_DIR . 'frontend/tw-stocks.json';
-                $stock_map = file_exists($stocks_f) ? (json_decode(file_get_contents($stocks_f), true) ?: []) : [];
-                $non_stock = ['AI','API','AR','ASIC','B2B','B2C','CEO','CFO','COO','CPI','CPU','DRAM','EBITDA','EPS','ETF','EV','FED','FOMC','GDP','GPU','HBM','IPO','LLM','NDR','OEM','ODM','PE','PEG','PMI','ROI','SaaS','TPU','US','USD','VR','YOY'];
-                $learned = false;
-                if (preg_match_all('/([\x{4e00}-\x{9fff}A-Za-z0-9&.\- ]{2,24}?)\s*\(([A-Z]{1,5}|\d{4,6}\.[A-Z]{1,3}|\d{4})\)/u', $raw, $ms, PREG_SET_ORDER)) {
-                    foreach ($ms as $hit) {
-                        $nm = trim(preg_replace('/^(?:[*•\-\s:：]+|(?:和|與|及|因|根據|投資|劍指|對|如|像)\s+)+/u', '', $hit[1]));
-                        $cd = $hit[2];
-                        if ($nm && mb_strlen($nm) <= 12 && !in_array($cd, $non_stock, true) && !isset($stock_map[$cd])) {
-                            $stock_map[$cd] = $nm;
-                            $learned = true;
-                        }
-                    }
-                }
-                if ($learned) {
-                    file_put_contents($stocks_f, wp_json_encode($stock_map, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
-                }
                 update_post_meta($post_id, '_kn_host', $m['host'] ?? '');
                 update_post_meta($post_id, '_kn_published_at', $m['published_at'] ?? get_the_date('c', $post_id));
                 update_post_meta($post_id, '_kn_coverage', $m['coverage'] ?? '');
