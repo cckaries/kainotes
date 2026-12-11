@@ -50,7 +50,18 @@ const I18N = {
 };
 const NAMES = {zh:{'2330':'台積電','NVDA':'輝達','AAPL':'蘋果','GOOGL':'Alphabet','BRK.B':'波克夏','AXP':'美國運通','KO':'可口可樂','META':'Meta','2454':'聯發科','AVGO':'博通','MRVL':'邁威爾','2383':'台光電','3017':'奇鋐','2324':'仁寶','5904':'寶雅','3443':'創意'},
  en:{'2330':'TSMC','NVDA':'NVIDIA','AAPL':'Apple','GOOGL':'Alphabet','BRK.B':'Berkshire','AXP':'American Express','KO':'Coca-Cola','META':'Meta','2454':'MediaTek','AVGO':'Broadcom','MRVL':'Marvell','2383':'Elite Material','3017':'Asia Vital Components','2324':'Compal','5904':'Poya','3443':'GUC'}};
-fetch('/wp-content/plugins/kainotes-core/frontend/tw-stocks.json').then(r=>r.ok?r.json():fetch('/tw-stocks.json').then(x=>x.ok?x.json():null)).then(m=>{if(m){for(const[k,v]of Object.entries(m))if(!NAMES.zh[k]||/^\d{4,5}[A-Z]?$/.test(k))NAMES.zh[k]=v;Object.assign(NAMES.zh,KN_API.stocks||{});Object.assign(NAMES.en,KN_API.stocks_en||{});if(typeof route==='function'&&(!api.on()||(LIST.length&&(!curRoute().startsWith('note-')||MD_CACHE[curRoute().slice(5)]))))route();}}).catch(()=>{});
+Promise.all([
+  fetch('/wp-content/plugins/kainotes-core/frontend/tw-stocks.json').then(r=>r.ok?r.json():fetch('/tw-stocks.json').then(x=>x.ok?x.json():null)).catch(()=>null),
+  fetch('/wp-content/plugins/kainotes-core/frontend/us-stocks.json').then(r=>r.ok?r.json():fetch('/us-stocks.json').then(x=>x.ok?x.json():null)).catch(()=>null)
+]).then(([tw,us])=>{
+  if(us){
+    for(const[k,v]of Object.entries(us.en||{})){if(!NAMES.en[k])NAMES.en[k]=v;if(!NAMES.zh[k])NAMES.zh[k]=v;}
+    for(const[k,v]of Object.entries(us.zh||{})){if(!NAMES.zh[k]||NAMES.zh[k]===NAMES.en[k])NAMES.zh[k]=v;}
+  }
+  if(tw){for(const[k,v]of Object.entries(tw))if(!NAMES.zh[k]||/^\d{4,5}[A-Z]?$/.test(k))NAMES.zh[k]=v;}
+  Object.assign(NAMES.zh,KN_API.stocks||{});Object.assign(NAMES.en,KN_API.stocks_en||{});
+  if((tw||us)&&typeof route==='function'&&(!api.on()||(LIST.length&&(!curRoute().startsWith('note-')||MD_CACHE[curRoute().slice(5)]))))route();
+}).catch(()=>{});
 const VIEW = {'利多':'bull','利空':'bear','中立':'neutral','分歧':'split','建議':'advice','小結':'wrap','Bullish':'bull','Bearish':'bear','Neutral':'neutral','Divergence':'split','Advice':'advice','Takeaway':'wrap'};
 const KIND_BY_ID = {'summary':'summary','key-data':'keydata','strategy':'strategy','review':'questions','life':'appendix','joke':'appendix','books':'appendix','food':'appendix','sources':'sources'};
 const SHOWS = {'游庭皓的財經皓角':'yu','博音':'boyin','科技浪 Tech.wav':'techwav','財報狗':'cbdog','韭菜畢業班':'leek','社群財經焦點':'social-financial-notes'};
@@ -114,9 +125,9 @@ const api={
   /* make sure a note's markdown is available before rendering its page */
   async note(id){
     if(!api.on()) return;
-    let gated=false, lockedInfo=null;
-    if(!MD_CACHE[id]){const r=await api.get('note',{id});MD_CACHE[id]=r.markdown;gated=!!r.gated;lockedInfo=r.locked_info||null;}
-    const it=LIST.find(x=>x.id===id); if(it){it.full=true;if(gated)it._gated=true;if(lockedInfo)it._lockedInfo=lockedInfo;}
+    let gated=false, lockedInfo=null, guestQuota=null;
+    if(!MD_CACHE[id]){const r=await api.get('note',{id});MD_CACHE[id]=r.markdown;gated=!!r.gated;lockedInfo=r.locked_info||null;guestQuota=r.guest_quota||null;}
+    const it=LIST.find(x=>x.id===id); if(it){it.full=true;if(gated)it._gated=true;if(lockedInfo)it._lockedInfo=lockedInfo;if(guestQuota)it._guestQuota=guestQuota;}
   },
   link(name){return api.on()&&KN_API.links[name]||''},
   shareUrl(id){return KN_API.canonical?`${KN_API.canonical}/notes/${encodeURIComponent(id)}`:location.href},
@@ -1293,9 +1304,16 @@ function viewArticle(id){
       body.append(pw);
     }else{
       const pw=document.createElement('div'); pw.className='paywall'; pw.id='paywall';
-      pw.innerHTML=`<h3>${T.pwTitle}</h3><p>免費訪客每日可完整閱讀 5 篇筆記，登入後即可閱讀本篇完整內容並管理個人收藏。</p><button class="cap cap-accent" id="pwLogin">${T.pwLogin}</button>`;
+      pw.innerHTML=`<h3>${T.pwTitle}</h3><p>免費訪客每日可完整閱讀 3 篇筆記，登入後即可閱讀本篇完整內容並管理個人收藏。</p><button class="cap cap-accent" id="pwLogin">${T.pwLogin}</button>`;
       body.append(pw);
     }
+  }
+  if(!it._gated&&!doc._gated&&it._guestQuota&&!body.querySelector('#paywall')){
+    const q=it._guestQuota;
+    const gq=document.createElement('div'); gq.className='card'; gq.style.cssText='margin-top:24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap';
+    gq.innerHTML=`<div style="font-size:14px;color:var(--ink2)">免費訪客每日可完整閱讀 <strong style="color:var(--ink)">${q.limit}</strong> 篇筆記・今日已讀 <strong style="color:var(--ink)">${q.used}</strong> 篇，剩餘 <strong style="color:var(--lav-ink)">${q.remaining}</strong> 篇</div><button class="cap cap-accent" id="gqLoginBtn" type="button">登入 / 註冊</button>`;
+    body.append(gq);
+    gq.querySelector('#gqLoginBtn').onclick=()=>openLoginModal();
   }
   const recs=recommend(it,fm);
   app.querySelector('#foot').innerHTML=`<p class="disclaimer">${T.disclaimer}</p>${recs.length?`<div class="rec-head"><h2>${T.sameShow}</h2><div class="rec-nav" hidden><button class="fn-arrow" data-d="-1" aria-label="往前" disabled>${ICON.chev}</button><button class="fn-arrow" data-d="1" aria-label="往後">${ICON.chev}</button></div></div><div class="rec-row">${recs.map(r=>`<a class="rec" href="/note/${esc(r.it.id)}"><span class="kind">${T.kinds[r.it.type]}${r.next?` · ${T.nextEp}`:r.prev?` · ${T.prevEp}`:''}</span><span class="rec-t">${esc(r.it.title)}</span>${(()=>{const ex=r.it.excerpt||(r.it._doc?firstSummary(r.it._doc):'');const t=twoSentences(ex);return t?`<span class="rec-x">${esc(t)}</span>`:''})()}<span class="rec-m">${r.it.series?esc(r.it.series)+' · '+fmtDate(r.it.published_at,false):esc(r.it.coverage||fmtDate(r.it.published_at,false))}</span></a>`).join('')}</div>`:''}`;

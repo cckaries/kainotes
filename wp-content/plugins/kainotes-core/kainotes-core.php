@@ -410,13 +410,14 @@ add_action('rest_api_init', function () {
 
             $gated = false;
             $locked_info = [];
+            $guest_quota = null;
             $client_ip = trim(explode(',', (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'))[0]);
             if ($me['member'] === 'guest') {
                 $ip_key = 'kn_ip_v_' . md5($client_ip);
                 $views = get_transient($ip_key);
                 if (!is_array($views)) $views = [];
                 if (!in_array($slug, $views, true)) {
-                    if (count($views) < 5) {
+                    if (count($views) < 3) {
                         $views[] = $slug;
                         set_transient($ip_key, $views, DAY_IN_SECONDS);
                     } else {
@@ -425,6 +426,11 @@ add_action('rest_api_init', function () {
                         $gated = true;
                     }
                 }
+                $guest_quota = [
+                    'used' => count($views),
+                    'limit' => 3,
+                    'remaining' => max(0, 3 - count($views)),
+                ];
             }
 
             return rest_ensure_response([
@@ -432,6 +438,7 @@ add_action('rest_api_init', function () {
                 'markdown' => $raw,
                 'gated' => $gated,
                 'locked_info' => $locked_info,
+                'guest_quota' => $guest_quota,
                 'copy_enabled' => (bool) get_option('kn_copy_enabled', false),
             ]);
         },
@@ -638,17 +645,20 @@ add_action('rest_api_init', function () {
             'permission_callback' => function () { return current_user_can('manage_options'); },
             'callback' => function () {
                 $stocks_f = KN_CORE_DIR . 'frontend/tw-stocks.json';
+                $us_f = KN_CORE_DIR . 'frontend/us-stocks.json';
                 $stocks_en_f = KN_CORE_DIR . 'frontend/stocks-en.json';
                 $gloss_f = KN_CORE_DIR . 'frontend/glossary.json';
                 $base_stocks = file_exists($stocks_f) ? (json_decode(file_get_contents($stocks_f), true) ?: []) : [];
-                $base_stocks_en = file_exists($stocks_en_f) ? (json_decode(file_get_contents($stocks_en_f), true) ?: []) : [];
+                $us_data = file_exists($us_f) ? (json_decode(file_get_contents($us_f), true) ?: []) : [];
+                $base_stocks = $base_stocks + ($us_data['zh'] ?? []) + ($us_data['en'] ?? []);
+                $base_stocks_en = (file_exists($stocks_en_f) ? (json_decode(file_get_contents($stocks_en_f), true) ?: []) : []) + ($us_data['en'] ?? []);
                 $base_gloss = file_exists($gloss_f) ? (json_decode(file_get_contents($gloss_f), true) ?: []) : [];
                 $ov_stocks = get_option('kn_stocks_override', null);
                 $ov_stocks_en = get_option('kn_stocks_en_override', null);
                 $ov_gloss = get_option('kn_glossary_override', null);
                 return rest_ensure_response([
-                    'stocks' => is_array($ov_stocks) && !empty($ov_stocks) ? $ov_stocks : $base_stocks,
-                    'stocks_en' => is_array($ov_stocks_en) ? $ov_stocks_en : $base_stocks_en,
+                    'stocks' => is_array($ov_stocks) && !empty($ov_stocks) ? ($ov_stocks + $base_stocks) : $base_stocks,
+                    'stocks_en' => is_array($ov_stocks_en) ? ($ov_stocks_en + $base_stocks_en) : $base_stocks_en,
                     'glossary' => is_array($ov_gloss) && !empty($ov_gloss) ? $ov_gloss : $base_gloss,
                     'copy_enabled' => (bool) get_option('kn_copy_enabled', false),
                 ]);

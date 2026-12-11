@@ -418,6 +418,19 @@ def main():
 
     stock_map_path = os.path.join(os.path.dirname(__file__), "..", "frontend", "tw-stocks.json")
     stock_map = json.load(open(stock_map_path, encoding="utf-8")) if os.path.exists(stock_map_path) else {}
+    us_map_path = os.path.join(os.path.dirname(__file__), "..", "frontend", "us-stocks.json")
+    if os.path.exists(us_map_path):
+        us_data = json.load(open(us_map_path, encoding="utf-8"))
+        for k, v in (us_data.get("en") or {}).items():
+            KNOWN_GLOBAL_STOCKS.add(k)
+            stock_map.setdefault(k, v)
+        for k, v in (us_data.get("zh") or {}).items():
+            KNOWN_GLOBAL_STOCKS.add(k)
+            cur = stock_map.get(k, "")
+            if cur and not re.search(r"[\u4e00-\u9fff]", cur):
+                stock_map[k] = f"{v} {cur}".strip()
+            elif not cur:
+                stock_map[k] = v
     orig_len = len(stock_map)
 
     glossary_path = os.path.join(os.path.dirname(__file__), "..", "frontend", "glossary.json")
