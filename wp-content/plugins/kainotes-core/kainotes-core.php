@@ -209,6 +209,57 @@ function kn_trim_markdown(string $raw, string $free_until): string {
     return $head . implode('', $kept);
 }
 
+function kn_locked_summary(string $raw, string $free_until): array {
+    if ($free_until === 'none' || $free_until === '') return [];
+    $parsed = kn_parse_markdown($raw);
+    $parts = preg_split('/(?=^##\s+)/m', $parsed['body'], -1, PREG_SPLIT_NO_EMPTY);
+    $locked = [];
+    $past = false;
+    foreach ($parts as $sec) {
+        if (!$past) {
+            if (($free_until === 'summary' && preg_match('/^##\s+.*\{#summary\}/m', $sec))
+                || ($free_until === 'key-data' && preg_match('/^##\s+.*\{#key-data\}/m', $sec))) {
+                $past = true;
+            }
+            continue;
+        }
+        if (!preg_match('/^##\s+([^\n]+)/', $sec, $hm)) continue;
+        $raw_t = trim($hm[1]);
+        $sid = '';
+        if (preg_match('/\{#([^}]+)\}\s*$/', $raw_t, $idm)) {
+            $sid = $idm[1];
+            $raw_t = trim(preg_replace('/\s*\{#[^}]+\}\s*$/', '', $raw_t));
+        }
+        $kind = in_array($sid, ['strategy','review','sources','summary','key-data','life','joke','books','food'], true) ? $sid : 'topic';
+        $bull = preg_match_all('/^###\s*利多\b/m', $sec);
+        $bear = preg_match_all('/^###\s*利空\b/m', $sec);
+        $neutral = preg_match_all('/^###\s*中立\b/m', $sec);
+        $split = preg_match_all('/^###\s*分歧\b/m', $sec);
+        $items = ($kind === 'strategy' || $kind === 'review') ? preg_match_all('/^(?:-|\d+\.)\s+/m', $sec) : 0;
+        $preview = '';
+        if (empty($locked)) {
+            $lines = array_values(array_filter(array_map('trim', explode("\n", preg_replace('/^##[^\n]*\n?/', '', $sec)))));
+            foreach ($lines as $ln) {
+                if (str_starts_with($ln, '#')) continue;
+                $preview = preg_replace('/^[-*]\s+|\*\*|`/', '', $ln);
+                $preview = mb_substr($preview, 0, 110);
+                break;
+            }
+        }
+        $locked[] = [
+            'title' => $raw_t,
+            'kind' => $kind,
+            'bull' => $bull,
+            'bear' => $bear,
+            'neutral' => $neutral,
+            'split' => $split,
+            'items' => $items,
+            'preview' => $preview,
+        ];
+    }
+    return $locked;
+}
+
 /**
  * Determine current user's membership status.
  */
@@ -358,6 +409,7 @@ add_action('rest_api_init', function () {
             $me = kn_get_member_info();
 
             $gated = false;
+            $locked_info = [];
             $client_ip = trim(explode(',', (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'))[0]);
             if ($me['member'] === 'guest') {
                 $ip_key = 'kn_ip_v_' . md5($client_ip);
@@ -368,6 +420,7 @@ add_action('rest_api_init', function () {
                         $views[] = $slug;
                         set_transient($ip_key, $views, DAY_IN_SECONDS);
                     } else {
+                        $locked_info = kn_locked_summary($raw, $free_until);
                         $raw = kn_trim_markdown($raw, $free_until);
                         $gated = true;
                     }
@@ -378,6 +431,7 @@ add_action('rest_api_init', function () {
                 'id' => $slug,
                 'markdown' => $raw,
                 'gated' => $gated,
+                'locked_info' => $locked_info,
                 'copy_enabled' => (bool) get_option('kn_copy_enabled', false),
             ]);
         },

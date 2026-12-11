@@ -114,9 +114,9 @@ const api={
   /* make sure a note's markdown is available before rendering its page */
   async note(id){
     if(!api.on()) return;
-    let gated=false;
-    if(!MD_CACHE[id]){const r=await api.get('note',{id});MD_CACHE[id]=r.markdown;gated=!!r.gated;}
-    const it=LIST.find(x=>x.id===id); if(it){it.full=true;if(gated)it._gated=true;}
+    let gated=false, lockedInfo=null;
+    if(!MD_CACHE[id]){const r=await api.get('note',{id});MD_CACHE[id]=r.markdown;gated=!!r.gated;lockedInfo=r.locked_info||null;}
+    const it=LIST.find(x=>x.id===id); if(it){it.full=true;if(gated)it._gated=true;if(lockedInfo)it._lockedInfo=lockedInfo;}
   },
   link(name){return api.on()&&KN_API.links[name]||''},
   shareUrl(id){return KN_API.canonical?`${KN_API.canonical}/notes/${encodeURIComponent(id)}`:location.href},
@@ -1278,9 +1278,24 @@ function viewArticle(id){
     }
   });
   if((it._gated||doc._gated)&&!body.querySelector('#paywall')){
-    const pw=document.createElement('div'); pw.className='paywall'; pw.id='paywall';
-    pw.innerHTML=`<h3>${T.pwTitle}</h3><p>免費訪客每日可完整閱讀 5 篇筆記，登入後即可閱讀本篇完整內容並管理個人收藏。</p><button class="cap cap-accent" id="pwLogin">${T.pwLogin}</button>`;
-    body.append(pw);
+    const li=it._lockedInfo||[];
+    if(li.length){
+      const first=li[0];
+      const prev=document.createElement('section'); prev.innerHTML=`<h2>${esc(first.title)}</h2>`;
+      if(first.preview){const fade=document.createElement('div');fade.className='paywall-fade';fade.innerHTML=`<p>${esc(first.preview)}…</p>`;prev.append(fade);}
+      body.append(prev);
+      const topics=li.filter(x=>x.kind==='topic'); const sum=k=>topics.reduce((a,x)=>a+(x[k]||0),0);
+      const parts=[]; if(topics.length) parts.push(T.pTopics(topics.length,['bull','bear','neutral','split'].filter(k=>sum(k)).map(k=>T.pPoint(T.view[k],sum(k))).join(T.pJoin)));
+      const st=li.find(x=>x.kind==='strategy'); if(st&&st.items) parts.push(T.pStrategy(st.items));
+      const rv=li.find(x=>x.kind==='review'); if(rv&&rv.items) parts.push(T.pQuestions(rv.items));
+      const pw=document.createElement('div'); pw.className='paywall'; pw.id='paywall';
+      pw.innerHTML=`<h3>${T.pwTitle}</h3><p>${parts.length?esc(T.pwBody(parts)):'登入後即可閱讀本篇完整內容並管理個人收藏。'}</p><ul class="locked-list">${li.map(x=>`<li>${ICON.lock}${esc(x.title)}</li>`).join('')}</ul><button class="cap cap-accent" id="pwLogin">${T.pwLogin}</button>`;
+      body.append(pw);
+    }else{
+      const pw=document.createElement('div'); pw.className='paywall'; pw.id='paywall';
+      pw.innerHTML=`<h3>${T.pwTitle}</h3><p>免費訪客每日可完整閱讀 5 篇筆記，登入後即可閱讀本篇完整內容並管理個人收藏。</p><button class="cap cap-accent" id="pwLogin">${T.pwLogin}</button>`;
+      body.append(pw);
+    }
   }
   const recs=recommend(it,fm);
   app.querySelector('#foot').innerHTML=`<p class="disclaimer">${T.disclaimer}</p>${recs.length?`<div class="rec-head"><h2>${T.sameShow}</h2><div class="rec-nav" hidden><button class="fn-arrow" data-d="-1" aria-label="往前" disabled>${ICON.chev}</button><button class="fn-arrow" data-d="1" aria-label="往後">${ICON.chev}</button></div></div><div class="rec-row">${recs.map(r=>`<a class="rec" href="/note/${esc(r.it.id)}"><span class="kind">${T.kinds[r.it.type]}${r.next?` · ${T.nextEp}`:r.prev?` · ${T.prevEp}`:''}</span><span class="rec-t">${esc(r.it.title)}</span>${(()=>{const ex=r.it.excerpt||(r.it._doc?firstSummary(r.it._doc):'');const t=twoSentences(ex);return t?`<span class="rec-x">${esc(t)}</span>`:''})()}<span class="rec-m">${r.it.series?esc(r.it.series)+' · '+fmtDate(r.it.published_at,false):esc(r.it.coverage||fmtDate(r.it.published_at,false))}</span></a>`).join('')}</div>`:''}`;
