@@ -621,6 +621,7 @@ add_action('rest_api_init', function () {
                     'name' => $u->display_name,
                     'email' => $u->user_email,
                     'avatar' => get_user_meta($u->ID, 'kn_avatar', true) ?: get_avatar_url($u->ID),
+                    'is_admin' => current_user_can('manage_options'),
                 ]);
             },
         ],
@@ -634,7 +635,32 @@ add_action('rest_api_init', function () {
                 if (isset($b['name'])) $upd['display_name'] = sanitize_text_field($b['name']);
                 if (isset($b['email']) && is_email($b['email'])) $upd['user_email'] = sanitize_email($b['email']);
                 wp_update_user($upd);
-                if (isset($b['avatar'])) update_user_meta($u->ID, 'kn_avatar', esc_url_raw($b['avatar']));
+                if (isset($b['avatar'])) {
+                    $av = trim((string) $b['avatar']);
+                    if ($av === '') delete_user_meta($u->ID, 'kn_avatar');
+                    else update_user_meta($u->ID, 'kn_avatar', esc_url_raw($av));
+                }
+                $u = get_userdata($u->ID);
+                return rest_ensure_response([
+                    'ok' => true,
+                    'name' => $u->display_name,
+                    'email' => $u->user_email,
+                    'avatar' => get_user_meta($u->ID, 'kn_avatar', true) ?: get_avatar_url($u->ID),
+                ]);
+            },
+        ],
+        [
+            'methods' => 'DELETE',
+            'permission_callback' => 'is_user_logged_in',
+            'callback' => function () {
+                $u = wp_get_current_user();
+                if (user_can($u->ID, 'manage_options')) {
+                    return new WP_Error('forbidden', '管理員帳號無法自行刪除', ['status' => 403]);
+                }
+                require_once ABSPATH . 'wp-admin/includes/user.php';
+                $uid = $u->ID;
+                wp_logout();
+                wp_delete_user($uid);
                 return rest_ensure_response(['ok' => true]);
             },
         ],

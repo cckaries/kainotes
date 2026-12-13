@@ -1516,28 +1516,70 @@ function openLoginModal(){
 }
 function viewLogin(){ viewHome(); openLoginModal(); }
 async function viewProfile(){
-  document.title='會員管理｜KaiNotes';
-  let tab='account';
-  let prof={name:S.me?.name||'訪客',email:'',avatar:document.getElementById('logo')?.src||''};
+  document.title='個人資料｜KaiNotes';
+  if(api.on()&&S.member==='guest'){
+    app.innerHTML=`<div class="home pf-wrap"><h1 class="large-title">個人資料</h1><div class="pf-card" style="padding:28px 24px;text-align:center"><p style="margin:0 0 16px;color:var(--ink2)">請先登入 KaiNotes 以管理您的個人資料。</p><button type="button" class="cap cap-accent" id="pfLoginBtn">登入 / 註冊</button></div></div>`;
+    app.querySelector('#pfLoginBtn').onclick=()=>openLoginModal();
+    navTitle.textContent='';
+    return;
+  }
+  const fallbackAv=document.getElementById('logo')?.src||'';
+  let prof={name:S.me?.name||'會員',email:'',avatar:S.me?.avatar||fallbackAv,is_admin:!!S.admin};
   if(api.on()&&S.member!=='guest'){try{const r=await fetch(KN_API.base+'/profile',{credentials:'include',headers:{'X-WP-Nonce':KN_API.nonce}});if(r.ok)prof=await r.json();}catch(_){}}
-  const render=()=>{
-    const bms=allItems().filter(i=>isBookmarked(i.id));
-    app.innerHTML=`<div class="home"><h1 class="large-title">會員管理</h1>
-    <div class="terms-tabs"><button class="${tab==='account'?'on':''}" data-t="account">帳號設定</button><button class="${tab==='bookmarks'?'on':''}" data-t="bookmarks">我的收藏 (${bms.length})</button><button hidden data-t="sub">訂閱管理</button><button hidden data-t="pay">付款方式</button></div>
-    ${tab==='account'?`<div class="card" style="display:grid;gap:12px;max-width:480px">
-      <div style="display:flex;align-items:center;gap:14px"><img src="${esc(prof.avatar)}" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover"><div><strong>${esc(prof.name)}</strong><div class="meta">${S.admin?'管理員':S.member==='member'?'會員':'訪客'}</div></div></div>
-      <label>顯示名稱<input id="pfName" class="bm-search" value="${esc(prof.name)}" style="padding:8px 12px;margin-top:4px"></label>
-      <label>Email<input id="pfEmail" class="bm-search" value="${esc(prof.email)}" style="padding:8px 12px;margin-top:4px"></label>
-      <label>大頭貼網址<input id="pfAvatar" class="bm-search" value="${esc(prof.avatar)}" style="padding:8px 12px;margin-top:4px"></label>
-      <button class="cap cap-accent" id="pfSave">儲存個人資料</button>
-    </div>`:`<div class="ep-list">${bms.length?bms.map(i=>`<div class="ep"><a class="ep-link" href="/note/${esc(i.id)}"><div class="ep-title">${esc(i.title)}</div></a></div>`).join(''):'<p class="sub">尚未收藏任何文章</p>'}</div>`}</div>`;
-    app.querySelectorAll('.terms-tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
-    app.querySelector('#pfSave')?.addEventListener('click',async()=>{
-      const r=await fetch(KN_API.base+'/profile',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce},body:JSON.stringify({name:app.querySelector('#pfName').value,email:app.querySelector('#pfEmail').value,avatar:app.querySelector('#pfAvatar').value})});
-      toast(r.ok?'已更新個人資料':'請先登入後再修改');
-    });
+  const isAdm=!!(prof.is_admin||S.admin);
+  app.innerHTML=`<div class="home pf-wrap"><h1 class="large-title" style="margin-bottom:20px">個人資料</h1>
+    <div class="pf-head">
+      <img class="pf-av" id="pfAvPrev" src="${esc(prof.avatar||fallbackAv)}" alt="">
+      <div class="pf-id">
+        <div class="pf-id-name"><span id="pfHeadName">${esc(prof.name)}</span><span class="pf-role ${isAdm?'adm':''}">${isAdm?'管理員':'會員'}</span></div>
+        <div class="pf-id-mail" id="pfHeadMail">${esc(prof.email)}</div>
+      </div>
+    </div>
+    <div class="pf-card">
+      <div class="pf-card-h">帳號資訊</div>
+      <div class="pf-row"><label for="pfName">顯示名稱</label><input id="pfName" class="pf-in" value="${esc(prof.name)}" placeholder="輸入顯示名稱"></div>
+      <div class="pf-row"><label for="pfEmail">Email</label><input id="pfEmail" type="email" class="pf-in" value="${esc(prof.email)}" placeholder="name@example.com"></div>
+      <div class="pf-row" style="align-items:start"><label for="pfAvatar" style="padding-top:10px">大頭貼網址</label><div><input id="pfAvatar" type="url" class="pf-in" value="${esc(prof.avatar||'')}" placeholder="貼上圖片網址，或留空使用預設／Gravatar"><p class="pf-tip">為節省系統空間，目前不開放上傳圖片檔案。您可直接至 <a href="https://myaccount.google.com/personal-info" target="_blank" rel="noopener noreferrer">Google 帳號</a> 或 <a href="https://gravatar.com/" target="_blank" rel="noopener noreferrer">Gravatar</a> 更換大頭貼（留空此欄即自動套用 Gravatar），或貼上公開圖片網址。</p></div></div>
+      <div class="pf-foot"><button type="button" class="cap cap-accent" id="pfSave">儲存變更</button></div>
+    </div>
+    <div class="pf-card">
+      <div class="pf-card-h">帳號安全</div>
+      <div class="pf-danger">
+        <div><strong style="display:block;font-size:15px;margin-bottom:4px">刪除帳號</strong><p>${isAdm?'管理員帳號受系統保護，無法在此自行刪除。':'永久刪除您的 KaiNotes 帳號與個人資料，此操作無法復原。'}</p></div>
+        ${isAdm?'':`<button type="button" class="cap cap-danger" id="pfDelete">刪除帳號</button>`}
+      </div>
+    </div>
+  </div>`;
+  const avIn=app.querySelector('#pfAvatar'), avImg=app.querySelector('#pfAvPrev');
+  avIn.oninput=()=>{avImg.src=avIn.value.trim()||fallbackAv;};
+  avImg.onerror=()=>{avImg.src=fallbackAv;};
+  app.querySelector('#pfSave').onclick=async()=>{
+    const btn=app.querySelector('#pfSave'); btn.disabled=true;
+    try{
+      const r=await fetch(KN_API.base+'/profile',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce},body:JSON.stringify({name:app.querySelector('#pfName').value.trim(),email:app.querySelector('#pfEmail').value.trim(),avatar:avIn.value.trim()})});
+      const res=await r.json().catch(()=>({}));
+      if(r.ok){
+        if(res.name) app.querySelector('#pfHeadName').textContent=res.name;
+        if(res.email!==undefined) app.querySelector('#pfHeadMail').textContent=res.email;
+        if(res.avatar) avImg.src=res.avatar;
+        if(S.me){S.me.name=res.name||S.me.name;S.me.avatar=res.avatar||S.me.avatar;if(typeof renderAcct==='function')renderAcct();}
+        toast('已更新個人資料');
+      }else toast(res.message||'更新失敗，請先登入');
+    }finally{btn.disabled=false;}
   };
-  render();
+  app.querySelector('#pfDelete')?.addEventListener('click',async()=>{
+    if(!confirm('確定要永久刪除您的 KaiNotes 帳號嗎？此操作無法復原。')) return;
+    if(!confirm('請再次確認：刪除後將立即登出並移除所有個人資料，是否繼續？')) return;
+    const r=await fetch(KN_API.base+'/profile',{method:'DELETE',credentials:'include',headers:{'X-WP-Nonce':KN_API.nonce}});
+    if(r.ok){
+      S.member='guest';S.admin=false;S.me=null;
+      if(typeof renderAcct==='function')renderAcct();
+      toast('帳號已刪除');navTo('/');
+    }else{
+      const res=await r.json().catch(()=>({}));
+      toast(res.message||'刪除失敗');
+    }
+  });
   navTitle.textContent='';
 }
 function viewTerms(kind){
