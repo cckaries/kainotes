@@ -230,6 +230,32 @@ def learn_glossary(md, glossary):
             terms[head]["desc"] = desc
 
 
+GENERIC_CORP_WORDS = {
+    "corp", "corporation", "inc", "incorporated", "ltd", "limited", "llc", "plc", "co",
+    "company", "group", "holdings", "holding", "technologies", "technology", "tech",
+    "international", "global", "capital", "partners", "solutions", "systems", "services",
+    "financial", "bank", "energy", "health", "bio", "pharma", "therapeutics",
+    "公司", "集團", "控股", "股份", "有限", "科技", "國際", "資本", "金融", "工業",
+}
+
+
+def _matches_company_context(left_ctx: str, sym: str, stock_map: dict) -> bool:
+    """Return True if text immediately before (TICKER) contains a distinctive token of its company name."""
+    name = str(stock_map.get(sym, "")).strip()
+    if not name:
+        return False
+    ctx_l = left_ctx.lower()
+    for zh_tok in re.findall(r"[\u4e00-\u9fff]{2,}", name):
+        clean_zh = re.sub(r"(?:股份有限公司|有限公司|集團|控股|股份|公司)$", "", zh_tok)
+        if len(clean_zh) >= 2 and clean_zh not in GENERIC_CORP_WORDS and clean_zh in left_ctx:
+            return True
+    for en_tok in re.findall(r"[A-Za-z]{3,}", name):
+        tok_l = en_tok.lower()
+        if tok_l not in GENERIC_CORP_WORDS and tok_l != sym.lower() and re.search(rf"\b{re.escape(tok_l)}\b", ctx_l):
+            return True
+    return False
+
+
 def extract_tickers(md, stock_map, glossary=None):
     found = []
     gloss = glossary or {}
@@ -248,14 +274,21 @@ def extract_tickers(md, stock_map, glossary=None):
     for sym in re.findall(r"\b(\d{4,6}\.(?!TT\b|TW\b|TWO\b)[A-Z]{1,2})\b", md):
         if sym not in found:
             found.append(sym)
-    # 3. Known global/US tickers only when parenthesized e.g. (NVDA) / (NVDA.US) / (NVDA US)
-    for raw_sym in re.findall(r"[（(]([A-Z]{2,5}(?:[.\s]US|\.[A-Z])?)[）)]", md):
+    # 3. Parenthesized US/global tickers: require explicit suffix, top-cap >=3-char whitelist,
+    #    or distinctive company-name match immediately before "(" (no per-word exceptions).
+    for m in re.finditer(r"[（(]([A-Z]{2,5}(?:[.\s]US|\.[A-Z])?)[）)]", md):
+        raw_sym = m.group(1)
+        has_suffix = bool(re.search(r"(?:[.\s]US|\.[A-Z])$", raw_sym, re.I))
         sym = canonical_ticker(raw_sym)
         if sym in NON_STOCK_TERMS or sym in gloss_keys:
             continue
-        if sym == "ICE" and not re.search(r"洲際交易所|Intercontinental\s+Exchange", md, re.I):
-            continue
-        if (sym in KNOWN_GLOBAL_STOCKS or sym in stock_map) and sym not in found:
+        left_ctx = md[max(0, m.start() - 40):m.start()]
+        is_valid = (
+            (has_suffix and (sym in KNOWN_GLOBAL_STOCKS or sym in stock_map))
+            or (len(sym) >= 3 and sym in KNOWN_GLOBAL_STOCKS)
+            or _matches_company_context(left_ctx, sym, stock_map)
+        )
+        if is_valid and sym not in found:
             found.append(sym)
     # 4. Hidden alias-to-ticker mapping (e.g. Facebook -> META, Google -> GOOGL)
     ALIAS_TO_TICKER = {

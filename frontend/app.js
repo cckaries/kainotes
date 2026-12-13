@@ -49,7 +49,8 @@ const I18N = {
  }
 };
 const NAMES = {zh:{'2330':'台積電','NVDA':'輝達','AAPL':'蘋果','GOOGL':'Alphabet','BRK.B':'波克夏','AXP':'美國運通','KO':'可口可樂','META':'Meta','2454':'聯發科','AVGO':'博通','MRVL':'邁威爾','2383':'台光電','3017':'奇鋐','2324':'仁寶','5904':'寶雅','3443':'創意'},
- en:{'2330':'TSMC','NVDA':'NVIDIA','AAPL':'Apple','GOOGL':'Alphabet','BRK.B':'Berkshire','AXP':'American Express','KO':'Coca-Cola','META':'Meta','2454':'MediaTek','AVGO':'Broadcom','MRVL':'Marvell','2383':'Elite Material','3017':'Asia Vital Components','2324':'Compal','5904':'Poya','3443':'GUC'}};
+ en:{'2330':'TSMC','NVDA':'NVIDIA','AAPL':'Apple','GOOGL':'Alphabet','BRK.B':'Berkshire','AXP':'American Express','KO':'Coca-Cola','META':'Meta','2454':'MediaTek','AVGO':'Broadcom','MRVL':'Marvell','2383':'Elite Material','3017':'Asia Vital Components','2324':'Compal','5904':'Poya','3443':'GUC'},
+ native:{'2330':'台積電','NVDA':'NVIDIA','AAPL':'Apple','GOOGL':'Alphabet','BRK.B':'Berkshire Hathaway','AXP':'American Express','KO':'Coca-Cola','META':'Meta','2454':'聯發科','AVGO':'Broadcom','MRVL':'Marvell','2383':'台光電','3017':'奇鋐','2324':'仁寶','5904':'寶雅','3443':'創意'}};
 let GLOSSARY={};
 const isNonStock=t=>{const u=String(t||'').toUpperCase();return !!(GLOSSARY[t]||GLOSSARY[u]);};
 Promise.all([
@@ -59,11 +60,11 @@ Promise.all([
 ]).then(([tw,us,gl])=>{
   if(gl) GLOSSARY=(gl.terms&&typeof gl.terms==='object')?gl.terms:gl;
   if(us){
-    for(const[k,v]of Object.entries(us.en||{})){if(!NAMES.en[k])NAMES.en[k]=v;if(!NAMES.zh[k])NAMES.zh[k]=v;}
+    for(const[k,v]of Object.entries(us.en||{})){if(!NAMES.en[k])NAMES.en[k]=v;if(!NAMES.native[k])NAMES.native[k]=v;if(!NAMES.zh[k])NAMES.zh[k]=v;}
     for(const[k,v]of Object.entries(us.zh||{})){if(!NAMES.zh[k]||NAMES.zh[k]===NAMES.en[k])NAMES.zh[k]=v;}
   }
-  if(tw){for(const[k,v]of Object.entries(tw))if(!NAMES.zh[k]||/^\d{4,5}[A-Z]?$/.test(k))NAMES.zh[k]=v;}
-  Object.assign(NAMES.zh,KN_API.stocks||{});Object.assign(NAMES.en,KN_API.stocks_en||{});
+  if(tw){for(const[k,v]of Object.entries(tw)){if(!NAMES.zh[k]||/^\d{4,5}[A-Z]?$/.test(k))NAMES.zh[k]=v;if(!NAMES.native[k]||/^\d{4,5}[A-Z]?$/.test(k))NAMES.native[k]=v;}}
+  Object.assign(NAMES.zh,KN_API.stocks||{});Object.assign(NAMES.en,KN_API.stocks_en||{});Object.assign(NAMES.native,KN_API.stocks_native||{});
   if((tw||us||gl)&&typeof route==='function'&&(!api.on()||(LIST.length&&(!curRoute().startsWith('note-')||MD_CACHE[curRoute().slice(5)]))))route();
 }).catch(()=>{});
 const VIEW = {'利多':'bull','利空':'bear','中立':'neutral','分歧':'split','建議':'advice','小結':'wrap','Bullish':'bull','Bearish':'bear','Neutral':'neutral','Divergence':'split','Advice':'advice','Takeaway':'wrap'};
@@ -138,8 +139,8 @@ const api={
 };
 const S = {theme:store.get('theme','auto'),size:store.get('size','m'),cut:store.get('cut','key-data'),member:store.get('member','guest'),lang:'zh'}  /* English UI parked: Kai chose browser translation (2026-12-02) */;
 const L=()=>I18N[S.lang]||I18N.zh;
-const TN=t=>{const s=(NAMES[S.lang]||NAMES.zh)[t]||t;if(S.lang==='zh'&&/[\u4e00-\u9fff]/.test(s))return s.replace(/\s+[A-Za-z0-9&.\- ]+$/,'').trim();return s;};
-const TN2=t=>{const z=NAMES.zh[t],e=NAMES.en[t];return z&&e&&z.toLowerCase()!==e.toLowerCase()?`${z} ${e}`:(z||e||t);};
+const TN=t=>{const s=(NAMES[S.lang]||{})[t]||NAMES.native[t]||NAMES.zh[t]||t;if(S.lang==='zh'&&/[\u4e00-\u9fff]/.test(s))return s.replace(/\s+[A-Za-z0-9&.\- ]+$/,'').trim();return s;};
+const TN2=t=>{const z=NAMES.zh[t],e=NAMES.en[t],n=NAMES.native[t];return z&&e&&z.toLowerCase()!==e.toLowerCase()?`${z} ${e}`:(z||e||n||t);};
 const root = document.documentElement;
 function applyTheme(){
   if(S.theme==='auto') root.removeAttribute('data-kn-theme'); else root.setAttribute('data-kn-theme',S.theme);
@@ -1631,33 +1632,46 @@ async function viewAdminTerms(){
     let tab='stocks', q='', limit=100;
     data.stocks={...NAMES.zh,...(data.stocks||{})};
     const stocksEn={...NAMES.en,...(data.stocks_en||{})};
-    const stocksNative={...(data.stocks_native||{})};
+    const stocksNative={...NAMES.native,...(data.stocks_native||{})};
     const rawGloss=(data.glossary&&data.glossary.terms)?data.glossary.terms:(data.glossary||{});
     const gloss={};
     for(const[k,v]of Object.entries(rawGloss)){
-      if(typeof v==='object'&&v) gloss[k]={zh:v.zh||'',en:v.en||v.alias||'',native:v.native||'',desc:v.desc||''};
-      else gloss[k]={zh:String(v||''),en:'',native:'',desc:''};
+      if(typeof v==='object'&&v) gloss[k]={native:v.native||v.en||v.alias||k,zh:v.zh||'',en:v.en||v.alias||'',desc:v.desc||''};
+      else gloss[k]={native:k,zh:String(v||''),en:'',desc:''};
     }
+    const isSubseq=(s,ql)=>{let i=0;for(const ch of s){if(ch===ql[i]){i++;if(i===ql.length)return true;}}return false;};
+    const scoreField=(val,ql)=>{const s=String(val||'').toLowerCase();if(!s)return 9;if(s===ql)return 0;if(s.startsWith(ql))return 1;if(isSubseq(s,ql))return 2;if(s.includes(ql))return 3;return 9;};
     const renderRows=()=>{
       const map=tab==='stocks'?data.stocks:gloss;
-      const allKeys=Object.keys(map).filter(k=>{
-        if(!q)return true;
-        if(k.toLowerCase().includes(q))return true;
-        if(tab==='stocks') return String(map[k]).toLowerCase().includes(q)||String(stocksEn[k]||'').toLowerCase().includes(q)||String(stocksNative[k]||'').toLowerCase().includes(q);
-        const g=gloss[k]; return (g.zh+' '+g.en+' '+g.native+' '+g.desc).toLowerCase().includes(q);
-      });
+      const rawQ=q.trim(), qm=rawQ.match(/^"(.+)"$/), exactOnly=!!qm, ql=(qm?qm[1]:rawQ).toLowerCase();
+      let allKeys=Object.keys(map);
+      if(ql){
+        const scored=[];
+        for(const k of allKeys){
+          const fields=tab==='stocks'?[k,stocksNative[k],map[k],stocksEn[k]]:[k,gloss[k].native,gloss[k].zh,gloss[k].en,gloss[k].desc];
+          if(exactOnly){
+            if(fields.some(f=>String(f||'').toLowerCase()===ql)) scored.push([k,0]);
+          }else{
+            const best=Math.min(...fields.map(f=>scoreField(f,ql)));
+            if(best<9) scored.push([k,best]);
+          }
+        }
+        scored.sort((a,b)=>a[1]-b[1]);
+        allKeys=scored.map(x=>x[0]);
+      }
       const keys=allKeys.slice(0,limit);
       const list=app.querySelector('#termsList');
       if(!list) return;
       list.innerHTML=keys.map(k=>tab==='stocks'
-        ?`<div class="terms-row"><input value="${esc(k)}" disabled><input class="tv" data-k="${esc(k)}" value="${esc(String(map[k]||''))}" placeholder="中文名稱"><input class="ten" data-k="${esc(k)}" value="${esc(stocksEn[k]||'')}" placeholder="英文名稱"><input class="tnat" data-k="${esc(k)}" value="${esc(stocksNative[k]||'')}" placeholder="原文名稱"><button type="button" class="cap cap-danger" data-del="${esc(k)}">刪除</button></div>`
-        :`<div class="terms-row is-gloss"><input value="${esc(k)}" disabled><input class="gzh" data-k="${esc(k)}" value="${esc(gloss[k].zh)}" placeholder="中文名稱"><input class="gen" data-k="${esc(k)}" value="${esc(gloss[k].en)}" placeholder="英文名稱"><input class="gdesc" data-k="${esc(k)}" value="${esc(gloss[k].desc)}" placeholder="說明文字"><button type="button" class="cap cap-danger" data-del="${esc(k)}">刪除</button></div>`
+        ?`<div class="terms-row"><input value="${esc(k)}" disabled><input class="tnat" data-k="${esc(k)}" value="${esc(stocksNative[k]||'')}" placeholder="原文名稱（必填）" required><input class="tv" data-k="${esc(k)}" value="${esc(String(map[k]||''))}" placeholder="中文名稱"><input class="ten" data-k="${esc(k)}" value="${esc(stocksEn[k]||'')}" placeholder="英文名稱"><button type="button" class="cap cap-danger" data-del="${esc(k)}">刪除</button></div>`
+        :`<div class="terms-row is-gloss"><input value="${esc(k)}" disabled><input class="gnat" data-k="${esc(k)}" value="${esc(gloss[k].native||'')}" placeholder="原文名稱（必填）" required><input class="gzh" data-k="${esc(k)}" value="${esc(gloss[k].zh)}" placeholder="中文名稱"><input class="gen" data-k="${esc(k)}" value="${esc(gloss[k].en)}" placeholder="英文名稱"><input class="gdesc" data-k="${esc(k)}" value="${esc(gloss[k].desc)}" placeholder="說明文字"><button type="button" class="cap cap-danger" data-del="${esc(k)}">刪除</button></div>`
       ).join('')+(allKeys.length>limit?`<div style="text-align:center;margin-top:16px"><button type="button" class="cap" id="termsMoreBtn">顯示更多（已顯示 ${keys.length} / ${allKeys.length} 筆）</button></div>`:`<p class="sub" style="text-align:center;margin-top:12px">共 ${allKeys.length} 筆</p>`);
       if(tab==='stocks'){
+        list.querySelectorAll('.tnat').forEach(inp=>inp.oninput=e=>{stocksNative[inp.dataset.k]=e.target.value;NAMES.native[inp.dataset.k]=e.target.value});
         list.querySelectorAll('.tv').forEach(inp=>inp.oninput=e=>{data.stocks[inp.dataset.k]=e.target.value});
         list.querySelectorAll('.ten').forEach(inp=>inp.oninput=e=>{stocksEn[inp.dataset.k]=e.target.value;NAMES.en[inp.dataset.k]=e.target.value});
-        list.querySelectorAll('.tnat').forEach(inp=>inp.oninput=e=>{stocksNative[inp.dataset.k]=e.target.value});
       }else{
+        list.querySelectorAll('.gnat').forEach(inp=>inp.oninput=e=>{gloss[inp.dataset.k].native=e.target.value});
         list.querySelectorAll('.gzh').forEach(inp=>inp.oninput=e=>{gloss[inp.dataset.k].zh=e.target.value});
         list.querySelectorAll('.gen').forEach(inp=>inp.oninput=e=>{gloss[inp.dataset.k].en=e.target.value});
         list.querySelectorAll('.gdesc').forEach(inp=>inp.oninput=e=>{gloss[inp.dataset.k].desc=e.target.value});
@@ -1668,23 +1682,24 @@ async function viewAdminTerms(){
     const render=()=>{
       app.innerHTML=`<div class="home"><div class="terms-bar"><button type="button" class="cap cap-grey" id="closeTermsBtn">關閉</button><h1>名詞管理</h1><button type="button" class="cap cap-accent" id="saveTermsBtn">儲存變更</button></div>
       <div class="seg has-thumb" id="termsSeg" style="margin-bottom:14px"><span class="seg-thumb" aria-hidden="true"></span><button type="button" data-t="stocks" aria-pressed="${tab==='stocks'}">個股 (${Object.keys(data.stocks).length})</button><button type="button" data-t="glossary" aria-pressed="${tab==='glossary'}">專有名詞 (${Object.keys(gloss).length})</button></div>
-      <div class="bm-search-wrap"><input type="text" class="bm-search" id="tSearch" value="${esc(q)}" placeholder="搜尋代號、中英文或原文名稱…"></div>
-      <div class="terms-row ${tab==='glossary'?'is-gloss':''}" id="termsAddRow"><input id="newK" placeholder="${tab==='stocks'?'代號 (如 NVDA)':'縮寫 / 關鍵字'}"><input id="newZh" placeholder="中文名稱"><input id="newEn" placeholder="英文名稱"><input id="newExtra" placeholder="${tab==='stocks'?'原文名稱（選填）':'說明文字'}"><button type="button" class="cap cap-accent" id="addTermBtn">新增</button></div>
+      <div class="bm-search-wrap"><input type="text" class="bm-search" id="tSearch" value="${esc(q)}" placeholder="搜尋代號、原文或中英文名稱（加雙引號 &quot;&quot; 完全比對）…"></div>
+      <div class="terms-add-box"><p class="terms-add-title">${tab==='stocks'?'新增個股':'新增專有名詞'}</p><div class="terms-row ${tab==='glossary'?'is-gloss':''}" id="termsAddRow"><input id="newK" placeholder="${tab==='stocks'?'代號 (必填，如 NVDA)':'縮寫 / 關鍵字 (必填)'}"><input id="newNative" placeholder="原文名稱（必填）"><input id="newZh" placeholder="中文名稱"><input id="newEn" placeholder="英文名稱">${tab==='glossary'?'<input id="newExtra" placeholder="說明文字">':''}<button type="button" class="cap cap-accent" id="addTermBtn" disabled>新增</button></div></div>
       <div id="termsList"></div></div>`;
-      const syncThumb=()=>{const b=app.querySelector('#termsSeg button[aria-pressed="true"]'),th=app.querySelector('#termsSeg .seg-thumb');if(b&&th){th.style.width=b.offsetWidth+'px';th.style.transform=`translateX(${b.offsetLeft}px)`;}};
-      requestAnimationFrame(syncThumb);
       app.querySelector('#closeTermsBtn').onclick=()=>history.length>1?history.back():navTo('/');
-      app.querySelectorAll('#termsSeg button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;limit=100;render()});
-      app.querySelector('#tSearch').oninput=e=>{q=e.target.value.trim().toLowerCase();limit=100;renderRows()};
+      bindSeg(app.querySelector('#termsSeg'),b=>{if(b.dataset.t!==tab){tab=b.dataset.t;limit=100;render();}});
+      app.querySelector('#tSearch').oninput=e=>{q=e.target.value;limit=100;renderRows()};
+      const newK=app.querySelector('#newK'), newNat=app.querySelector('#newNative'), addBtn=app.querySelector('#addTermBtn');
+      const syncAddBtn=()=>{addBtn.disabled=!(newK.value.trim()&&newNat.value.trim());};
+      newK.oninput=syncAddBtn; newNat.oninput=syncAddBtn;
       const doAdd=()=>{
-        const k=app.querySelector('#newK').value.trim(),zh=app.querySelector('#newZh').value.trim(),en=app.querySelector('#newEn').value.trim(),ex=app.querySelector('#newExtra').value.trim();
-        if(!k) return;
-        if(tab==='stocks'){if(zh||en){data.stocks[k]=zh||en;if(en)stocksEn[k]=en;if(ex)stocksNative[k]=ex;render();}}
-        else{gloss[k]={zh,en,native:'',desc:ex};render();}
+        const k=newK.value.trim(),nat=newNat.value.trim(),zh=app.querySelector('#newZh').value.trim(),en=app.querySelector('#newEn').value.trim(),ex=(app.querySelector('#newExtra')||{}).value?.trim()||'';
+        if(!k||!nat) return;
+        if(tab==='stocks'){stocksNative[k]=nat;data.stocks[k]=zh||nat;if(en)stocksEn[k]=en;render();}
+        else{gloss[k]={native:nat,zh,en,desc:ex};render();}
       };
-      app.querySelector('#addTermBtn').onclick=doAdd;
+      addBtn.onclick=doAdd;
       app.querySelectorAll('#termsAddRow input').forEach(inp=>inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();doAdd();}});
-      app.querySelector('#saveTermsBtn').onclick=async()=>{const sr=await fetch(KN_API.base+'/terms',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce},body:JSON.stringify({replace:true,stocks:data.stocks,stocks_en:stocksEn,stocks_native:stocksNative,glossary:gloss})});if(sr.ok){Object.assign(NAMES.zh,data.stocks);Object.assign(NAMES.en,stocksEn);GLOSSARY=gloss;}toast(sr.ok?'已儲存':'儲存失敗');};
+      app.querySelector('#saveTermsBtn').onclick=async()=>{const sr=await fetch(KN_API.base+'/terms',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce},body:JSON.stringify({replace:true,stocks:data.stocks,stocks_en:stocksEn,stocks_native:stocksNative,glossary:gloss})});if(sr.ok){Object.assign(NAMES.zh,data.stocks);Object.assign(NAMES.en,stocksEn);Object.assign(NAMES.native,stocksNative);GLOSSARY=gloss;}toast(sr.ok?'已儲存':'儲存失敗');};
       renderRows();
     };
     render();

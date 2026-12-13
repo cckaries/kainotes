@@ -188,10 +188,19 @@ main{max-width:1120px;margin:0 auto;padding-bottom:calc(48px + env(safe-area-ins
 .terms-tabs button{padding:8px 16px;border-radius:10px;background:var(--bg2);color:var(--ink2);font-weight:600;font-size:14px;cursor:pointer}
 .terms-tabs button.on{background:var(--lav);color:var(--lav-ink)}
 .cap-danger{background:light-dark(rgba(255,59,48,.12),rgba(255,69,58,.18));color:light-dark(#d70015,#ff6961)}
-.terms-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--sep)}
-.terms-bar h1{margin:0;font-size:20px;font-weight:700}
+.terms-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--sep)}
+.terms-bar h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;order:2}
+#closeTermsBtn{order:1}
+#saveTermsBtn{order:3}
+@media(min-width:860px){.terms-bar h1{order:1;margin-right:auto;font-size:20px}#closeTermsBtn{order:2}#saveTermsBtn{order:3}}
+#termsSeg{touch-action:pan-y;user-select:none}
+.terms-add-box{background:var(--bg2);border:1px solid var(--sep);border-radius:14px;padding:12px 14px;margin:0 0 18px}
+.terms-add-title{font-size:12px;font-weight:600;color:var(--ink2);margin:0 0 8px}
+.terms-add-box .terms-row{border-bottom:0;padding:0}
+.terms-add-box .terms-row input{background:var(--bg)}
+.terms-add-box .cap:disabled{opacity:.42;cursor:default}
 .terms-row{display:grid;grid-template-columns:110px 1fr 1fr 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--sep)}
-.terms-row.is-gloss{grid-template-columns:120px 1fr 1fr 1.4fr auto}
+.terms-row.is-gloss{grid-template-columns:110px 1fr 1fr 1fr 1.4fr auto}
 .terms-row input{padding:8px 10px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--ink);font-size:14px;min-width:0}
 @media(max-width:720px){.terms-row,.terms-row.is-gloss{grid-template-columns:1fr 1fr;gap:6px}.terms-row button{grid-column:span 2;justify-self:end}}
 .gloss-term{border-bottom:1px dashed var(--lav-ink);cursor:help;position:relative}
