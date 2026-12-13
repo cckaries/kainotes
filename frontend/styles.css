@@ -187,8 +187,17 @@ main{max-width:1120px;margin:0 auto;padding-bottom:calc(48px + env(safe-area-ins
 .terms-tabs{display:flex;gap:8px;margin:16px 0}
 .terms-tabs button{padding:8px 16px;border-radius:10px;background:var(--bg2);color:var(--ink2);font-weight:600;font-size:14px;cursor:pointer}
 .terms-tabs button.on{background:var(--lav);color:var(--lav-ink)}
-.terms-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--sep)}
-.terms-row input{padding:8px 10px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--ink);font-size:14px}
+.cap-danger{background:light-dark(rgba(255,59,48,.12),rgba(255,69,58,.18));color:light-dark(#d70015,#ff6961)}
+.terms-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--sep)}
+.terms-bar h1{margin:0;font-size:20px;font-weight:700}
+.terms-row{display:grid;grid-template-columns:110px 1fr 1fr 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--sep)}
+.terms-row.is-gloss{grid-template-columns:120px 1fr 1fr 1.4fr auto}
+.terms-row input{padding:8px 10px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--ink);font-size:14px;min-width:0}
+@media(max-width:720px){.terms-row,.terms-row.is-gloss{grid-template-columns:1fr 1fr;gap:6px}.terms-row button{grid-column:span 2;justify-self:end}}
+.gloss-term{border-bottom:1px dashed var(--lav-ink);cursor:help;position:relative}
+.gloss-pop{position:fixed;z-index:90;max-width:300px;background:var(--elev);border:1px solid var(--sep);border-radius:14px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.28);font-size:13px;line-height:1.55;color:var(--ink)}
+.gloss-pop b{display:block;font-size:14px;margin-bottom:2px}
+.gloss-pop small{display:block;color:var(--ink2);margin-bottom:4px}
 .bmc-link{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:#FFDD00;color:#000;font-weight:700;font-size:13px;text-decoration:none}
 .hero-banner::after{content:"";position:absolute;inset:0;--hero-o1:light-dark(rgba(255,255,255,.76),rgba(18,18,22,.78));--hero-o2:light-dark(rgba(248,244,255,.68),rgba(28,22,40,.72));background:linear-gradient(160deg,var(--hero-o1),var(--hero-o2));pointer-events:none}
 .hero-inner{position:relative;z-index:1;max-width:860px;margin:0 auto;width:100%}

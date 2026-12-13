@@ -670,13 +670,22 @@ add_action('rest_api_init', function () {
             'permission_callback' => function () { return current_user_can('manage_options'); },
             'callback' => function (WP_REST_Request $req) {
                 $body = $req->get_json_params();
+                $replace = !empty($body['replace']);
                 if (isset($body['stocks']) && is_array($body['stocks'])) {
-                    update_option('kn_stocks_override', $body['stocks'], false);
-                    @file_put_contents(KN_CORE_DIR . 'frontend/tw-stocks.json', wp_json_encode($body['stocks'], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+                    $cur = $replace ? [] : (get_option('kn_stocks_override', []) ?: []);
+                    $merged = $body['stocks'] + $cur;
+                    update_option('kn_stocks_override', $merged, false);
+                    if ($replace) @file_put_contents(KN_CORE_DIR . 'frontend/tw-stocks.json', wp_json_encode($merged, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
                 }
                 if (isset($body['stocks_en']) && is_array($body['stocks_en'])) {
-                    update_option('kn_stocks_en_override', $body['stocks_en'], false);
-                    @file_put_contents(KN_CORE_DIR . 'frontend/stocks-en.json', wp_json_encode($body['stocks_en'], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+                    $cur_en = $replace ? [] : (get_option('kn_stocks_en_override', []) ?: []);
+                    $merged_en = $body['stocks_en'] + $cur_en;
+                    update_option('kn_stocks_en_override', $merged_en, false);
+                    @file_put_contents(KN_CORE_DIR . 'frontend/stocks-en.json', wp_json_encode($merged_en, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+                }
+                if (isset($body['stocks_native']) && is_array($body['stocks_native'])) {
+                    $cur_nat = $replace ? [] : (get_option('kn_stocks_native_override', []) ?: []);
+                    update_option('kn_stocks_native_override', $body['stocks_native'] + $cur_nat, false);
                 }
                 if (isset($body['glossary']) && is_array($body['glossary'])) {
                     update_option('kn_glossary_override', $body['glossary'], false);

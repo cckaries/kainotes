@@ -27,15 +27,15 @@ DOC_MIME = "application/vnd.google-apps.document"
 FOLDER_MIME = "application/vnd.google-apps.folder"
 
 NON_STOCK_TERMS = {
-    "ABF", "AI", "API", "AR", "ARR", "ASIC", "B2B", "B2C", "BBU", "BIS", "BM", "BMC", "BOJ", "CAGR",
-    "CAPEX", "CCL", "CEO", "CEX", "CFO", "CN", "COGS", "COO", "CPI", "CPO", "CPU", "CRS", "CSP",
+    "ABF", "AI", "API", "AR", "ARR", "ASIC", "ASP", "AVAX", "B2B", "B2C", "BBU", "BIS", "BM", "BMC", "BOJ", "CAGR",
+    "CAPEX", "CBOE", "CCL", "CEO", "CEX", "CFO", "CN", "COGS", "COO", "CPI", "CPO", "CPU", "CRS", "CSP",
     "CXL", "DD", "DE", "DEX", "DOJ", "DRAM", "DUV", "DYOR", "ECB", "EMS", "EOL", "EPS", "ETF",
     "EU", "EUV", "EV", "FAB", "FAU", "FCN", "FED", "FIRE", "FOMC", "FOPLP", "FR", "FTC", "GDDR",
     "GDP", "GPM", "GPU", "HBM", "HK", "HVDC", "IGBT", "IL", "IN", "IPC", "IPO", "JP", "JPY", "KR",
     "KYC", "LLM", "LPDDR", "LTA", "LTPO", "MCL", "MEMS", "MLCC", "MOM", "MOQ", "MOSFET", "MR",
-    "NAND", "NBM", "NDR", "NL", "NRE", "NTD", "NVBA", "NVL", "NVLINK", "OCS", "ODM", "OEM", "OPEX",
+    "NAND", "NASDAQ", "NBM", "NDR", "NL", "NRE", "NTD", "NVBA", "NVL", "NVLINK", "NYSE", "OCS", "ODM", "OEM", "OPEX",
     "OPM", "OSAT", "PAM4", "PB", "PBOC", "PCB", "PCE", "PCIE", "PE", "PEG", "PMIC", "PMI", "PPI", "PQC",
-    "QOQ", "RDMA", "RLDC", "RMA", "RMB", "ROA", "ROE", "ROI", "RWA", "SAAS", "SCAP", "SDK", "SEP",
+    "QOQ", "RDMA", "RLDC", "RMA", "RMB", "ROA", "ROE", "ROI", "ROIC", "RWA", "SAAS", "SCAP", "SDK", "SEP",
     "SERDES", "SG", "SKU", "SOC", "SOP", "SSR", "TCO", "TDP", "TDR", "TGV", "TLDR", "TPU", "TT",
     "TW", "TWD", "UALINK", "UK", "US", "USDC", "USD", "USDT", "VC", "VIX", "VN", "VR", "VRM", "WFE",
     "WOW", "YOY",
@@ -209,25 +209,8 @@ def process_social_sources(md):
 
 
 def learn_stock_names(md, stock_map, glossary=None):
-    gloss_terms = (glossary or {}).get("terms", {})
-    gloss_aliases = {str(v.get("alias", "")).strip().upper() for v in gloss_terms.values() if isinstance(v, dict)}
-    for m in re.finditer(r"([\u4e00-\u9fffA-Za-z0-9&.\- ]{2,24}?)\s*[（(]([A-Z]{1,5}(?:[.\s]US)?|\d{4,6}(?:[.\s](?:TT|TW|TWO)|\.[A-Z]{1,3}))[）)]", md):
-        name = re.sub(r"^(?:[*•\-\s:：]+|(?:和|與|及|因|根據|投資|劍指|對|如|像)\s+)+", "", m.group(1)).strip()
-        code = canonical_ticker(m.group(2))
-        if not name or len(name) > 12 or len(name.split()) > 3 or code in NON_STOCK_TERMS or code in gloss_terms or code in gloss_aliases:
-            continue
-        if code in KNOWN_GLOBAL_STOCKS or "." in code or code in stock_map:
-            cur = stock_map.get(code, "")
-            if not cur:
-                stock_map[code] = name
-                continue
-            has_zh_cur = bool(re.search(r"[\u4e00-\u9fff]", cur))
-            has_en_cur = bool(re.search(r"[A-Za-z]", cur))
-            has_zh_new = bool(re.search(r"[\u4e00-\u9fff]", name))
-            if has_zh_new and not has_zh_cur:
-                stock_map[code] = f"{name} {cur}".strip()
-            elif not has_zh_new and not has_en_cur:
-                stock_map[code] = f"{cur} {name}".strip()
+    """Disabled: stock whitelist is maintained strictly from official CSVs and n8n/admin updates."""
+    return
 
 
 def learn_glossary(md, glossary):
@@ -247,8 +230,13 @@ def learn_glossary(md, glossary):
             terms[head]["desc"] = desc
 
 
-def extract_tickers(md, stock_map):
+def extract_tickers(md, stock_map, glossary=None):
     found = []
+    gloss = glossary or {}
+    gloss_keys = {str(k).upper() for k in gloss.keys()}
+    for v in gloss.values():
+        if isinstance(v, dict) and v.get("en"):
+            gloss_keys.add(str(v["en"]).upper())
     # Strip year mentions like "2022年" so "2022" is never mistaken for TW stock 2022
     md_no_years = re.sub(r"(?<!\d)(?:19|20)\d{2}\s*年", "", md)
     # 1. 4-digit TW codes (including 2383.TT / 2383 TT / 2383.TW)
@@ -263,7 +251,9 @@ def extract_tickers(md, stock_map):
     # 3. Known global/US tickers only when parenthesized e.g. (NVDA) / (NVDA.US) / (NVDA US)
     for raw_sym in re.findall(r"[（(]([A-Z]{2,5}(?:[.\s]US|\.[A-Z])?)[）)]", md):
         sym = canonical_ticker(raw_sym)
-        if sym in NON_STOCK_TERMS:
+        if sym in NON_STOCK_TERMS or sym in gloss_keys:
+            continue
+        if sym == "ICE" and not re.search(r"洲際交易所|Intercontinental\s+Exchange", md, re.I):
             continue
         if (sym in KNOWN_GLOBAL_STOCKS or sym in stock_map) and sym not in found:
             found.append(sym)
@@ -360,7 +350,7 @@ def extract_meta(doc, raw_md, clean_md, stock_map):
             title = re.sub(r"^財經週報\s*\((.+)\)$", r"\1", name).strip()
         note_id = f"wk-{ymd}-{doc['id'][:6].lower()}"
 
-    tickers = extract_tickers(clean_md, stock_map)
+    tickers = extract_tickers(clean_md, stock_map, glossary)
 
     if clean_md.startswith("---\n"):
         parts = clean_md.split("---\n", 2)
