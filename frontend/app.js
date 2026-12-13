@@ -67,7 +67,8 @@ Promise.all([
   Object.assign(NAMES.zh,KN_API.stocks||{});Object.assign(NAMES.en,KN_API.stocks_en||{});Object.assign(NAMES.native,KN_API.stocks_native||{});
   if((tw||us||gl)&&typeof route==='function'&&(!api.on()||(LIST.length&&(!curRoute().startsWith('note-')||MD_CACHE[curRoute().slice(5)]))))route();
 }).catch(()=>{});
-const VIEW = {'利多':'bull','利空':'bear','中立':'neutral','分歧':'split','建議':'advice','小結':'wrap','Bullish':'bull','Bearish':'bear','Neutral':'neutral','Divergence':'split','Advice':'advice','Takeaway':'wrap'};
+const VIEW = {'利多':'bull','利利多':'bull','利空':'bear','利利空':'bear','中立':'neutral','分歧':'split','建議':'advice','小結':'wrap','Bullish':'bull','Bearish':'bear','Neutral':'neutral','Divergence':'split','Advice':'advice','Takeaway':'wrap'};
+const VIEW_LBL = {zh:{bull:'利多',bear:'利空',neutral:'中立',split:'分歧',advice:'建議',wrap:'小結'},en:{bull:'Bullish',bear:'Bearish',neutral:'Neutral',split:'Divergence',advice:'Advice',wrap:'Takeaway'}};
 const KIND_BY_ID = {'summary':'summary','key-data':'keydata','strategy':'strategy','review':'questions','life':'appendix','joke':'appendix','books':'appendix','food':'appendix','sources':'sources'};
 const SHOWS = {'游庭皓的財經皓角':'yu','博音':'boyin','科技浪 Tech.wav':'techwav','財報狗':'cbdog','韭菜畢業班':'leek','社群財經焦點':'social-financial-notes'};
 const TOPICS = {FINANCE:{zh:'財經',en:'Finance'},TECHNOLOGY:{zh:'科技',en:'Technology'},CRYPTO:{zh:'加密貨幣',en:'Crypto'},REAL_ESTATE:{zh:'房產',en:'Real Estate'},HEALTH:{zh:'健康',en:'Health'},EDUCATION:{zh:'教育',en:'Education'},LIVING:{zh:'生活',en:'Living'},SELF_GROWTH:{zh:'自我成長',en:'Self Growth'},OTHERS:{zh:'其他',en:'Others'}};
@@ -604,7 +605,8 @@ function renderSection(s,doc){
       if(n.nodeType!==1){ if(n.textContent.trim()) (card||sec).append(n); return; }
       if(n.tagName==='H3'&&VIEW[n.textContent.trim()]){
         const k=VIEW[n.textContent.trim()]; card=document.createElement('div'); card.className='card view-'+k;
-        card.innerHTML=`<span class="lbl lbl-${k}">${ICON[k]||''}${esc(n.textContent.trim())}</span>`; sec.append(card); card.dataset.k=k; if(!sec.querySelector('#'+s.id+'-'+k)) card.id=s.id+'-'+k; return;
+        const lbl=(VIEW_LBL[S.lang]||VIEW_LBL.zh)[k]||n.textContent.trim();
+        card.innerHTML=`<span class="lbl lbl-${k}">${ICON[k]||''}${esc(lbl)}</span>`; sec.append(card); card.dataset.k=k; if(!sec.querySelector('#'+s.id+'-'+k)) card.id=s.id+'-'+k; return;
       }
       if(n.tagName==='H3'){ card=null; sec.append(n); return; }
       if(n.tagName==='P'&&!card&&RELATED_RE.test(n.textContent)){
