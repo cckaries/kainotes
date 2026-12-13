@@ -1192,13 +1192,20 @@ function viewNotes(filter,bookmarksOnly){
    if(qClr) qClr.addEventListener('click',()=>{qEl.value='';q='';qClr.hidden=true;saveState();renderList(homeFilter);});
    const topicEl=app.querySelector('#topicDd');
   const syncTopicVis=()=>{if(topicEl) topicEl.hidden=(homeFilter!=='podcast-notes');};
+  const rebuildShowDd=()=>{
+    const sd=app.querySelector('#showDd'); if(!sd) return;
+    const bms=bookmarksOnly?new Set(getBookmarks()):null;
+    const filteredShows=[...new Set(allItems().filter(i=>i.type==='podcast-notes'&&i.series&&(!bms||bms.has(i.id))&&(!selTopic||(i.topic||'OTHERS')===selTopic)).map(i=>i.series))];
+    if(selShow&&!filteredShows.includes(selShow)) selShow='';
+    mkDd(sd,[['','全部節目'],...filteredShows.map(s=>[s,s])],selShow,v=>{selShow=v;saveState();renderList(homeFilter);});
+  };
   if(topicEl){
     const topicOpts=[['','全部主題'],...Object.entries(TOPICS).map(([k,v])=>[k,S.lang==='en'?v.en:v.zh])];
-    mkDd(topicEl,topicOpts,selTopic,v=>{selTopic=v;saveState();renderList(homeFilter);});
+    mkDd(topicEl,topicOpts,selTopic,v=>{selTopic=v;rebuildShowDd();saveState();renderList(homeFilter);});
     syncTopicVis();
   }
-  mkDd(app.querySelector('#typeDd'),L().filters.map(([v,l])=>[v,v==='all'?'全部類型':l]),homeFilter,v=>{homeFilter=v;if(v!=='podcast-notes')selTopic='';syncTopicVis();saveState();renderList(v);});
-   mkDd(app.querySelector('#showDd'),[['','全部節目'],...shows.map(s=>[s,s])],selShow,v=>{selShow=v;saveState();renderList(homeFilter);});
+  mkDd(app.querySelector('#typeDd'),L().filters.map(([v,l])=>[v,v==='all'?'全部類型':l]),homeFilter,v=>{homeFilter=v;if(v!=='podcast-notes')selTopic='';syncTopicVis();rebuildShowDd();saveState();renderList(v);});
+   rebuildShowDd();
    mkDd(app.querySelector('#dateDd'),[['all','全部時間'],['today','今日'],['yesterday','昨日'],['this-week','本週'],['this-month','本月'],['last-month','前月'],['custom','自訂區間']],dateRange,v=>{dateRange=v;dcEl.classList.toggle('on',v==='custom');saveState();renderList(homeFilter);});
    if(dFrom) dFrom.addEventListener('change',()=>{saveState();if(dateRange==='custom')renderList(homeFilter);});
    if(dTo) dTo.addEventListener('change',()=>{saveState();if(dateRange==='custom')renderList(homeFilter);});
