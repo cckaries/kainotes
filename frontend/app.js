@@ -599,13 +599,14 @@ function renderSection(s,doc){
       list.append(row);
     });
     tbl.replaceWith(list); sec.append(...box.childNodes);
-  } else if(s.kind==='topic'&&[...box.querySelectorAll('h3')].some(h=>VIEW[h.textContent.trim()])){
+  } else if(s.kind==='topic'&&[...box.querySelectorAll('h3,h4')].some(h=>VIEW[h.textContent.replace(/^[\s\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+/u,'').trim()])){
     sec.innerHTML=h2; let card=null; const charts=[];
     [...box.childNodes].forEach(n=>{
       if(n.nodeType!==1){ if(n.textContent.trim()) (card||sec).append(n); return; }
-      if(n.tagName==='H3'&&VIEW[n.textContent.trim()]){
-        const k=VIEW[n.textContent.trim()]; card=document.createElement('div'); card.className='card view-'+k;
-        const lbl=(VIEW_LBL[S.lang]||VIEW_LBL.zh)[k]||n.textContent.trim();
+      const vKey=(n.tagName==='H3'||n.tagName==='H4')?n.textContent.replace(/^[\s\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+/u,'').trim():'';
+      if(vKey&&VIEW[vKey]){
+        const k=VIEW[vKey]; card=document.createElement('div'); card.className='card view-'+k;
+        const lbl=(VIEW_LBL[S.lang]||VIEW_LBL.zh)[k]||vKey;
         card.innerHTML=`<span class="lbl lbl-${k}">${ICON[k]||''}${esc(lbl)}</span>`; sec.append(card); card.dataset.k=k; if(!sec.querySelector('#'+s.id+'-'+k)) card.id=s.id+'-'+k; return;
       }
       if(n.tagName==='H3'){ card=null; sec.append(n); return; }
