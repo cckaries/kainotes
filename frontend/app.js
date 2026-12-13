@@ -48,7 +48,7 @@ const I18N = {
   up:'Up', down:'Down', rise:'Up', fall:'Down', flat:'Flat', lang:'en'
  }
 };
-const NAMES = {zh:{'2330':'台積電','NVDA':'輝達','AAPL':'蘋果','GOOGL':'Alphabet','BRK.B':'波克夏','AXP':'美國運通','KO':'可口可樂','META':'Meta','2454':'聯發科','AVGO':'博通','MRVL':'邁威爾','2383':'台光電','3017':'奇鋐','2324':'仁寶','5904':'寶雅','3443':'創意'},
+const NAMES = {zh:{'2330':'台積電','NVDA':'輝達','AAPL':'蘋果','BRK.B':'波克夏','AXP':'美國運通','KO':'可口可樂','2454':'聯發科','AVGO':'博通','MRVL':'邁威爾','2383':'台光電','3017':'奇鋐','2324':'仁寶','5904':'寶雅','3443':'創意'},
  en:{'2330':'TSMC','NVDA':'NVIDIA','AAPL':'Apple','GOOGL':'Alphabet','BRK.B':'Berkshire','AXP':'American Express','KO':'Coca-Cola','META':'Meta','2454':'MediaTek','AVGO':'Broadcom','MRVL':'Marvell','2383':'Elite Material','3017':'Asia Vital Components','2324':'Compal','5904':'Poya','3443':'GUC'},
  native:{'2330':'台積電','NVDA':'NVIDIA','AAPL':'Apple','GOOGL':'Alphabet','BRK.B':'Berkshire Hathaway','AXP':'American Express','KO':'Coca-Cola','META':'Meta','2454':'聯發科','AVGO':'Broadcom','MRVL':'Marvell','2383':'台光電','3017':'奇鋐','2324':'仁寶','5904':'寶雅','3443':'創意'}};
 let GLOSSARY={};
@@ -60,8 +60,8 @@ Promise.all([
 ]).then(([tw,us,gl])=>{
   if(gl) GLOSSARY=(gl.terms&&typeof gl.terms==='object')?gl.terms:gl;
   if(us){
-    for(const[k,v]of Object.entries(us.en||{})){if(!NAMES.en[k])NAMES.en[k]=v;if(!NAMES.native[k])NAMES.native[k]=v;if(!NAMES.zh[k])NAMES.zh[k]=v;}
-    for(const[k,v]of Object.entries(us.zh||{})){if(!NAMES.zh[k]||NAMES.zh[k]===NAMES.en[k])NAMES.zh[k]=v;}
+    for(const[k,v]of Object.entries(us.en||{})){if(!NAMES.en[k])NAMES.en[k]=v;if(!NAMES.native[k])NAMES.native[k]=v;}
+    for(const[k,v]of Object.entries(us.zh||{})){if(v&&v.trim().toLowerCase()!==(NAMES.native[k]||'').trim().toLowerCase())NAMES.zh[k]=v;}
   }
   if(tw){for(const[k,v]of Object.entries(tw)){if(!NAMES.zh[k]||/^\d{4,5}[A-Z]?$/.test(k))NAMES.zh[k]=v;if(!NAMES.native[k]||/^\d{4,5}[A-Z]?$/.test(k))NAMES.native[k]=v;}}
   Object.assign(NAMES.zh,KN_API.stocks||{});Object.assign(NAMES.en,KN_API.stocks_en||{});Object.assign(NAMES.native,KN_API.stocks_native||{});
@@ -140,7 +140,7 @@ const api={
 const S = {theme:store.get('theme','auto'),size:store.get('size','m'),cut:store.get('cut','key-data'),member:store.get('member','guest'),lang:'zh'}  /* English UI parked: Kai chose browser translation (2026-12-02) */;
 const L=()=>I18N[S.lang]||I18N.zh;
 const TN=t=>{const s=(NAMES[S.lang]||{})[t]||NAMES.native[t]||NAMES.zh[t]||t;if(S.lang==='zh'&&/[\u4e00-\u9fff]/.test(s))return s.replace(/\s+[A-Za-z0-9&.\- ]+$/,'').trim();return s;};
-const TN2=t=>{const z=NAMES.zh[t],e=NAMES.en[t],n=NAMES.native[t];return z&&e&&z.toLowerCase()!==e.toLowerCase()?`${z} ${e}`:(z||e||n||t);};
+const TN2=t=>{const loc=(NAMES[S.lang]||{})[t]||'',nat=NAMES.native[t]||'';if(loc&&nat&&loc.trim().toLowerCase()!==nat.trim().toLowerCase())return `${loc} ${nat}`;return loc||nat||t;};
 const root = document.documentElement;
 function applyTheme(){
   if(S.theme==='auto') root.removeAttribute('data-kn-theme'); else root.setAttribute('data-kn-theme',S.theme);
@@ -293,16 +293,14 @@ function openQuotes(tickers){
     const ql=document.getElementById('quoteList');
     ql.innerHTML=[[T.tw,tw],[T.us,us],['日股',jp],['韓股',kr],['港股',hk],['陸股',cn]].filter(([,a])=>a.length).map(([l,a])=>`<p class="qgrp">${l}</p>${a.map(row).join('')}`).join('');
     if(adm){
-      ql.querySelectorAll('[data-qedit]').forEach(b=>b.onclick=async()=>{
+      ql.querySelectorAll('[data-qedit]').forEach(b=>b.onclick=()=>{
         const tk=b.dataset.qedit;
-        const zh=prompt(`編輯 ${tk} 中文名稱：`,NAMES.zh[tk]||tk); if(zh===null)return;
-        const en=prompt(`編輯 ${tk} 英文名稱：`,NAMES.en[tk]||''); if(en===null)return;
-        NAMES.zh[tk]=zh.trim()||tk; if(en.trim()) NAMES.en[tk]=en.trim();
-        await fetch(KN_API.base+'/terms',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce||''},body:JSON.stringify({stocks:{[tk]:NAMES.zh[tk]},stocks_en:en.trim()?{[tk]:NAMES.en[tk]}:{}})});
-        toast('已更新名稱'); openQuotes(list);
+        hideSheet();
+        navTo(`/admin/terms?tab=stocks&q=${encodeURIComponent('"'+tk+'"')}`);
       });
       ql.querySelectorAll('[data-qdel]').forEach(b=>b.onclick=()=>{
         const tk=b.dataset.qdel; if(!curArtId)return;
+        if(!confirm(`確定要從本篇文章的相關個股移除「${tk}」嗎？`)) return;
         const raw=getRawMd(curArtId);
         const upd=raw.replace(/^(tickers:\s*\[)([^\]]*)(\])/m,(_,a,mid,c)=>{
           const kept=mid.split(',').map(s=>s.trim()).filter(s=>s&&s.replace(/^["']|["']$/g,'')!==tk);
@@ -532,7 +530,7 @@ function parseDoc(id){
   return parseDocRaw(MD_CACHE[id]??el.textContent);
 }
 function tickerize(root,known){
-  const codes=new Set([...known,...Object.keys(NAMES.zh)]);
+  const codes=new Set(known||[]);
   const re=/[  ]?[(（]([A-Z]{1,5}(?:\.[A-Z])?|\d{4})[)）]/g;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
@@ -1041,9 +1039,9 @@ document.getElementById('confirmRevBtn').addEventListener('click',()=>{
   closeEditor(); toast('已還原至指定版本');
 });
 const navTitle=document.getElementById('navTitle');
-function itemMeta(it){ return it.full? (()=>{const d=parseDoc(it.id);return {...d.fm,id:it.id,excerpt:null,_doc:d}})() : loc(it); }
+function itemMeta(it){ return it.full? (()=>{const d=parseDoc(it.id);return {...d.fm,id:it.id,excerpt:it.excerpt||d.fm.excerpt||null,_doc:d}})() : loc(it); }
 function allItems(){ return LIST.map(itemMeta); }
-function firstSummary(doc){const t=document.createElement('div');t.innerHTML=doc.html;const li=t.querySelector('ul li');return li?li.textContent.replace(/^[^：:]*[：:]\s*/,''):''}
+function firstSummary(doc){const t=document.createElement('div');t.innerHTML=doc.html;const sec=t.querySelector('#summary')||t;const el=sec.querySelector('p,li');return el?el.textContent.replace(/^[\u4e00-\u9fffA-Za-z0-9\s]{1,16}[：:]\s*/,''):''}
 const typePath=tp=>'/type/'+(tp==='podcast-notes'?'podcast':tp==='social-digest'?'social':(tp==='weekly'||tp==='weekly-report')?'weekly':tp);
 function cardHTML(it,opts={}){
   const free=(it.access?it.access.free_until:it.free_until)==='none';
@@ -1629,26 +1627,30 @@ async function viewAdminTerms(){
     const r=await fetch(KN_API.base+'/terms',{credentials:'include',headers:{'X-WP-Nonce':KN_API.nonce}});
     if(!r.ok) throw new Error('HTTP '+r.status);
     const data=await r.json();
-    let tab='stocks', q='', limit=100;
+    const sp=new URLSearchParams(location.search);
+    let tab=sp.get('tab')==='glossary'?'glossary':'stocks', q=sp.get('q')||'', limit=100;
     data.stocks={...NAMES.zh,...(data.stocks||{})};
     const stocksEn={...NAMES.en,...(data.stocks_en||{})};
     const stocksNative={...NAMES.native,...(data.stocks_native||{})};
+    for(const k of Object.keys(data.stocks)){
+      if(stocksNative[k]&&String(data.stocks[k]).trim().toLowerCase()===String(stocksNative[k]).trim().toLowerCase()&&!/[\u4e00-\u9fff]/.test(data.stocks[k])) delete data.stocks[k];
+    }
     const rawGloss=(data.glossary&&data.glossary.terms)?data.glossary.terms:(data.glossary||{});
     const gloss={};
     for(const[k,v]of Object.entries(rawGloss)){
       if(typeof v==='object'&&v) gloss[k]={native:v.native||v.en||v.alias||k,zh:v.zh||'',en:v.en||v.alias||'',desc:v.desc||''};
       else gloss[k]={native:k,zh:String(v||''),en:'',desc:''};
     }
+    const stockKeys=()=>[...new Set([...Object.keys(stocksNative),...Object.keys(data.stocks),...Object.keys(stocksEn)])];
     const isSubseq=(s,ql)=>{let i=0;for(const ch of s){if(ch===ql[i]){i++;if(i===ql.length)return true;}}return false;};
     const scoreField=(val,ql)=>{const s=String(val||'').toLowerCase();if(!s)return 9;if(s===ql)return 0;if(s.startsWith(ql))return 1;if(isSubseq(s,ql))return 2;if(s.includes(ql))return 3;return 9;};
     const renderRows=()=>{
-      const map=tab==='stocks'?data.stocks:gloss;
       const rawQ=q.trim(), qm=rawQ.match(/^"(.+)"$/), exactOnly=!!qm, ql=(qm?qm[1]:rawQ).toLowerCase();
-      let allKeys=Object.keys(map);
+      let allKeys=tab==='stocks'?stockKeys():Object.keys(gloss);
       if(ql){
         const scored=[];
         for(const k of allKeys){
-          const fields=tab==='stocks'?[k,stocksNative[k],map[k],stocksEn[k]]:[k,gloss[k].native,gloss[k].zh,gloss[k].en,gloss[k].desc];
+          const fields=tab==='stocks'?[k,stocksNative[k],data.stocks[k],stocksEn[k]]:[k,gloss[k].native,gloss[k].zh,gloss[k].en,gloss[k].desc];
           if(exactOnly){
             if(fields.some(f=>String(f||'').toLowerCase()===ql)) scored.push([k,0]);
           }else{
@@ -1663,12 +1665,12 @@ async function viewAdminTerms(){
       const list=app.querySelector('#termsList');
       if(!list) return;
       list.innerHTML=keys.map(k=>tab==='stocks'
-        ?`<div class="terms-row"><input value="${esc(k)}" disabled><input class="tnat" data-k="${esc(k)}" value="${esc(stocksNative[k]||'')}" placeholder="原文名稱（必填）" required><input class="tv" data-k="${esc(k)}" value="${esc(String(map[k]||''))}" placeholder="中文名稱"><input class="ten" data-k="${esc(k)}" value="${esc(stocksEn[k]||'')}" placeholder="英文名稱"><button type="button" class="cap cap-danger" data-del="${esc(k)}">刪除</button></div>`
+        ?`<div class="terms-row"><input value="${esc(k)}" disabled><input class="tnat" data-k="${esc(k)}" value="${esc(stocksNative[k]||'')}" placeholder="原文名稱（必填）" required><input class="tv" data-k="${esc(k)}" value="${esc(String(data.stocks[k]||''))}" placeholder="中文名稱"><input class="ten" data-k="${esc(k)}" value="${esc(stocksEn[k]||'')}" placeholder="英文名稱"><button type="button" class="cap cap-danger" data-del="${esc(k)}">刪除</button></div>`
         :`<div class="terms-row is-gloss"><input value="${esc(k)}" disabled><input class="gnat" data-k="${esc(k)}" value="${esc(gloss[k].native||'')}" placeholder="原文名稱（必填）" required><input class="gzh" data-k="${esc(k)}" value="${esc(gloss[k].zh)}" placeholder="中文名稱"><input class="gen" data-k="${esc(k)}" value="${esc(gloss[k].en)}" placeholder="英文名稱"><input class="gdesc" data-k="${esc(k)}" value="${esc(gloss[k].desc)}" placeholder="說明文字"><button type="button" class="cap cap-danger" data-del="${esc(k)}">刪除</button></div>`
       ).join('')+(allKeys.length>limit?`<div style="text-align:center;margin-top:16px"><button type="button" class="cap" id="termsMoreBtn">顯示更多（已顯示 ${keys.length} / ${allKeys.length} 筆）</button></div>`:`<p class="sub" style="text-align:center;margin-top:12px">共 ${allKeys.length} 筆</p>`);
       if(tab==='stocks'){
         list.querySelectorAll('.tnat').forEach(inp=>inp.oninput=e=>{stocksNative[inp.dataset.k]=e.target.value;NAMES.native[inp.dataset.k]=e.target.value});
-        list.querySelectorAll('.tv').forEach(inp=>inp.oninput=e=>{data.stocks[inp.dataset.k]=e.target.value});
+        list.querySelectorAll('.tv').forEach(inp=>inp.oninput=e=>{if(e.target.value.trim())data.stocks[inp.dataset.k]=e.target.value;else delete data.stocks[inp.dataset.k];});
         list.querySelectorAll('.ten').forEach(inp=>inp.oninput=e=>{stocksEn[inp.dataset.k]=e.target.value;NAMES.en[inp.dataset.k]=e.target.value});
       }else{
         list.querySelectorAll('.gnat').forEach(inp=>inp.oninput=e=>{gloss[inp.dataset.k].native=e.target.value});
@@ -1676,12 +1678,12 @@ async function viewAdminTerms(){
         list.querySelectorAll('.gen').forEach(inp=>inp.oninput=e=>{gloss[inp.dataset.k].en=e.target.value});
         list.querySelectorAll('.gdesc').forEach(inp=>inp.oninput=e=>{gloss[inp.dataset.k].desc=e.target.value});
       }
-      list.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{delete map[b.dataset.del];if(tab==='stocks'){delete stocksEn[b.dataset.del];delete stocksNative[b.dataset.del];}renderRows()});
+      list.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(tab==='stocks'){delete data.stocks[b.dataset.del];delete stocksEn[b.dataset.del];delete stocksNative[b.dataset.del];}else delete gloss[b.dataset.del];renderRows()});
       const mb=list.querySelector('#termsMoreBtn'); if(mb) mb.onclick=()=>{limit+=100;renderRows();};
     };
     const render=()=>{
       app.innerHTML=`<div class="home"><div class="terms-bar"><button type="button" class="cap cap-grey" id="closeTermsBtn">關閉</button><h1>名詞管理</h1><button type="button" class="cap cap-accent" id="saveTermsBtn">儲存變更</button></div>
-      <div class="seg has-thumb" id="termsSeg" style="margin-bottom:14px"><span class="seg-thumb" aria-hidden="true"></span><button type="button" data-t="stocks" aria-pressed="${tab==='stocks'}">個股 (${Object.keys(data.stocks).length})</button><button type="button" data-t="glossary" aria-pressed="${tab==='glossary'}">專有名詞 (${Object.keys(gloss).length})</button></div>
+      <div class="seg has-thumb" id="termsSeg" style="margin-bottom:14px"><span class="seg-thumb" aria-hidden="true"></span><button type="button" data-t="stocks" aria-pressed="${tab==='stocks'}">個股 (${stockKeys().length})</button><button type="button" data-t="glossary" aria-pressed="${tab==='glossary'}">專有名詞 (${Object.keys(gloss).length})</button></div>
       <div class="bm-search-wrap"><input type="text" class="bm-search" id="tSearch" value="${esc(q)}" placeholder="搜尋代號、原文或中英文名稱（加雙引號 &quot;&quot; 完全比對）…"></div>
       <div class="terms-add-box"><p class="terms-add-title">${tab==='stocks'?'新增個股':'新增專有名詞'}</p><div class="terms-row ${tab==='glossary'?'is-gloss':''}" id="termsAddRow"><input id="newK" placeholder="${tab==='stocks'?'代號 (必填，如 NVDA)':'縮寫 / 關鍵字 (必填)'}"><input id="newNative" placeholder="原文名稱（必填）"><input id="newZh" placeholder="中文名稱"><input id="newEn" placeholder="英文名稱">${tab==='glossary'?'<input id="newExtra" placeholder="說明文字">':''}<button type="button" class="cap cap-accent" id="addTermBtn" disabled>新增</button></div></div>
       <div id="termsList"></div></div>`;
@@ -1694,12 +1696,12 @@ async function viewAdminTerms(){
       const doAdd=()=>{
         const k=newK.value.trim(),nat=newNat.value.trim(),zh=app.querySelector('#newZh').value.trim(),en=app.querySelector('#newEn').value.trim(),ex=(app.querySelector('#newExtra')||{}).value?.trim()||'';
         if(!k||!nat) return;
-        if(tab==='stocks'){stocksNative[k]=nat;data.stocks[k]=zh||nat;if(en)stocksEn[k]=en;render();}
+        if(tab==='stocks'){stocksNative[k]=nat;if(zh)data.stocks[k]=zh;else delete data.stocks[k];if(en)stocksEn[k]=en;render();}
         else{gloss[k]={native:nat,zh,en,desc:ex};render();}
       };
       addBtn.onclick=doAdd;
       app.querySelectorAll('#termsAddRow input').forEach(inp=>inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();doAdd();}});
-      app.querySelector('#saveTermsBtn').onclick=async()=>{const sr=await fetch(KN_API.base+'/terms',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce},body:JSON.stringify({replace:true,stocks:data.stocks,stocks_en:stocksEn,stocks_native:stocksNative,glossary:gloss})});if(sr.ok){Object.assign(NAMES.zh,data.stocks);Object.assign(NAMES.en,stocksEn);Object.assign(NAMES.native,stocksNative);GLOSSARY=gloss;}toast(sr.ok?'已儲存':'儲存失敗');};
+      app.querySelector('#saveTermsBtn').onclick=async()=>{const sr=await fetch(KN_API.base+'/terms',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce},body:JSON.stringify({replace:true,stocks:data.stocks,stocks_en:stocksEn,stocks_native:stocksNative,glossary:gloss})});if(sr.ok){for(const k of Object.keys(NAMES.zh))if(!(k in data.stocks))delete NAMES.zh[k];Object.assign(NAMES.zh,data.stocks);Object.assign(NAMES.en,stocksEn);Object.assign(NAMES.native,stocksNative);GLOSSARY=gloss;}toast(sr.ok?'已儲存':'儲存失敗');};
       renderRows();
     };
     render();
