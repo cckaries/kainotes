@@ -309,6 +309,7 @@ function openQuotes(tickers){
         saveNoteRevision(curArtId,upd,'管理員移除誤抓個股','移除 '+tk);
         toast('已從本篇移除 '+tk);
         openQuotes(list.filter(x=>x!==tk));
+        viewArticle(curArtId);
       });
     }
     showSheet('quoteSheet');
@@ -1207,7 +1208,10 @@ let homeFilter='all';
 
 function viewStock(code){
   const items=allItems().filter(i=>(i.tickers||[]).includes(code));
-  const name=TN(code);
+  const gl=isNonStock(code)?(GLOSSARY[code]||GLOSSARY[String(code).toUpperCase()]||{}):null;
+  const gZh=gl?(gl.zh||''):'', gNat=gl?(gl.native||gl.en||gl.alias||''):'';
+  const name=gl?(gZh&&gNat&&gZh.toLowerCase()!==gNat.toLowerCase()?`${gZh} ${gNat}`:(gZh||gNat||code)):TN(code);
+  const marketLbl=gl?'專有名詞':(/^\d{4}$/.test(code)?L().tw:L().us);
   document.title=`${name} ${code}｜KaiNotes`;
   const full=items.find(i=>i._doc);
   let extraFor={};
@@ -1221,7 +1225,7 @@ function viewStock(code){
     }));
     if(rows.length) extraFor[full.id]=`<div style="margin-top:12px;display:grid;gap:8px">${rows.slice(0,4).map(r=>`<div style="font-size:15px;line-height:1.5"><span class="lbl lbl-${r.k}" style="display:inline-block;font-size:13px;font-weight:600;border-radius:7px;padding:1px 8px;margin-right:8px">${esc(r.l)}</span>${esc(r.t)}</div>`).join('')}</div>`;
   }
-  app.innerHTML=`<div class="home"><h1 class="large-title" translate="no">${esc(name)}</h1><p class="sub" translate="no">${esc(code)}　${/^\d{4}$/.test(code)?L().tw:L().us}　${L().mentioned(items.length)}</p>
+  app.innerHTML=`<div class="home"><h1 class="large-title" translate="no">${esc(name)}</h1><p class="sub" translate="no">${esc(code)}　${marketLbl}　${L().mentioned(items.length)}</p>${gl&&gl.desc?`<p class="sub" style="margin-top:8px">${esc(gl.desc)}</p>`:''}
   <div class="home-grid" style="margin-top:24px">${items.map(i=>cardHTML(i,{extra:extraFor[i.id]||'',noTk:true})).join('')||`<p class="sub">${L().noMention}</p>`}</div></div>`;
   navTitle.textContent='';
 }
