@@ -1691,12 +1691,14 @@ async function viewAdminTerms(){
     const render=()=>{
       app.innerHTML=`<div class="home"><div class="terms-bar"><button type="button" class="cap cap-grey" id="closeTermsBtn">關閉</button><h1>名詞管理</h1><button type="button" class="cap cap-accent" id="saveTermsBtn">儲存變更</button></div>
       <div class="seg has-thumb" id="termsSeg" style="margin-bottom:14px"><span class="seg-thumb" aria-hidden="true"></span><button type="button" data-t="stocks" aria-pressed="${tab==='stocks'}">個股 (${stockKeys().length})</button><button type="button" data-t="glossary" aria-pressed="${tab==='glossary'}">專有名詞 (${Object.keys(gloss).length})</button></div>
-      <div class="bm-search-wrap"><input type="text" class="bm-search" id="tSearch" value="${esc(q)}" placeholder="搜尋代號、原文或中英文名稱（加雙引號 &quot;&quot; 完全比對）…"></div>
+      <div class="bm-search-wrap"><input type="text" class="bm-search" id="tSearch" value="${esc(q)}" placeholder="搜尋代號、原文或中英文名稱（加雙引號 &quot;&quot; 完全比對）…"><button type="button" class="bm-clear" id="tClear" ${q?'':'hidden'} aria-label="清除搜尋">✕</button></div>
       <div class="terms-add-box"><p class="terms-add-title">${tab==='stocks'?'新增個股':'新增專有名詞'}</p><div class="terms-row ${tab==='glossary'?'is-gloss':''}" id="termsAddRow"><input id="newK" placeholder="${tab==='stocks'?'代號 (必填，如 NVDA)':'縮寫 / 關鍵字 (必填)'}"><input id="newNative" placeholder="原文名稱（必填）"><input id="newZh" placeholder="中文名稱"><input id="newEn" placeholder="英文名稱">${tab==='glossary'?'<input id="newExtra" placeholder="說明文字">':''}<button type="button" class="cap cap-accent" id="addTermBtn" disabled>新增</button></div></div>
       <div id="termsList"></div></div>`;
       app.querySelector('#closeTermsBtn').onclick=()=>history.length>1?history.back():navTo('/');
       bindSeg(app.querySelector('#termsSeg'),b=>{if(b.dataset.t!==tab){tab=b.dataset.t;limit=100;render();}});
-      app.querySelector('#tSearch').oninput=e=>{q=e.target.value;limit=100;renderRows()};
+      const tSearch=app.querySelector('#tSearch'), tClear=app.querySelector('#tClear');
+      tSearch.oninput=e=>{q=e.target.value;tClear.hidden=!q;limit=100;renderRows()};
+      tClear.onclick=()=>{q='';tSearch.value='';tClear.hidden=true;limit=100;renderRows();tSearch.focus()};
       const newK=app.querySelector('#newK'), newNat=app.querySelector('#newNative'), addBtn=app.querySelector('#addTermBtn');
       const syncAddBtn=()=>{addBtn.disabled=!(newK.value.trim()&&newNat.value.trim());};
       newK.oninput=syncAddBtn; newNat.oninput=syncAddBtn;
