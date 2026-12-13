@@ -1171,7 +1171,8 @@ function viewNotes(filter,bookmarksOnly){
      sent.style.display=rendered<curList.length?'block':'none';
    };
    const renderList=v=>{
-     const sd=app.querySelector('#showDd'); if(sd) sd.style.display=(v==='all'||v==='podcast-notes')?'':'none';
+     const sd=app.querySelector('#showDd'); if(sd) sd.style.display=(v==='podcast-notes')?'':'none';
+     if(v!=='podcast-notes') selShow='';
      const bms=bookmarksOnly?new Set(getBookmarks()):null;
      const all=allItems();
      curList=all.filter(i=>{
