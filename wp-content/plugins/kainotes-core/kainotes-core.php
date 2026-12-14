@@ -591,10 +591,13 @@ add_action('rest_api_init', function () {
                 $uid = wp_create_user($login, wp_generate_password(24, true, true), $email);
                 if (is_wp_error($uid)) return $uid;
                 wp_update_user(['ID' => $uid, 'display_name' => sanitize_text_field($info['name'] ?? $login)]);
-                if (!empty($info['picture'])) update_user_meta($uid, 'kn_avatar', esc_url_raw($info['picture']));
+                if (!empty($info['picture'])) {
+                    update_user_meta($uid, 'kn_google_avatar', esc_url_raw($info['picture']));
+                    update_user_meta($uid, 'kn_avatar_mode', 'google');
+                }
                 $user = get_user_by('id', $uid);
-            } elseif (!empty($info['picture']) && !get_user_meta($user->ID, 'kn_avatar', true)) {
-                update_user_meta($user->ID, 'kn_avatar', esc_url_raw($info['picture']));
+            } elseif (!empty($info['picture'])) {
+                update_user_meta($user->ID, 'kn_google_avatar', esc_url_raw($info['picture']));
             }
             wp_set_current_user($user->ID);
             wp_set_auth_cookie($user->ID, true, is_ssl());
