@@ -289,7 +289,7 @@ function sparkPath(v,prev){
 function openQuotes(tickers){
   const T=L(); const sub=document.getElementById('quoteSub');
   const list=(tickers||[]).filter(t=>!isNonStock(t));
-  const tw=list.filter(isTW), jp=list.filter(t=>/\.T$/i.test(t)), kr=list.filter(t=>/\.(KS|KQ)$/i.test(t)), hk=list.filter(t=>/\.HK$/i.test(t)), cn=list.filter(t=>/\.(SZ|SS)$/i.test(t)), us=list.filter(t=>!isTW(t)&&!/\.(T|KS|KQ|HK|SZ|SS)$/i.test(t));
+  const tw=list.filter(isTW), jp=list.filter(t=>/\.T$/i.test(t)), kr=list.filter(t=>/\.(KS|KQ)$/i.test(t)), hk=list.filter(t=>/\.HK$/i.test(t)), cn=list.filter(t=>/\.(SZ|SS|SH)$/i.test(t)), us=list.filter(t=>!isTW(t)&&!/\.(T|KS|KQ|HK|SZ|SS|SH)$/i.test(t));
   const adm=S.admin;
   if(!SHOW_QUOTES){
     sub.textContent=''; sub.hidden=true;
