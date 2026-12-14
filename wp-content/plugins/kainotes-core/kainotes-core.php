@@ -292,10 +292,17 @@ function kn_get_member_info(): array {
         }
     }
 
+    $custom_av = get_user_meta($user->ID, 'kn_avatar', true) ?: '';
+    $google_av = get_user_meta($user->ID, 'kn_google_avatar', true) ?: '';
+    $av_mode = get_user_meta($user->ID, 'kn_avatar_mode', true);
+    if (!$av_mode) $av_mode = $custom_av ? 'custom' : ($google_av ? 'google' : 'gravatar');
+    $grav_av = get_avatar_url($user->ID, ['size' => 120]);
+    $eff_av = $av_mode === 'custom' ? ($custom_av ?: $grav_av) : ($av_mode === 'google' ? ($google_av ?: $grav_av) : $grav_av);
+
     return [
         'member' => 'member',
         'name' => $user->display_name,
-        'avatar' => get_user_meta($user->ID, 'kn_avatar', true) ?: get_avatar_url($user->ID, ['size' => 120]),
+        'avatar' => $eff_av,
         'plan' => $is_active ? '月訂閱' : '免費會員',
         'next_charge' => $next_charge,
     ];
