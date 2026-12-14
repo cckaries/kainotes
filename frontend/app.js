@@ -1146,7 +1146,7 @@ function viewNotes(filter,bookmarksOnly){
   {const listEl=app.querySelector('#homeList'), sent=app.querySelector('#homeSentinel'), dcEl=app.querySelector('#dateCustom'), dFrom=app.querySelector('#dateFrom'), dTo=app.querySelector('#dateTo'), qEl=app.querySelector('#bmSearch'), qClr=app.querySelector('#bmClear');
    const stKey=bookmarksOnly?'kn_bm_state':'kn_notes_state';
    const saved=(()=>{try{return JSON.parse(sessionStorage.getItem(stKey)||'null')}catch(_){return null}})();
-   const PAGE=10; let curList=[], rendered=0, io=null, dateRange=(saved&&saved.dateRange)||'all', selShow=(saved&&saved.show)||'', selTopic=(saved&&saved.topic)||'', q=(saved&&saved.q)||'';
+   const PAGE=50; let curList=[], rendered=0, io=null, dateRange=(saved&&saved.dateRange)||'all', selShow=(saved&&saved.show)||'', selTopic=(saved&&saved.topic)||'', q=(saved&&saved.q)||'';
    const urlParams=new URLSearchParams(location.search);
    if(urlParams.get('reset')==='1'){
      try{sessionStorage.removeItem(stKey);}catch(_){}
