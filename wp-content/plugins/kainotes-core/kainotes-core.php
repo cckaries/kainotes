@@ -618,11 +618,19 @@ add_action('rest_api_init', function () {
             'callback' => function () {
                 $u = wp_get_current_user();
                 $custom_av = get_user_meta($u->ID, 'kn_avatar', true) ?: '';
+                $google_av = get_user_meta($u->ID, 'kn_google_avatar', true) ?: '';
+                $mode = get_user_meta($u->ID, 'kn_avatar_mode', true);
+                if (!$mode) $mode = $custom_av ? 'custom' : ($google_av ? 'google' : 'gravatar');
+                $grav_av = get_avatar_url($u->ID);
+                $eff_av = $mode === 'custom' ? ($custom_av ?: $grav_av) : ($mode === 'google' ? ($google_av ?: $grav_av) : $grav_av);
                 return rest_ensure_response([
                     'name' => $u->display_name,
                     'email' => $u->user_email,
-                    'avatar' => $custom_av ?: get_avatar_url($u->ID),
+                    'avatar' => $eff_av,
                     'custom_avatar' => $custom_av,
+                    'google_avatar' => $google_av ?: $grav_av,
+                    'gravatar_avatar' => $grav_av,
+                    'avatar_mode' => $mode,
                     'is_admin' => current_user_can('manage_options'),
                 ]);
             },
@@ -661,17 +669,26 @@ add_action('rest_api_init', function () {
                     }
                 }
                 wp_update_user($upd);
+                if (isset($b['avatar_mode']) && in_array($b['avatar_mode'], ['google', 'gravatar', 'custom'], true)) {
+                    update_user_meta($u->ID, 'kn_avatar_mode', $b['avatar_mode']);
+                }
                 if (isset($b['avatar'])) {
                     $av = trim((string) $b['avatar']);
                     if ($av === '') delete_user_meta($u->ID, 'kn_avatar');
                     else update_user_meta($u->ID, 'kn_avatar', esc_url_raw($av));
                 }
                 $u = get_userdata($u->ID);
+                $mode = get_user_meta($u->ID, 'kn_avatar_mode', true) ?: 'gravatar';
+                $custom_av = get_user_meta($u->ID, 'kn_avatar', true) ?: '';
+                $google_av = get_user_meta($u->ID, 'kn_google_avatar', true) ?: '';
+                $grav_av = get_avatar_url($u->ID);
+                $eff_av = $mode === 'custom' ? ($custom_av ?: $grav_av) : ($mode === 'google' ? ($google_av ?: $grav_av) : $grav_av);
                 return rest_ensure_response([
                     'ok' => true,
                     'name' => $u->display_name,
                     'email' => $u->user_email,
-                    'avatar' => get_user_meta($u->ID, 'kn_avatar', true) ?: get_avatar_url($u->ID),
+                    'avatar' => $eff_av,
+                    'avatar_mode' => $mode,
                 ]);
             },
         ],
