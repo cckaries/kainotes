@@ -342,7 +342,7 @@ add_action('rest_api_init', function () {
                 $posts = get_posts([
                     'post_type' => 'kn_note',
                     'post_status' => 'publish',
-                    'posts_per_page' => 100,
+                    'posts_per_page' => -1,
                     'orderby' => 'date',
                     'order' => 'DESC',
                 ]);
