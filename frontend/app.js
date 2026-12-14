@@ -1604,7 +1604,7 @@ async function viewProfile(){
   vBtn.onclick=()=>{
     const targetMail=mailIn.value.trim();
     if(!targetMail||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetMail)){toast('請先輸入有效的 Email');return;}
-    const cid=KN_API.google_client_id;
+    const cid=KN_API.google_client_id||'873820390185-0e63kcff6jbmjbe8te3o6novh9c1o3gn.apps.googleusercontent.com';
     if(!cid){toast('尚未設定 Google 用戶端 ID');return;}
     const runVerify=()=>{
       google.accounts.id.initialize({client_id:cid,callback:resp=>{
