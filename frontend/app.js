@@ -1546,7 +1546,7 @@ async function viewProfile(){
     <div class="pf-card">
       <div class="pf-card-h">帳號資訊</div>
       <div class="pf-row"><label for="pfName">顯示名稱</label><input id="pfName" class="pf-in" value="${esc(prof.name)}" placeholder="輸入顯示名稱"></div>
-      <div class="pf-row"><label for="pfEmail">Email</label><input id="pfEmail" type="email" class="pf-in" value="${esc(prof.email)}" placeholder="name@example.com"></div>
+      <div class="pf-row"><label for="pfEmail">Email</label><input id="pfEmail" type="email" class="pf-in" value="${esc(prof.email)}" disabled style="opacity:.65;cursor:not-allowed"></div>
       <div class="pf-row" style="align-items:start"><label for="pfAvatar" style="padding-top:10px">大頭貼網址</label><div><input id="pfAvatar" type="url" class="pf-in" value="${esc(prof.avatar||'')}" placeholder="貼上圖片網址，或留空使用預設／Gravatar"><p class="pf-tip">為節省系統空間，目前不開放上傳圖片檔案。您可直接至 <a href="https://myaccount.google.com/personal-info" target="_blank" rel="noopener noreferrer">Google 帳號</a> 或 <a href="https://gravatar.com/" target="_blank" rel="noopener noreferrer">Gravatar</a> 更換大頭貼（留空此欄即自動套用 Gravatar），或貼上公開圖片網址。</p></div></div>
       <div class="pf-foot"><button type="button" class="cap cap-accent" id="pfSave">儲存變更</button></div>
     </div>
@@ -1561,10 +1561,18 @@ async function viewProfile(){
   const avIn=app.querySelector('#pfAvatar'), avImg=app.querySelector('#pfAvPrev');
   avIn.oninput=()=>{avImg.src=avIn.value.trim()||fallbackAv;};
   avImg.onerror=()=>{avImg.src=fallbackAv;};
+  avImg.onclick=()=>{
+    const lb=document.createElement('div'); lb.className='pf-lb';
+    lb.innerHTML=`<img src="${esc(avImg.src)}" alt="">`;
+    const close=()=>{lb.remove();document.removeEventListener('keydown',onEsc);};
+    const onEsc=e=>{if(e.key==='Escape')close();};
+    lb.onclick=close; document.addEventListener('keydown',onEsc);
+    document.body.append(lb);
+  };
   app.querySelector('#pfSave').onclick=async()=>{
     const btn=app.querySelector('#pfSave'); btn.disabled=true;
     try{
-      const r=await fetch(KN_API.base+'/profile',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce},body:JSON.stringify({name:app.querySelector('#pfName').value.trim(),email:app.querySelector('#pfEmail').value.trim(),avatar:avIn.value.trim()})});
+      const r=await fetch(KN_API.base+'/profile',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce},body:JSON.stringify({name:app.querySelector('#pfName').value.trim(),avatar:avIn.value.trim()})});
       const res=await r.json().catch(()=>({}));
       if(r.ok){
         if(res.name) app.querySelector('#pfHeadName').textContent=res.name;
