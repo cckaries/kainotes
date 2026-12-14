@@ -623,7 +623,13 @@ function renderSection(s,doc){
       list.append(row);
     });
     tbl.replaceWith(list); sec.append(...box.childNodes);
-  } else if(s.kind==='topic'&&[...box.querySelectorAll('h3,h4')].some(h=>VIEW[h.textContent.replace(/^[\s\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+/u,'').trim()])){
+  } else if(s.kind==='topic'){
+    const vRe=/^[\s\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]*(?:<[^>]+>)*\s*(利多|利利多|利空|利利空|中立|分歧|建議|小結|Bullish|Bearish|Neutral|Divergence|Advice|Takeaway)\s*(?:<[^>]+>)*\s*[：:]\s*/u;
+    box.querySelectorAll('ul > li').forEach(li=>{
+      const m=li.textContent.match(/^[\s\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]*(利多|利利多|利空|利利空|中立|分歧|建議|小結|Bullish|Bearish|Neutral|Divergence|Advice|Takeaway)\s*[：:]\s*/u);
+      if(m){const h=document.createElement('h3');h.textContent=m[1];const ul=document.createElement('ul');const nli=document.createElement('li');nli.innerHTML=li.innerHTML.replace(vRe,'');ul.append(nli);li.parentNode.insertBefore(h,li);li.parentNode.insertBefore(ul,li);li.remove();}
+    });
+    if([...box.querySelectorAll('h3,h4')].some(h=>VIEW[h.textContent.replace(/^[\s\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+/u,'').trim()])){
     sec.innerHTML=h2; let card=null; const charts=[];
     [...box.childNodes].forEach(n=>{
       if(n.nodeType!==1){ if(n.textContent.trim()) (card||sec).append(n); return; }
