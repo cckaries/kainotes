@@ -206,8 +206,12 @@ main{max-width:1120px;margin:0 auto;padding-bottom:calc(48px + env(safe-area-ins
 .pf-wrap{max-width:640px;margin:0 auto;padding-bottom:40px}
 .pf-head{display:flex;align-items:center;gap:18px;padding:20px 22px;background:var(--bg2);border:1px solid var(--sep);border-radius:18px;margin-bottom:18px}
 .pf-av{width:68px;height:68px;border-radius:50%;object-fit:cover;border:1px solid var(--sep);background:var(--bg);flex:none;cursor:zoom-in}
-.pf-lb{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
-.pf-lb img{max-width:min(360px,86vw);max-height:86vh;border-radius:50%;object-fit:cover;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.pf-lb{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;padding:24px;touch-action:none;overflow:hidden}
+.pf-lb img{width:auto;height:auto;max-width:92vw;max-height:80vh;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5);transform-origin:center center;transition:transform .08s ease-out;user-select:none;-webkit-user-drag:none}
+.pf-lb-close{position:fixed;top:max(16px,env(safe-area-inset-top,0px));right:16px;z-index:101;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(30,30,34,.85);color:#fff;font-size:18px;display:grid;place-items:center;cursor:pointer}
+.pf-lb-bar{position:fixed;bottom:max(20px,env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:101;display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:rgba(30,30,34,.85);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:13px}
+.pf-lb-bar input[type=range]{width:130px;accent-color:var(--accent)}
+.pf-foot .cap:disabled{opacity:.42;cursor:default}
 .pf-id{min-width:0;flex:1}
 .pf-id-name{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:0 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pf-role{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--sep);color:var(--ink2)}

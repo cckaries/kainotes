@@ -633,7 +633,31 @@ add_action('rest_api_init', function () {
                 $b = $req->get_json_params();
                 $upd = ['ID' => $u->ID];
                 if (isset($b['name'])) $upd['display_name'] = sanitize_text_field($b['name']);
-                if (isset($b['email']) && is_email($b['email'])) $upd['user_email'] = sanitize_email($b['email']);
+                if (isset($b['email'])) {
+                    $new_email = sanitize_email($b['email']);
+                    if ($new_email && strcasecmp($new_email, $u->user_email) !== 0) {
+                        if (!is_email($new_email)) {
+                            return new WP_Error('bad_email', 'Email 格式不正確', ['status' => 400]);
+                        }
+                        $cred = trim((string) ($b['google_credential'] ?? ''));
+                        if (!$cred) {
+                            return new WP_Error('verify_required', '變更 Email 需先透過新信箱的 Google 帳號驗證', ['status' => 400]);
+                        }
+                        $res = wp_remote_get('https://oauth2.googleapis.com/tokeninfo?id_token=' . rawurlencode($cred), ['timeout' => 10]);
+                        $info = !is_wp_error($res) ? json_decode(wp_remote_retrieve_body($res), true) : null;
+                        if (empty($info['email']) || ($info['email_verified'] ?? '') !== 'true' || strcasecmp($info['email'], $new_email) !== 0) {
+                            return new WP_Error('email_mismatch', 'Google 驗證信箱與輸入的新 Email 不符', ['status' => 400]);
+                        }
+                        if (defined('KN_GOOGLE_CLIENT_ID') && KN_GOOGLE_CLIENT_ID && ($info['aud'] ?? '') !== KN_GOOGLE_CLIENT_ID) {
+                            return new WP_Error('bad_aud', 'Google 用戶端驗證失敗', ['status' => 403]);
+                        }
+                        $existing = email_exists($new_email);
+                        if ($existing && (int) $existing !== (int) $u->ID) {
+                            return new WP_Error('email_taken', '此 Email 已被其他 KaiNotes 帳號使用', ['status' => 409]);
+                        }
+                        $upd['user_email'] = $new_email;
+                    }
+                }
                 wp_update_user($upd);
                 if (isset($b['avatar'])) {
                     $av = trim((string) $b['avatar']);

@@ -1546,9 +1546,9 @@ async function viewProfile(){
     <div class="pf-card">
       <div class="pf-card-h">帳號資訊</div>
       <div class="pf-row"><label for="pfName">顯示名稱</label><input id="pfName" class="pf-in" value="${esc(prof.name)}" placeholder="輸入顯示名稱"></div>
-      <div class="pf-row"><label for="pfEmail">Email</label><input id="pfEmail" type="email" class="pf-in" value="${esc(prof.email)}" disabled style="opacity:.65;cursor:not-allowed"></div>
+      <div class="pf-row" style="align-items:start"><label for="pfEmail" style="padding-top:10px">Email</label><div><input id="pfEmail" type="email" class="pf-in" value="${esc(prof.email)}" placeholder="name@example.com"><div id="pfEmailVerify" hidden style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="pfVerifyMsg" class="pf-tip" style="margin:0">變更 Email 需先透過新信箱的 Google 帳號驗證</span><button type="button" class="cap" id="pfVerifyBtn" style="min-height:32px;padding:0 12px;font-size:13px">使用 Google 驗證</button></div></div></div>
       <div class="pf-row" style="align-items:start"><label for="pfAvatar" style="padding-top:10px">大頭貼網址</label><div><input id="pfAvatar" type="url" class="pf-in" value="${esc(prof.avatar||'')}" placeholder="貼上圖片網址，或留空使用預設／Gravatar"><p class="pf-tip">為節省系統空間，目前不開放上傳圖片檔案。您可直接至 <a href="https://myaccount.google.com/personal-info" target="_blank" rel="noopener noreferrer">Google 帳號</a> 或 <a href="https://gravatar.com/" target="_blank" rel="noopener noreferrer">Gravatar</a> 更換大頭貼（留空此欄即自動套用 Gravatar），或貼上公開圖片網址。</p></div></div>
-      <div class="pf-foot"><button type="button" class="cap cap-accent" id="pfSave">儲存變更</button></div>
+      <div class="pf-foot"><button type="button" class="cap cap-accent" id="pfSave" disabled>儲存變更</button></div>
     </div>
     <div class="pf-card">
       <div class="pf-card-h">帳號安全</div>
@@ -1558,30 +1558,79 @@ async function viewProfile(){
       </div>
     </div>
   </div>`;
-  const avIn=app.querySelector('#pfAvatar'), avImg=app.querySelector('#pfAvPrev');
-  avIn.oninput=()=>{avImg.src=avIn.value.trim()||fallbackAv;};
+  const nameIn=app.querySelector('#pfName'), mailIn=app.querySelector('#pfEmail'), avIn=app.querySelector('#pfAvatar'), avImg=app.querySelector('#pfAvPrev'), saveBtn=app.querySelector('#pfSave');
+  const vBox=app.querySelector('#pfEmailVerify'), vMsg=app.querySelector('#pfVerifyMsg'), vBtn=app.querySelector('#pfVerifyBtn');
+  let origName=prof.name||'', origEmail=prof.email||'', origAv=prof.avatar||'', verifiedCred='', verifiedFor='';
+  const syncSave=()=>{
+    const n=nameIn.value.trim(), m=mailIn.value.trim(), a=avIn.value.trim();
+    const mailChanged=m.toLowerCase()!==origEmail.toLowerCase();
+    vBox.hidden=!mailChanged;
+    if(mailChanged){
+      const ok=verifiedCred&&verifiedFor.toLowerCase()===m.toLowerCase();
+      vMsg.textContent=ok?'✓ 已通過 Google 驗證':'變更 Email 需先透過新信箱的 Google 帳號驗證';
+      vMsg.style.color=ok?'var(--accent)':'';
+      vBtn.hidden=ok;
+    }
+    const dirty=(n!==origName||mailChanged||a!==origAv);
+    saveBtn.disabled=!dirty||(mailChanged&&!(verifiedCred&&verifiedFor.toLowerCase()===m.toLowerCase()));
+  };
+  nameIn.oninput=syncSave;
+  mailIn.oninput=()=>{if(mailIn.value.trim().toLowerCase()!==verifiedFor.toLowerCase()){verifiedCred='';verifiedFor='';}syncSave();};
+  avIn.oninput=()=>{avImg.src=avIn.value.trim()||fallbackAv;syncSave();};
   avImg.onerror=()=>{avImg.src=fallbackAv;};
+  vBtn.onclick=()=>{
+    const targetMail=mailIn.value.trim();
+    if(!targetMail||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetMail)){toast('請先輸入有效的 Email');return;}
+    const cid=KN_API.google_client_id;
+    if(!cid){toast('尚未設定 Google 用戶端 ID');return;}
+    const runVerify=()=>{
+      google.accounts.id.initialize({client_id:cid,callback:resp=>{
+        if(!resp||!resp.credential){toast('Google 驗證失敗');return;}
+        try{
+          const pl=JSON.parse(atob(resp.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+          if((pl.email||'').toLowerCase()!==targetMail.toLowerCase()){toast(`請使用 ${targetMail} 的 Google 帳號驗證（目前登入為 ${pl.email||''}）`);return;}
+          verifiedCred=resp.credential; verifiedFor=targetMail; syncSave(); toast('已完成 Google 驗證，請點擊儲存變更');
+        }catch(_){toast('無法解析驗證資訊');}
+      }});
+      google.accounts.id.prompt(n=>{if(n.isNotDisplayed()||n.isSkippedMoment())toast('請允許瀏覽器彈出 Google 驗證視窗');});
+    };
+    if(window.google&&google.accounts&&google.accounts.id) runVerify();
+    else{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=runVerify;s.onerror=()=>toast('無法載入 Google 驗證');document.head.appendChild(s);}
+  };
   avImg.onclick=()=>{
+    let scale=1, pinchD=0;
     const lb=document.createElement('div'); lb.className='pf-lb';
-    lb.innerHTML=`<img src="${esc(avImg.src)}" alt="">`;
+    lb.innerHTML=`<button type="button" class="pf-lb-close" aria-label="關閉">✕</button><img src="${esc(avImg.src)}" alt=""><div class="pf-lb-bar"><span>縮放</span><input type="range" min="0.5" max="4" step="0.05" value="1"><span class="pf-lb-pct">100%</span></div>`;
+    const img=lb.querySelector('img'), rng=lb.querySelector('input'), pct=lb.querySelector('.pf-lb-pct');
+    const setScale=v=>{scale=Math.min(4,Math.max(0.5,v));img.style.transform=`scale(${scale})`;rng.value=String(scale);pct.textContent=Math.round(scale*100)+'%';};
     const close=()=>{lb.remove();document.removeEventListener('keydown',onEsc);};
     const onEsc=e=>{if(e.key==='Escape')close();};
-    lb.onclick=close; document.addEventListener('keydown',onEsc);
+    lb.querySelector('.pf-lb-close').onclick=close;
+    lb.onclick=e=>{if(e.target===lb)close();};
+    rng.oninput=e=>setScale(parseFloat(e.target.value));
+    lb.addEventListener('wheel',e=>{e.preventDefault();setScale(scale*(e.deltaY<0?1.1:0.9));},{passive:false});
+    lb.addEventListener('touchstart',e=>{if(e.touches.length===2){pinchD=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);}},{passive:true});
+    lb.addEventListener('touchmove',e=>{if(e.touches.length===2&&pinchD>0){e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);setScale(scale*(d/pinchD));pinchD=d;}},{passive:false});
+    document.addEventListener('keydown',onEsc);
     document.body.append(lb);
   };
-  app.querySelector('#pfSave').onclick=async()=>{
-    const btn=app.querySelector('#pfSave'); btn.disabled=true;
+  saveBtn.onclick=async()=>{
+    saveBtn.disabled=true;
     try{
-      const r=await fetch(KN_API.base+'/profile',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce},body:JSON.stringify({name:app.querySelector('#pfName').value.trim(),avatar:avIn.value.trim()})});
+      const payload={name:nameIn.value.trim(),avatar:avIn.value.trim()};
+      if(mailIn.value.trim().toLowerCase()!==origEmail.toLowerCase()){payload.email=mailIn.value.trim();payload.google_credential=verifiedCred;}
+      const r=await fetch(KN_API.base+'/profile',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-WP-Nonce':KN_API.nonce},body:JSON.stringify(payload)});
       const res=await r.json().catch(()=>({}));
       if(r.ok){
-        if(res.name) app.querySelector('#pfHeadName').textContent=res.name;
-        if(res.email!==undefined) app.querySelector('#pfHeadMail').textContent=res.email;
+        origName=res.name||nameIn.value.trim(); origEmail=res.email||origEmail; origAv=avIn.value.trim();
+        verifiedCred=''; verifiedFor='';
+        app.querySelector('#pfHeadName').textContent=origName;
+        app.querySelector('#pfHeadMail').textContent=origEmail;
         if(res.avatar) avImg.src=res.avatar;
-        if(S.me){S.me.name=res.name||S.me.name;S.me.avatar=res.avatar||S.me.avatar;if(typeof renderAcct==='function')renderAcct();}
+        if(S.me){S.me.name=origName;S.me.avatar=res.avatar||S.me.avatar;if(typeof renderAcct==='function')renderAcct();}
         toast('已更新個人資料');
       }else toast(res.message||'更新失敗，請先登入');
-    }finally{btn.disabled=false;}
+    }finally{syncSave();}
   };
   app.querySelector('#pfDelete')?.addEventListener('click',async()=>{
     if(!confirm('確定要永久刪除您的 KaiNotes 帳號嗎？此操作無法復原。')) return;
