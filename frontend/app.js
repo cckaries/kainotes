@@ -1586,7 +1586,13 @@ async function viewProfile(){
     const dirty=(n!==origName||mailChanged||avMode!==origMode||(avMode==='custom'&&a!==origAv));
     saveBtn.disabled=!dirty||(mailChanged&&!(verifiedCred&&verifiedFor.toLowerCase()===m.toLowerCase()));
   };
-  bindSeg(app.querySelector('#pfAvSeg'),b=>{avMode=b.dataset.m;syncAvUI();syncSave();});
+  const avSegApi=bindSeg(app.querySelector('#pfAvSeg'),b=>{
+    avMode=b.dataset.m;
+    app.querySelectorAll('#pfAvSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    avSegApi.place(b);
+    syncAvUI();
+    syncSave();
+  });
   syncAvUI();
   nameIn.oninput=syncSave;
   mailIn.oninput=()=>{if(mailIn.value.trim().toLowerCase()!==verifiedFor.toLowerCase()){verifiedCred='';verifiedFor='';}syncSave();};
