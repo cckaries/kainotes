@@ -203,11 +203,14 @@ function switchTheme(){
   if(!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches){ applyPalette(); applyTheme(); redrawCharts(); return; }
   document.startViewTransition(apply).finished.finally(done);
 }
-document.querySelectorAll('[data-set]').forEach(g=>g.addEventListener('click',e=>{
-  const b=e.target.closest('button'); if(!b) return;
-  const k=g.dataset.set; S[k]=b.dataset.v; store.set(k,S[k]); if(k==='theme') switchTheme(); else applyTheme();
-  if(k==='cut'||k==='member'||k==='lang'){ const y=scrollY; route(); if(k==='lang') scrollTo(0,0); else scrollTo(0,y); }
-}));
+document.querySelectorAll('[data-set]').forEach(g=>{
+  if(g.id==='themeSeg') return;
+  g.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    const k=g.dataset.set; S[k]=b.dataset.v; store.set(k,S[k]); if(k==='theme') switchTheme(); else applyTheme();
+    if(k==='cut'||k==='member'||k==='lang'){ const y=scrollY; route(); if(k==='lang') scrollTo(0,0); else scrollTo(0,y); }
+  });
+});
 
 /* ---------- sheets & toast ---------- */
 const scrim=document.getElementById('scrim');
@@ -217,7 +220,7 @@ function hideSheet(){ if(!openSheet) return; openSheet.classList.remove('on'); s
 scrim.addEventListener('click',hideSheet);
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',hideSheet));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideSheet()});
-document.getElementById('settingsBtn').addEventListener('click',()=>showSheet('settingsSheet'));
+document.getElementById('settingsBtn').addEventListener('click',()=>{showSheet('settingsSheet');if(typeof themeSegApi!=='undefined')requestAnimationFrame(()=>themeSegApi.sync());});
 document.getElementById('adminBtn').addEventListener('click',()=>showSheet('adminSheet'));
 /* account: guest → person icon; signed in → avatar (live site: WordPress profile photo) */
 const AVATAR="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><rect width="60" height="60" fill="#dec7f6"/><text x="30" y="39" font-family="-apple-system,Helvetica,sans-serif" font-size="26" font-weight="600" text-anchor="middle" fill="#5b3d8a">K</text></svg>');
@@ -227,7 +230,7 @@ function renderAcct(){
   const shTitle=document.querySelector('#acctSheet h3, #acctSheet .sheet-head h2'); if(shTitle) shTitle.textContent='會員';
   document.getElementById('acctBody').innerHTML=m
     ?`<div class="acct-head"><img src="${esc(S.me?.avatar||AVATAR)}" alt=""><div><b>${esc(S.me?.name||'Kai')}</b><small>${esc(S.me?(S.me.plan||'')+(S.me.next_charge?` · 下次扣款 ${fmtDate(S.me.next_charge,false)}`:''):'月訂閱 · 下次扣款 1月2日')}</small></div></div>
-      <ul class="acct-list"><li><button data-a="profile">個人資料${ICON.chev}</button></li></ul>
+      <ul class="acct-list"><li><button data-a="profile">帳號設定${ICON.chev}</button></li></ul>
       <ul class="acct-list"><li><button data-a="bookmarks">我的收藏</button></li><li><button data-a="out" class="accent">登出</button></li></ul>`
     :`<div class="acct-cta"><p>登入後即可閱讀完整筆記並管理個人收藏。</p><button class="cap cap-accent" data-a="login">登入</button></div>`;
 }
@@ -840,6 +843,8 @@ function bindSeg(seg,onSelect){
   return {sync,place};
 }
 const edSegApi=bindSeg(document.getElementById('edTabs'),b=>setEdTab(b.dataset.edTab));
+const themeSegEl=document.getElementById('themeSeg');
+const themeSegApi=themeSegEl?bindSeg(themeSegEl,b=>{S.theme=b.dataset.v;store.set('theme',S.theme);themeSegEl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));themeSegApi.place(b);switchTheme();}):null;
 /* ---------- editorial editor, live preview & revision history ---------- */
 let curArtId=null, pendingRevIdx=null, prevTimer=null, scrollSyncLock=false, edOrigMd='';
 const loadJson=(k,d)=>{try{return JSON.parse(sessionStorage.getItem(k)||'null')||d}catch(_){return d}};
@@ -1524,9 +1529,9 @@ function openLoginModal(){
 }
 function viewLogin(){ viewHome(); openLoginModal(); }
 async function viewProfile(){
-  document.title='個人資料｜KaiNotes';
+  document.title='帳號設定｜KaiNotes';
   if(api.on()&&S.member==='guest'){
-    app.innerHTML=`<div class="home pf-wrap"><h1 class="large-title">個人資料</h1><div class="pf-card" style="padding:28px 24px;text-align:center"><p style="margin:0 0 16px;color:var(--ink2)">請先登入 KaiNotes 以管理您的個人資料。</p><button type="button" class="cap cap-accent" id="pfLoginBtn">登入 / 註冊</button></div></div>`;
+    app.innerHTML=`<div class="home pf-wrap"><h1 class="large-title">帳號設定</h1><div class="pf-card" style="padding:28px 24px;text-align:center"><p style="margin:0 0 16px;color:var(--ink2)">請先登入 KaiNotes 以管理您的帳號設定。</p><button type="button" class="cap cap-accent" id="pfLoginBtn">登入 / 註冊</button></div></div>`;
     app.querySelector('#pfLoginBtn').onclick=()=>openLoginModal();
     navTitle.textContent='';
     return;
@@ -1536,25 +1541,23 @@ async function viewProfile(){
   if(api.on()&&S.member!=='guest'){try{const r=await fetch(KN_API.base+'/profile',{credentials:'include',headers:{'X-WP-Nonce':KN_API.nonce}});if(r.ok)prof=await r.json();}catch(_){}}
   const isAdm=!!(prof.is_admin||S.admin);
   const avMode0=prof.avatar_mode||'gravatar';
-  app.innerHTML=`<div class="home pf-wrap"><h1 class="large-title" style="margin-bottom:20px">個人資料</h1>
-    <div class="pf-head">
+  app.innerHTML=`<div class="home pf-wrap"><h1 class="large-title" style="margin-bottom:12px">帳號設定</h1>
+    <div class="pf-hero">
       <img class="pf-av" id="pfAvPrev" src="${esc(prof.avatar||fallbackAv)}" alt="">
-      <div class="pf-id">
-        <div class="pf-id-name"><span id="pfHeadName">${esc(prof.name)}</span><span class="pf-role ${isAdm?'adm':''}">${isAdm?'管理員':'會員'}</span></div>
-        <div class="pf-id-mail" id="pfHeadMail">${esc(prof.email)}</div>
-      </div>
+      <div class="pf-id-name"><span id="pfHeadName">${esc(prof.name)}</span><span class="pf-role ${isAdm?'adm':''}">${isAdm?'管理員':'會員'}</span></div>
+      <div class="pf-id-mail" id="pfHeadMail">${esc(prof.email)}</div>
     </div>
+    <p class="pf-sec-t">帳號資訊</p>
     <div class="pf-card">
-      <div class="pf-card-h">帳號資訊</div>
       <div class="pf-row"><label for="pfName">顯示名稱</label><input id="pfName" class="pf-in" value="${esc(prof.name)}" placeholder="輸入顯示名稱"></div>
       <div class="pf-row" style="align-items:start"><label for="pfEmail" style="padding-top:10px">Email</label><div><input id="pfEmail" type="email" class="pf-in" value="${esc(prof.email)}" placeholder="name@example.com"><div id="pfEmailVerify" hidden style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="pfVerifyMsg" class="pf-tip" style="margin:0">變更 Email 需先透過新信箱的 Google 帳號驗證</span><button type="button" class="cap" id="pfVerifyBtn" style="min-height:34px;padding:0 12px;font-size:13px;background:var(--bg);border:1px solid var(--sep);color:var(--ink);display:inline-flex;align-items:center;gap:7px"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c1-2.9 3.7-5 6.8-5z"/></svg><span>使用 Google 驗證</span></button></div></div></div>
       <div class="pf-row" style="align-items:start"><label style="padding-top:8px">大頭貼</label><div><div class="seg has-thumb" id="pfAvSeg" style="margin-bottom:10px;touch-action:pan-y;user-select:none"><span class="seg-thumb" aria-hidden="true"></span><button type="button" data-m="google" aria-pressed="${avMode0==='google'}">同步 Google</button><button type="button" data-m="gravatar" aria-pressed="${avMode0==='gravatar'}">同步 Gravatar</button><button type="button" data-m="custom" aria-pressed="${avMode0==='custom'}">自訂網址</button></div><input id="pfAvatar" type="url" class="pf-in" value="${esc(prof.custom_avatar??'')}" placeholder="貼上公開圖片網址" ${avMode0==='custom'?'':'hidden'}><p class="pf-tip" id="pfAvTip"></p></div></div>
       <div class="pf-foot"><button type="button" class="cap cap-accent" id="pfSave" disabled>儲存變更</button></div>
     </div>
+    <p class="pf-sec-t">帳號安全</p>
     <div class="pf-card">
-      <div class="pf-card-h">帳號安全</div>
       <div class="pf-danger">
-        <div><strong style="display:block;font-size:15px;margin-bottom:4px">刪除帳號</strong><p>${isAdm?'管理員帳號受系統保護，無法在此自行刪除。':'永久刪除您的 KaiNotes 帳號與個人資料，此操作無法復原。'}</p></div>
+        <div><strong style="display:block;font-size:14px;margin-bottom:2px">刪除帳號</strong><p>${isAdm?'管理員帳號受系統保護，無法在此自行刪除。':'永久刪除您的 KaiNotes 帳號與個人資料，此操作無法復原。'}</p></div>
         ${isAdm?'':`<button type="button" class="cap cap-danger" id="pfDelete">刪除帳號</button>`}
       </div>
     </div>
