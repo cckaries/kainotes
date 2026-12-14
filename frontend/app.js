@@ -295,8 +295,29 @@ function openQuotes(tickers){
     sub.textContent=''; sub.hidden=true;
     const row=t=>`<div class="qrow qrow-list" style="display:flex;align-items:center;gap:8px"><a style="flex:1;display:flex;align-items:center;justify-content:space-between;text-decoration:none;color:inherit" href="#stock-${slugTk(t)}" translate="no"><span class="qname"><b>${esc(t)}</b><small>${esc(TN2(t))}</small></span>${ICON.chev}</a>${adm?`<button type="button" class="cap" style="padding:4px 10px;min-height:30px;font-size:12px" data-qedit="${esc(t)}">編輯</button><button type="button" class="cap cap-danger" style="padding:4px 10px;min-height:30px;font-size:12px" data-qdel="${esc(t)}">刪除</button>`:''}</div>`;
     const ql=document.getElementById('quoteList');
-    ql.innerHTML=[[T.tw,tw],[T.us,us],['日股',jp],['韓股',kr],['港股',hk],['陸股',cn]].filter(([,a])=>a.length).map(([l,a])=>`<p class="qgrp">${l}</p>${a.map(row).join('')}`).join('');
+    const addBox=adm?`<div style="display:flex;gap:8px;margin-bottom:14px"><input id="qAddIn" class="pf-in" style="flex:1;height:36px" placeholder="輸入已存在代號加入（如 BRK.B）"><button type="button" class="cap cap-accent" id="qAddBtn" style="min-height:36px;padding:0 14px" disabled>加入</button></div>`:'';
+    ql.innerHTML=addBox+([[T.tw,tw],[T.us,us],['日股',jp],['韓股',kr],['港股',hk],['陸股',cn]].filter(([,a])=>a.length).map(([l,a])=>`<p class="qgrp">${l}</p>${a.map(row).join('')}`).join(''));
     if(adm){
+      const qIn=ql.querySelector('#qAddIn'), qBtn=ql.querySelector('#qAddBtn');
+      const syncQBtn=()=>{if(qBtn)qBtn.disabled=!qIn.value.trim();};
+      qIn?.addEventListener('input',syncQBtn);
+      const doQAdd=()=>{
+        const tk=qIn.value.trim().toUpperCase(); if(!tk||!curArtId)return;
+        if(!(NAMES.native[tk]||NAMES.zh[tk]||NAMES.en[tk])){toast('找不到此代號，請先至名詞管理新增');return;}
+        if(list.includes(tk)){toast(tk+' 已在相關個股中');return;}
+        const raw=getRawMd(curArtId);
+        const upd=raw.replace(/^(tickers:\s*\[)([^\]]*)(\])/m,(_,a,mid,c)=>{
+          const items=mid.split(',').map(s=>s.trim()).filter(Boolean);
+          items.push(tk);
+          return a+items.join(', ')+c;
+        });
+        saveNoteRevision(curArtId,upd,'管理員補入相關個股','加入 '+tk);
+        toast('已加入 '+tk);
+        openQuotes([...list,tk]);
+        viewArticle(curArtId);
+      };
+      qBtn?.addEventListener('click',doQAdd);
+      qIn?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doQAdd();}});
       ql.querySelectorAll('[data-qedit]').forEach(b=>b.onclick=()=>{
         const tk=b.dataset.qedit;
         hideSheet();

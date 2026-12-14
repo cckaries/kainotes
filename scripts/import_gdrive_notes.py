@@ -276,7 +276,7 @@ def extract_tickers(md, stock_map, glossary=None):
             found.append(sym)
     # 3. Parenthesized US/global tickers: require explicit suffix, top-cap >=3-char whitelist,
     #    or distinctive company-name match immediately before "(" (no per-word exceptions).
-    for m in re.finditer(r"[（(]([A-Z]{2,5}(?:[.\s]US|\.[A-Z])?)[）)]", md):
+    for m in re.finditer(r"[（(]([A-Z]{1,5}(?:\.[A-Z])?(?:[.\s]US|\.[A-Z])?)[）)]", md):
         raw_sym = m.group(1)
         has_suffix = bool(re.search(r"(?:[.\s]US|\.[A-Z])$", raw_sym, re.I))
         sym = canonical_ticker(raw_sym)
