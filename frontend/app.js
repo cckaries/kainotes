@@ -1546,8 +1546,8 @@ async function viewProfile(){
     <div class="pf-card">
       <div class="pf-card-h">帳號資訊</div>
       <div class="pf-row"><label for="pfName">顯示名稱</label><input id="pfName" class="pf-in" value="${esc(prof.name)}" placeholder="輸入顯示名稱"></div>
-      <div class="pf-row" style="align-items:start"><label for="pfEmail" style="padding-top:10px">Email</label><div><input id="pfEmail" type="email" class="pf-in" value="${esc(prof.email)}" placeholder="name@example.com"><div id="pfEmailVerify" hidden style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="pfVerifyMsg" class="pf-tip" style="margin:0">變更 Email 需先透過新信箱的 Google 帳號驗證</span><button type="button" class="cap" id="pfVerifyBtn" style="min-height:32px;padding:0 12px;font-size:13px">使用 Google 驗證</button></div></div></div>
-      <div class="pf-row" style="align-items:start"><label for="pfAvatar" style="padding-top:10px">大頭貼網址</label><div><input id="pfAvatar" type="url" class="pf-in" value="${esc(prof.avatar||'')}" placeholder="貼上圖片網址，或留空使用預設／Gravatar"><p class="pf-tip">為節省系統空間，目前不開放上傳圖片檔案。您可直接至 <a href="https://myaccount.google.com/personal-info" target="_blank" rel="noopener noreferrer">Google 帳號</a> 或 <a href="https://gravatar.com/" target="_blank" rel="noopener noreferrer">Gravatar</a> 更換大頭貼（留空此欄即自動套用 Gravatar），或貼上公開圖片網址。</p></div></div>
+      <div class="pf-row" style="align-items:start"><label for="pfEmail" style="padding-top:10px">Email</label><div><input id="pfEmail" type="email" class="pf-in" value="${esc(prof.email)}" placeholder="name@example.com"><div id="pfEmailVerify" hidden style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="pfVerifyMsg" class="pf-tip" style="margin:0">變更 Email 需先透過新信箱的 Google 帳號驗證</span><button type="button" class="cap" id="pfVerifyBtn" style="min-height:34px;padding:0 12px;font-size:13px;background:var(--bg);border:1px solid var(--sep);color:var(--ink);display:inline-flex;align-items:center;gap:7px"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c1-2.9 3.7-5 6.8-5z"/></svg><span>使用 Google 驗證</span></button></div></div></div>
+      <div class="pf-row" style="align-items:start"><label for="pfAvatar" style="padding-top:10px">大頭貼網址</label><div><input id="pfAvatar" type="url" class="pf-in" value="${esc(prof.custom_avatar??'')}" placeholder="留空即自動跟隨 Google / Gravatar 頭貼"><div id="pfAvResetWrap" ${(prof.custom_avatar??'')?'':'hidden'} style="margin-top:8px"><button type="button" class="cap" id="pfAvReset" style="min-height:30px;padding:0 12px;font-size:12px;background:var(--bg);border:1px solid var(--sep);color:var(--ink)">恢復跟隨 Google / Gravatar 頭貼</button></div><p class="pf-tip">留空此欄即自動跟隨您的 <a href="https://myaccount.google.com/personal-info" target="_blank" rel="noopener noreferrer">Google 帳號</a>／<a href="https://gravatar.com/" target="_blank" rel="noopener noreferrer">Gravatar</a> 頭貼；若要使用其他圖片，請貼上公開圖片網址。</p></div></div>
       <div class="pf-foot"><button type="button" class="cap cap-accent" id="pfSave" disabled>儲存變更</button></div>
     </div>
     <div class="pf-card">
@@ -1560,9 +1560,11 @@ async function viewProfile(){
   </div>`;
   const nameIn=app.querySelector('#pfName'), mailIn=app.querySelector('#pfEmail'), avIn=app.querySelector('#pfAvatar'), avImg=app.querySelector('#pfAvPrev'), saveBtn=app.querySelector('#pfSave');
   const vBox=app.querySelector('#pfEmailVerify'), vMsg=app.querySelector('#pfVerifyMsg'), vBtn=app.querySelector('#pfVerifyBtn');
-  let origName=prof.name||'', origEmail=prof.email||'', origAv=prof.avatar||'', verifiedCred='', verifiedFor='';
+  let origName=prof.name||'', origEmail=prof.email||'', origAv=prof.custom_avatar??'', verifiedCred='', verifiedFor='';
+  const avResetWrap=app.querySelector('#pfAvResetWrap');
   const syncSave=()=>{
     const n=nameIn.value.trim(), m=mailIn.value.trim(), a=avIn.value.trim();
+    if(avResetWrap) avResetWrap.hidden=!a;
     const mailChanged=m.toLowerCase()!==origEmail.toLowerCase();
     vBox.hidden=!mailChanged;
     if(mailChanged){
@@ -1576,7 +1578,8 @@ async function viewProfile(){
   };
   nameIn.oninput=syncSave;
   mailIn.oninput=()=>{if(mailIn.value.trim().toLowerCase()!==verifiedFor.toLowerCase()){verifiedCred='';verifiedFor='';}syncSave();};
-  avIn.oninput=()=>{avImg.src=avIn.value.trim()||fallbackAv;syncSave();};
+  avIn.oninput=()=>{avImg.src=avIn.value.trim()||(prof.avatar||fallbackAv);syncSave();};
+  app.querySelector('#pfAvReset')?.addEventListener('click',()=>{avIn.value='';avImg.src=prof.avatar||fallbackAv;syncSave();});
   avImg.onerror=()=>{avImg.src=fallbackAv;};
   vBtn.onclick=()=>{
     const targetMail=mailIn.value.trim();

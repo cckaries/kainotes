@@ -617,10 +617,12 @@ add_action('rest_api_init', function () {
             'permission_callback' => 'is_user_logged_in',
             'callback' => function () {
                 $u = wp_get_current_user();
+                $custom_av = get_user_meta($u->ID, 'kn_avatar', true) ?: '';
                 return rest_ensure_response([
                     'name' => $u->display_name,
                     'email' => $u->user_email,
-                    'avatar' => get_user_meta($u->ID, 'kn_avatar', true) ?: get_avatar_url($u->ID),
+                    'avatar' => $custom_av ?: get_avatar_url($u->ID),
+                    'custom_avatar' => $custom_av,
                     'is_admin' => current_user_can('manage_options'),
                 ]);
             },
