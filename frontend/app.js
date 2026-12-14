@@ -1538,7 +1538,7 @@ async function viewProfile(){
   }
   const fallbackAv=document.getElementById('logo')?.src||'';
   let prof={name:S.me?.name||'會員',email:'',avatar:S.me?.avatar||fallbackAv,is_admin:!!S.admin};
-  if(api.on()&&S.member!=='guest'){try{const r=await fetch(KN_API.base+'/profile',{credentials:'include',headers:{'X-WP-Nonce':KN_API.nonce}});if(r.ok)prof=await r.json();}catch(_){}}
+  if(api.on()&&S.member!=='guest'){try{const r=await fetch(KN_API.base+'/profile',{credentials:'include',headers:{'X-WP-Nonce':KN_API.nonce}});if(r.ok){prof=await r.json();if(S.me&&prof.avatar){S.me.avatar=prof.avatar;S.me.name=prof.name||S.me.name;renderAcct();}}}catch(_){}}
   const isAdm=!!(prof.is_admin||S.admin);
   const avMode0=prof.avatar_mode||'gravatar';
   app.innerHTML=`<div class="home pf-wrap"><h1 class="large-title" style="margin-bottom:12px">帳號設定</h1>
