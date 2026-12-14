@@ -218,7 +218,7 @@ main{max-width:1120px;margin:0 auto;padding-bottom:calc(48px + env(safe-area-ins
 .pf-role.adm{background:var(--lav);color:var(--lav-ink)}
 .pf-id-mail{font-size:14px;color:var(--ink2)}
 .pf-sec-t{margin:0 0 8px;padding:0 4px;font-size:13px;font-weight:600;color:var(--ink2);letter-spacing:.02em}
-.pf-card{background:var(--bg2);border-radius:var(--r);overflow:hidden;margin-bottom:22px}
+.pf-card{background:var(--bg2);border-radius:16px;overflow:hidden;margin-bottom:22px}
 .pf-card:last-child{margin-bottom:0}
 .pf-row{display:grid;grid-template-columns:116px 1fr;gap:12px;align-items:center;padding:13px 18px;border-bottom:1px solid var(--sep)}
 .pf-row:last-child{border-bottom:0}
