@@ -658,6 +658,7 @@ function renderSection(s,doc){
       else sec.append(n);
     });
     if(charts.length){ const firstCard=sec.querySelector('.card'); charts.forEach(ch=>firstCard?sec.insertBefore(ch,firstCard):sec.append(ch)); }
+    } else { sec.innerHTML=h2; const c=document.createElement('div'); c.className='card'; c.append(...box.childNodes); sec.append(c); }
   } else if(s.kind==='sources'||/^(資料來源|追蹤名單|追蹤清單)$/.test(s.title)){
     sec.innerHTML=h2; const c=document.createElement('div'); c.className='card'; c.append(...box.childNodes); sec.append(c);
   } else if(s.kind==='strategy'){
