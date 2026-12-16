@@ -1578,7 +1578,7 @@ async function viewProfile(){
       <div class="pf-id-name"><span id="pfHeadName">${esc(prof.name)}</span><span class="pf-role ${isAdm?'adm':''}">${isAdm?'管理員':'會員'}</span></div>
       <div class="pf-id-mail" id="pfHeadMail">${esc(prof.email)}</div>
     </div>
-    <p class="pf-sec-t">帳號資訊</p>
+    <p class="pf-sec-t">個人資料</p>
     <div class="pf-card">
       <div class="pf-row"><label for="pfName">顯示名稱</label><input id="pfName" class="pf-in" value="${esc(prof.name)}" placeholder="輸入顯示名稱"></div>
       <div class="pf-row" style="align-items:start"><label for="pfEmail" style="padding-top:10px">Email</label><div><input id="pfEmail" type="email" class="pf-in" value="${esc(prof.email)}" placeholder="name@example.com"><div id="pfEmailVerify" hidden style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="pfVerifyMsg" class="pf-tip" style="margin:0">變更 Email 需先透過新信箱的 Google 帳號驗證</span><button type="button" class="cap" id="pfVerifyBtn" style="min-height:34px;padding:0 12px;font-size:13px;background:var(--bg);border:1px solid var(--sep);color:var(--ink);display:inline-flex;align-items:center;gap:7px"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c1-2.9 3.7-5 6.8-5z"/></svg><span>使用 Google 驗證</span></button></div></div></div>
