@@ -1715,7 +1715,7 @@ function viewTerms(kind){
     <ul>
       <li>To authenticate your KaiNotes account, maintain your login session, and sync your personal bookmarks.</li>
       <li>To prevent abuse, mitigate DDoS/CSRF attacks, and maintain service security.</li>
-      <li>To measure aggregated, anonymized site traffic to improve content quality.</li>
+      <li>To measure aggregated, anonymized site traffic to improve content quality using our self-hosted, cookie-free analytics tool (Umami). 本網站使用無 Cookie 的自架流量分析工具（Umami）蒐集匿名化造訪數據。</li>
     </ul>
     <h3>3. Google User Data & Limited Use / Google 資料保護與限制</h3>
     <ul>
@@ -1936,7 +1936,15 @@ document.addEventListener('click',e=>{
   e.preventDefault();
   navTo(a.pathname+a.search+a.hash);
 });
+const trackUmami=(ev,data)=>{try{if(!S.admin&&window.umami&&typeof window.umami.track==='function')window.umami.track(ev,data);}catch(_){}};
+function initUmami(){
+  if(S.admin||!KN_API.umami_website_id||document.getElementById('kn-umami')) return;
+  const s=document.createElement('script'); s.id='kn-umami'; s.defer=true;
+  s.src=(KN_API.umami_url||'https://analytics.kainotes.app')+'/script.js';
+  s.dataset.websiteId=KN_API.umami_website_id;
+  document.head.appendChild(s);
+}
 applyPalette(); applyTheme();
 if(!api.on()) route();
-api.boot().catch(e=>console.warn('api.boot',e)).finally(()=>{if(api.on()){document.getElementById('adminBtn').hidden=!S.admin;document.body.classList.toggle('nocopy',!S.admin);}applyTheme();route()});
+api.boot().catch(e=>console.warn('api.boot',e)).finally(()=>{if(api.on()){document.getElementById('adminBtn').hidden=!S.admin;document.body.classList.toggle('nocopy',!S.admin);initUmami();}applyTheme();route()});
 }
