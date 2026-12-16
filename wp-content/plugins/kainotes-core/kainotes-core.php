@@ -507,30 +507,11 @@ add_action('rest_api_init', function () {
         'methods' => 'GET',
         'permission_callback' => function () { return current_user_can('manage_options'); },
         'callback' => function () {
-            $stats = get_option('kn_stats', ['days' => [], 'months' => [], 'notes' => []]);
             $today = current_time('Y-m-d');
-            $mon = current_time('Y-m');
             $days_out = [];
-            foreach (($stats['days'] ?? []) as $k => $v) {
-                $days_out[$k] = [
-                    'pv' => (int) ($v['pv'] ?? 0),
-                    'uv' => count($v['uv'] ?? []),
-                    'share' => (int) ($v['share'] ?? 0),
-                    'bookmark' => (int) ($v['bookmark'] ?? 0),
-                    'login' => (int) ($v['login'] ?? 0),
-                ];
-            }
             $notes_out = [];
-            foreach (($stats['notes'] ?? []) as $k => $v) {
-                $notes_out[$k] = [
-                    'pv' => (int) ($v['pv'] ?? 0),
-                    'uv' => count($v['uv'] ?? []),
-                    'share' => (int) ($v['share'] ?? 0),
-                    'bookmark' => (int) ($v['bookmark'] ?? 0),
-                ];
-            }
-            $dau = count($stats['days'][$today]['uv'] ?? []);
-            $mau = count($stats['months'][$mon] ?? []);
+            $dau = 0;
+            $mau = 0;
             if (defined('KN_UMAMI_WEBSITE_ID') && KN_UMAMI_WEBSITE_ID && defined('KN_UMAMI_TOKEN') && KN_UMAMI_TOKEN) {
                 $umami_get = function (string $path) {
                     $res = wp_remote_get('https://analytics.kainotes.app' . $path, [
