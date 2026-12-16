@@ -540,15 +540,20 @@ add_action('rest_api_init', function () {
                 }
                 $st30 = $umami_get("/api/websites/{$wid}/stats?startAt={$d30_ms}&endAt={$now_ms}");
                 if (is_array($st30) && isset($st30['visitors']['value'])) $mau = (int) $st30['visitors']['value'];
-                $urls = $umami_get("/api/websites/{$wid}/metrics?startAt={$d14_ms}&endAt={$now_ms}&type=url&limit=200");
+                $urls = $umami_get("/api/websites/{$wid}/metrics?startAt={$d14_ms}&endAt={$now_ms}&type=path&limit=200");
+                if (empty($urls)) $urls = $umami_get("/api/websites/{$wid}/metrics?startAt={$d14_ms}&endAt={$now_ms}&type=url&limit=200");
                 if (is_array($urls)) {
                     foreach ($urls as $u) {
-                        if (preg_match('#^/notes?/([^/]+)#', (string) ($u['x'] ?? ''), $mm)) {
+                        if (preg_match('#^/notes?/([^/?]+)#', (string) ($u['x'] ?? ''), $mm)) {
                             $nid = $mm[1];
-                            $notes_out[$nid] = array_merge($notes_out[$nid] ?? ['share' => 0, 'bookmark' => 0], [
-                                'pv' => (int) ($u['y'] ?? 0),
-                                'uv' => (int) ($u['y'] ?? 0),
-                            ]);
+                            $pv = (int) ($u['y'] ?? 0);
+                            $prev = $notes_out[$nid] ?? ['pv' => 0, 'uv' => 0, 'share' => 0, 'bookmark' => 0];
+                            $notes_out[$nid] = [
+                                'pv' => $prev['pv'] + $pv,
+                                'uv' => $prev['uv'] + $pv,
+                                'share' => $prev['share'],
+                                'bookmark' => $prev['bookmark'],
+                            ];
                         }
                     }
                 }

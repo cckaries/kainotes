@@ -546,6 +546,7 @@ function parseDocRaw(raw){
   const renderer=new marked.Renderer();
   const baseCode=renderer.code.bind(renderer);
   renderer.code=(code,lang)=>{ if((lang||'').trim()==='chart'){charts.push(jsyaml.load(code));return `<div data-chart="${charts.length-1}"></div>`} return baseCode(code,lang) };
+  body = body.replace(/^ {2}((?:\d+\.|[-*]) )/gm, '    $1');
   const html=marked.parse(body,{renderer,gfm:true});
   const cjk=(body.match(/[一-鿿]/g)||[]).length; const words=(body.match(/[A-Za-z]+/g)||[]).length;
   const minutes=S.lang==='en'?Math.max(1,Math.round(words/220)):Math.max(1,Math.round(cjk/450));
