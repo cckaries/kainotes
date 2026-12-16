@@ -1099,8 +1099,10 @@ function viewHome(){
   document.title='KaiNotes';
   const items=allItems();
   const todayStr=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'});
-  let today=items.filter(i=>dayKey(i.published_at)===todayStr).sort((a,b)=>String(b.published_at).localeCompare(String(a.published_at)));
-  if(!today.length) today=[...items].sort((a,b)=>String(b.published_at).localeCompare(String(a.published_at))).slice(0,5);
+  const popMap=KN_API.popular_scores||{};
+  const cmpToday=(a,b)=>(popMap[b.id]||0)-(popMap[a.id]||0)||String(b.created_at||b.published_at).localeCompare(String(a.created_at||a.published_at));
+  let today=items.filter(i=>dayKey(i.created_at||i.published_at)===todayStr).sort(cmpToday);
+  if(!today.length) today=[...items].sort((a,b)=>String(b.created_at||b.published_at).localeCompare(String(a.created_at||a.published_at))).slice(0,5);
   const podItems=items.filter(i=>i.type==='podcast-notes'&&i.series);
   const showNames=[...new Set(podItems.map(i=>i.series))];
   const shows=showNames.map(name=>{const eps=podItems.filter(i=>i.series===name).sort(cmpDate);return {name,eps}}).filter(x=>x.eps.length).sort((a,b)=>cmpDate(a.eps[0],b.eps[0]));
@@ -1753,29 +1755,69 @@ function viewTerms(kind){
 async function viewAdminAnalytics(){
   if(!S.admin) return view404();
   document.title='流量統計｜KaiNotes';
-  app.innerHTML=`<div class="home"><h1 class="large-title">流量統計（Insights）</h1><p class="sub">載入中…</p></div>`;
+  app.innerHTML=`<div class="home"><div class="an-head"><h1 class="large-title">流量統計</h1></div><p class="sub">載入中…</p></div>`;
   try{
     const r=await fetch(KN_API.base+'/analytics',{credentials:'include',headers:{'X-WP-Nonce':KN_API.nonce}});
     if(!r.ok) throw new Error('HTTP '+r.status);
     const d=await r.json();
     const days=Object.keys(d.days||{}).sort().slice(-14);
     const sum=k=>days.reduce((a,x)=>a+(d.days[x]?.[k]||0),0);
-    const top=Object.entries(d.notes||{}).sort((a,b)=>b[1].pv-a[1].pv).slice(0,15);
-    app.innerHTML=`<div class="home"><h1 class="large-title">流量統計（Insights）</h1>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0">
-      <div class="card"><div class="meta">DAU</div><strong style="font-size:24px">${d.dau||0}</strong></div>
-      <div class="card"><div class="meta">MAU</div><strong style="font-size:24px">${d.mau||0}</strong></div>
-      <div class="card"><div class="meta">14日造訪 (PV)</div><strong style="font-size:24px">${sum('pv')}</strong></div>
-      <div class="card"><div class="meta">不重複 (UV)</div><strong style="font-size:24px">${sum('uv')}</strong></div>
-      <div class="card"><div class="meta">分享次數</div><strong style="font-size:24px">${sum('share')}</strong></div>
-      <div class="card"><div class="meta">收藏次數</div><strong style="font-size:24px">${sum('bookmark')}</strong></div>
-      <div class="card"><div class="meta">登入次數</div><strong style="font-size:24px">${sum('login')}</strong></div>
-    </div>
-    <div class="card"><div id="anChart" style="height:260px"></div></div>
-    <div class="card" style="margin-top:16px"><h3 style="margin-top:0">熱門文章</h3>${top.map(([id,s])=>`<div class="terms-row"><span>${esc(id)}</span><span>PV ${s.pv} · UV ${s.uv} · 分享 ${s.share} · 收藏 ${s.bookmark}</span><span></span></div>`).join('')||'<p class="sub">尚無數據</p>'}</div></div>`;
+    const noteById=Object.fromEntries(LIST.map(x=>[x.id,x]));
+    const top=Object.entries(d.notes||{}).sort((a,b)=>b[1].pv-a[1].pv);
+    const totalNotePv=top.reduce((a,[,s])=>a+(s.pv||0),0)||1;
+    const typeAgg={}, topicAgg={};
+    for(const [id,s] of top){
+      const it=noteById[id];
+      const tp=it?(L().kinds[it.type]||it.type):'未分類';
+      if(!typeAgg[tp]) typeAgg[tp]={pv:0,uv:0,share:0,bookmark:0,count:0};
+      typeAgg[tp].pv+=s.pv||0; typeAgg[tp].uv+=s.uv||0; typeAgg[tp].share+=s.share||0; typeAgg[tp].bookmark+=s.bookmark||0; typeAgg[tp].count++;
+      const tk=it&&it.topic?(TOPICS[it.topic]?.zh||it.topic):'未分類';
+      if(!topicAgg[tk]) topicAgg[tk]={pv:0,uv:0,share:0,bookmark:0,count:0};
+      topicAgg[tk].pv+=s.pv||0; topicAgg[tk].uv+=s.uv||0; topicAgg[tk].share+=s.share||0; topicAgg[tk].bookmark+=s.bookmark||0; topicAgg[tk].count++;
+    }
+    let dim='notes';
+    const umamiUrl=KN_API.umami_url||'https://analytics.kainotes.app';
+    app.innerHTML=`<div class="home">
+      <div class="an-head"><h1 class="large-title">流量統計</h1><a class="cap" href="${esc(umamiUrl)}" target="_blank" rel="noopener noreferrer">開啟 Umami ↗</a></div>
+      <div class="an-kpis">
+        <div class="an-kpi"><span>今日不重複 (DAU)</span><strong>${d.dau||0}</strong></div>
+        <div class="an-kpi"><span>30 日訪客 (MAU)</span><strong>${d.mau||0}</strong></div>
+        <div class="an-kpi"><span>14 日造訪 (PV)</span><strong>${sum('pv')}</strong></div>
+        <div class="an-kpi"><span>14 日不重複 (UV)</span><strong>${sum('uv')}</strong></div>
+      </div>
+      <div class="an-sub-kpis">
+        <span class="an-pill">分享次數<b>${sum('share')}</b></span>
+        <span class="an-pill">收藏次數<b>${sum('bookmark')}</b></span>
+        <span class="an-pill">登入次數<b>${sum('login')}</b></span>
+      </div>
+      <div class="an-panel"><p class="an-panel-h">近 14 日全站趨勢</p><div id="anChart" style="height:260px"></div></div>
+      <div class="seg has-thumb" id="anDimSeg" style="margin-bottom:14px;touch-action:pan-y;user-select:none"><span class="seg-thumb" aria-hidden="true"></span><button type="button" data-d="notes" aria-pressed="true">個別文章</button><button type="button" data-d="types" aria-pressed="false">類別統計</button><button type="button" data-d="topics" aria-pressed="false">主題統計</button></div>
+      <div class="an-panel" id="anDimBody"></div>
+    </div>`;
+    const renderDim=()=>{
+      const box=app.querySelector('#anDimBody'); if(!box) return;
+      if(dim==='notes'){
+        const rows=top.slice(0,25), maxPv=rows[0]?.[1]?.pv||1;
+        box.innerHTML=rows.length?`<div class="an-list">${rows.map(([id,s])=>{
+          const it=noteById[id], tLbl=it?(L().kinds[it.type]||it.type):'', tpLbl=it&&it.topic?(TOPICS[it.topic]?.zh||it.topic):'';
+          return `<div class="an-item"><div><a class="an-item-t" href="/note/${esc(id)}" target="_blank" rel="noopener noreferrer">${esc(it?it.title:id)} ↗</a><div class="an-item-m">${[tLbl,tpLbl,it?.series,id].filter(Boolean).map(esc).join(' · ')}</div></div><div class="an-item-v"><b>${s.pv}</b> PV · ${s.uv} UV · 分享 ${s.share||0} · 收藏 ${s.bookmark||0}</div><div class="an-bar"><i style="width:${Math.max(4,Math.round((s.pv||0)/maxPv*100))}%"></i></div></div>`;
+        }).join('')}</div>`:'<p class="sub" style="margin:0">尚無文章流量數據（管理員瀏覽不計入）</p>';
+      }else{
+        const agg=dim==='types'?typeAgg:topicAgg;
+        const rows=Object.entries(agg).sort((a,b)=>b[1].pv-a[1].pv), maxPv=rows[0]?.[1]?.pv||1;
+        box.innerHTML=rows.length?`<div class="an-list">${rows.map(([lbl,s])=>`<div class="an-item"><div><div class="an-item-t" style="cursor:default">${esc(lbl)}</div><div class="an-item-m">${s.count} 篇有流量 · 佔比 ${Math.round((s.pv/totalNotePv)*100)}%</div></div><div class="an-item-v"><b>${s.pv}</b> PV · ${s.uv} UV · 分享 ${s.share} · 收藏 ${s.bookmark}</div><div class="an-bar"><i style="width:${Math.max(4,Math.round((s.pv||0)/maxPv*100))}%"></i></div></div>`).join('')}</div>`:'<p class="sub" style="margin:0">尚無數據</p>';
+      }
+    };
+    const dimSegApi=bindSeg(app.querySelector('#anDimSeg'),b=>{
+      dim=b.dataset.d;
+      app.querySelectorAll('#anDimSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+      dimSegApi.place(b);
+      renderDim();
+    });
+    renderDim();
     if(window.echarts){
       const ec=echarts.init(document.getElementById('anChart'));
-      ec.setOption({tooltip:{trigger:'axis'},legend:{data:['造訪 (PV)','不重複 (UV)','分享','收藏']},xAxis:{type:'category',data:days},yAxis:{type:'value'},series:[{name:'造訪 (PV)',type:'line',smooth:true,data:days.map(x=>d.days[x]?.pv||0)},{name:'不重複 (UV)',type:'line',smooth:true,data:days.map(x=>d.days[x]?.uv||0)},{name:'分享',type:'bar',data:days.map(x=>d.days[x]?.share||0)},{name:'收藏',type:'bar',data:days.map(x=>d.days[x]?.bookmark||0)}]});
+      ec.setOption({tooltip:{trigger:'axis'},legend:{data:['造訪 (PV)','不重複 (UV)']},grid:{left:36,right:16,top:32,bottom:24},xAxis:{type:'category',data:days},yAxis:{type:'value'},series:[{name:'造訪 (PV)',type:'line',smooth:true,areaStyle:{opacity:.14},data:days.map(x=>d.days[x]?.pv||0)},{name:'不重複 (UV)',type:'line',smooth:true,data:days.map(x=>d.days[x]?.uv||0)}]});
     }
   }catch(err){ app.innerHTML=`<div class="home"><h1 class="large-title">流量統計</h1><p class="sub">載入失敗：${esc(err.message)}</p></div>`; }
 }

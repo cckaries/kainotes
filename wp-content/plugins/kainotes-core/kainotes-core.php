@@ -321,6 +321,7 @@ function kn_note_meta(WP_Post $post): array {
         'series' => get_post_meta($post->ID, '_kn_series', true) ?: '',
         'host' => get_post_meta($post->ID, '_kn_host', true) ?: '',
         'published_at' => get_post_meta($post->ID, '_kn_published_at', true) ?: get_the_date('c', $post),
+        'created_at' => get_the_date('c', $post),
         'coverage' => get_post_meta($post->ID, '_kn_coverage', true) ?: '',
         'source_url' => get_post_meta($post->ID, '_kn_source_url', true) ?: '',
         'show_cover' => get_post_meta($post->ID, '_kn_show_cover', true) ?: '',
@@ -539,7 +540,7 @@ add_action('rest_api_init', function () {
                 }
                 $st30 = $umami_get("/api/websites/{$wid}/stats?startAt={$d30_ms}&endAt={$now_ms}");
                 if (is_array($st30) && isset($st30['visitors']['value'])) $mau = (int) $st30['visitors']['value'];
-                $urls = $umami_get("/api/websites/{$wid}/metrics?startAt={$d14_ms}&endAt={$now_ms}&type=url&limit=50");
+                $urls = $umami_get("/api/websites/{$wid}/metrics?startAt={$d14_ms}&endAt={$now_ms}&type=url&limit=200");
                 if (is_array($urls)) {
                     foreach ($urls as $u) {
                         if (preg_match('#^/notes?/([^/]+)#', (string) ($u['x'] ?? ''), $mm)) {
