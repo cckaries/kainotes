@@ -529,9 +529,51 @@ add_action('rest_api_init', function () {
                     'bookmark' => (int) ($v['bookmark'] ?? 0),
                 ];
             }
+            $dau = count($stats['days'][$today]['uv'] ?? []);
+            $mau = count($stats['months'][$mon] ?? []);
+            if (defined('KN_UMAMI_WEBSITE_ID') && KN_UMAMI_WEBSITE_ID && defined('KN_UMAMI_TOKEN') && KN_UMAMI_TOKEN) {
+                $umami_get = function (string $path) {
+                    $res = wp_remote_get('https://analytics.kainotes.app' . $path, [
+                        'timeout' => 8,
+                        'headers' => ['Authorization' => 'Bearer ' . KN_UMAMI_TOKEN, 'Accept' => 'application/json'],
+                    ]);
+                    if (is_wp_error($res) || wp_remote_retrieve_response_code($res) >= 400) return null;
+                    return json_decode(wp_remote_retrieve_body($res), true);
+                };
+                $now_ms = time() * 1000;
+                $d14_ms = (time() - 13 * 86400) * 1000;
+                $d30_ms = (time() - 29 * 86400) * 1000;
+                $wid = rawurlencode(KN_UMAMI_WEBSITE_ID);
+                $pv_res = $umami_get("/api/websites/{$wid}/pageviews?startAt={$d14_ms}&endAt={$now_ms}&unit=day&timezone=Asia/Taipei");
+                if (is_array($pv_res)) {
+                    foreach (($pv_res['pageviews'] ?? []) as $pt) {
+                        $d = substr((string) ($pt['x'] ?? ''), 0, 10);
+                        if ($d) $days_out[$d]['pv'] = (int) ($pt['y'] ?? 0);
+                    }
+                    foreach (($pv_res['sessions'] ?? []) as $pt) {
+                        $d = substr((string) ($pt['x'] ?? ''), 0, 10);
+                        if ($d) $days_out[$d]['uv'] = (int) ($pt['y'] ?? 0);
+                    }
+                    if (isset($days_out[$today]['uv'])) $dau = (int) $days_out[$today]['uv'];
+                }
+                $st30 = $umami_get("/api/websites/{$wid}/stats?startAt={$d30_ms}&endAt={$now_ms}");
+                if (is_array($st30) && isset($st30['visitors']['value'])) $mau = (int) $st30['visitors']['value'];
+                $urls = $umami_get("/api/websites/{$wid}/metrics?startAt={$d14_ms}&endAt={$now_ms}&type=url&limit=50");
+                if (is_array($urls)) {
+                    foreach ($urls as $u) {
+                        if (preg_match('#^/notes?/([^/]+)#', (string) ($u['x'] ?? ''), $mm)) {
+                            $nid = $mm[1];
+                            $notes_out[$nid] = array_merge($notes_out[$nid] ?? ['share' => 0, 'bookmark' => 0], [
+                                'pv' => (int) ($u['y'] ?? 0),
+                                'uv' => (int) ($u['y'] ?? 0),
+                            ]);
+                        }
+                    }
+                }
+            }
             return rest_ensure_response([
-                'dau' => count($stats['days'][$today]['uv'] ?? []),
-                'mau' => count($stats['months'][$mon] ?? []),
+                'dau' => $dau,
+                'mau' => $mau,
                 'days' => $days_out,
                 'notes' => $notes_out,
             ]);
@@ -879,6 +921,8 @@ add_action('template_redirect', function () {
         ],
         'canonical' => $site_url,
         'nonce' => wp_create_nonce('wp_rest'),
+        'umami_website_id' => defined('KN_UMAMI_WEBSITE_ID') ? KN_UMAMI_WEBSITE_ID : '',
+        'umami_url' => 'https://analytics.kainotes.app',
     ];
 
     $html = preg_replace(
