@@ -262,6 +262,25 @@ function kn_locked_summary(string $raw, string $free_until): array {
 }
 
 /**
+ * Resolve a user's avatar URL and mode across all endpoints.
+ */
+function kn_resolve_avatar(int $uid, int $size = 96): array {
+    $custom = get_user_meta($uid, 'kn_avatar', true) ?: '';
+    $google = get_user_meta($uid, 'kn_google_avatar', true) ?: '';
+    $mode = get_user_meta($uid, 'kn_avatar_mode', true);
+    if (!$mode) $mode = $custom ? 'custom' : ($google ? 'google' : 'gravatar');
+    $grav = get_avatar_url($uid, ['size' => $size]);
+    $effective = $mode === 'custom' ? ($custom ?: $grav) : ($mode === 'google' ? ($google ?: $grav) : $grav);
+    return [
+        'avatar' => $effective,
+        'custom_avatar' => $custom,
+        'google_avatar' => $google ?: $grav,
+        'gravatar_avatar' => $grav,
+        'avatar_mode' => $mode,
+    ];
+}
+
+/**
  * Determine current user's membership status.
  */
 function kn_get_member_info(): array {
@@ -270,12 +289,8 @@ function kn_get_member_info(): array {
     }
 
     $user = wp_get_current_user();
-    $custom_av = get_user_meta($user->ID, 'kn_avatar', true) ?: '';
-    $google_av = get_user_meta($user->ID, 'kn_google_avatar', true) ?: '';
-    $av_mode = get_user_meta($user->ID, 'kn_avatar_mode', true);
-    if (!$av_mode) $av_mode = $custom_av ? 'custom' : ($google_av ? 'google' : 'gravatar');
-    $grav_av = get_avatar_url($user->ID, ['size' => 120]);
-    $eff_av = $av_mode === 'custom' ? ($custom_av ?: $grav_av) : ($av_mode === 'google' ? ($google_av ?: $grav_av) : $grav_av);
+    $av = kn_resolve_avatar($user->ID, 120);
+    $eff_av = $av['avatar'];
 
     if (user_can($user, 'manage_options')) {
         return [
@@ -663,22 +678,11 @@ add_action('rest_api_init', function () {
             'permission_callback' => 'is_user_logged_in',
             'callback' => function () {
                 $u = wp_get_current_user();
-                $custom_av = get_user_meta($u->ID, 'kn_avatar', true) ?: '';
-                $google_av = get_user_meta($u->ID, 'kn_google_avatar', true) ?: '';
-                $mode = get_user_meta($u->ID, 'kn_avatar_mode', true);
-                if (!$mode) $mode = $custom_av ? 'custom' : ($google_av ? 'google' : 'gravatar');
-                $grav_av = get_avatar_url($u->ID);
-                $eff_av = $mode === 'custom' ? ($custom_av ?: $grav_av) : ($mode === 'google' ? ($google_av ?: $grav_av) : $grav_av);
-                return rest_ensure_response([
+                return rest_ensure_response(array_merge([
                     'name' => $u->display_name,
                     'email' => $u->user_email,
-                    'avatar' => $eff_av,
-                    'custom_avatar' => $custom_av,
-                    'google_avatar' => $google_av ?: $grav_av,
-                    'gravatar_avatar' => $grav_av,
-                    'avatar_mode' => $mode,
                     'is_admin' => current_user_can('manage_options'),
-                ]);
+                ], kn_resolve_avatar($u->ID)));
             },
         ],
         [
@@ -724,17 +728,13 @@ add_action('rest_api_init', function () {
                     else update_user_meta($u->ID, 'kn_avatar', esc_url_raw($av));
                 }
                 $u = get_userdata($u->ID);
-                $mode = get_user_meta($u->ID, 'kn_avatar_mode', true) ?: 'gravatar';
-                $custom_av = get_user_meta($u->ID, 'kn_avatar', true) ?: '';
-                $google_av = get_user_meta($u->ID, 'kn_google_avatar', true) ?: '';
-                $grav_av = get_avatar_url($u->ID);
-                $eff_av = $mode === 'custom' ? ($custom_av ?: $grav_av) : ($mode === 'google' ? ($google_av ?: $grav_av) : $grav_av);
+                $av = kn_resolve_avatar($u->ID);
                 return rest_ensure_response([
                     'ok' => true,
                     'name' => $u->display_name,
                     'email' => $u->user_email,
-                    'avatar' => $eff_av,
-                    'avatar_mode' => $mode,
+                    'avatar' => $av['avatar'],
+                    'avatar_mode' => $av['avatar_mode'],
                 ]);
             },
         ],

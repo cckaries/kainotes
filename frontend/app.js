@@ -865,15 +865,15 @@ function bindSeg(seg,onSelect){
   });
   const endDrag=()=>{
     if(!drag) return; const d=drag; drag=null; seg.classList.remove('dragging');
-    if(d.moved){ justDragged=true; setTimeout(()=>{justDragged=false},50); onSelect(d.near||btns[0],false); }
+    if(d.moved){ justDragged=true; setTimeout(()=>{justDragged=false},50); const nb=d.near||btns[0]; btns.forEach(x=>x.setAttribute('aria-pressed',String(x===nb))); place(nb); onSelect(nb,false); }
   };
   seg.addEventListener('pointerup',endDrag); seg.addEventListener('pointercancel',endDrag);
-  seg.addEventListener('click',e=>{ if(justDragged) return; const b=e.target.closest('button'); if(b) onSelect(b,true); });
+  seg.addEventListener('click',e=>{ if(justDragged) return; const b=e.target.closest('button'); if(b){ btns.forEach(x=>x.setAttribute('aria-pressed',String(x===b))); place(b); onSelect(b,true); } });
   return {sync,place};
 }
 const edSegApi=bindSeg(document.getElementById('edTabs'),b=>setEdTab(b.dataset.edTab));
 const themeSegEl=document.getElementById('themeSeg');
-const themeSegApi=themeSegEl?bindSeg(themeSegEl,b=>{S.theme=b.dataset.v;store.set('theme',S.theme);themeSegEl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));themeSegApi.place(b);switchTheme();}):null;
+const themeSegApi=themeSegEl?bindSeg(themeSegEl,b=>{S.theme=b.dataset.v;store.set('theme',S.theme);switchTheme();}):null;
 /* ---------- editorial editor, live preview & revision history ---------- */
 let curArtId=null, pendingRevIdx=null, prevTimer=null, scrollSyncLock=false, edOrigMd='';
 const loadJson=(k,d)=>{try{return JSON.parse(sessionStorage.getItem(k)||'null')||d}catch(_){return d}};
@@ -1538,7 +1538,7 @@ function openLoginModal(){
   const shTitle=document.querySelector('#acctSheet h3, #acctSheet .sheet-head h2'); if(shTitle) shTitle.textContent='登入 / 註冊';
   document.getElementById('acctBody').innerHTML=`<div style="display:grid;gap:12px;padding:4px 0">
     <p style="margin:0;color:var(--ink2);font-size:14px;line-height:1.5">登入後即可閱讀完整筆記並管理個人收藏。</p>
-    <div style="position:relative;overflow:hidden;border-radius:999px"><button class="cap" id="lgGoogleBtn" type="button" style="width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:var(--bg3);border:1px solid var(--sep);color:var(--ink)"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-5 6.7-5z"/></svg><span>使用 Google 帳號登入</span></button><div id="lgGoogleWrap" style="position:absolute;inset:0;opacity:.01;display:flex;align-items:center;justify-content:center"></div></div>
+    <div style="position:relative;overflow:hidden;border-radius:999px"><button class="cap btn-google" id="lgGoogleBtn" type="button" style="width:100%;padding:10px 14px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-5 6.7-5z"/></svg><span>使用 Google 帳號登入</span></button><div id="lgGoogleWrap" style="position:absolute;inset:0;opacity:.01;display:flex;align-items:center;justify-content:center"></div></div>
   </div>`;
   showSheet('acctSheet');
   const mountGsi=()=>{
@@ -1581,7 +1581,7 @@ async function viewProfile(){
     <p class="pf-sec-t">個人資料</p>
     <div class="pf-card">
       <div class="pf-row"><label for="pfName">顯示名稱</label><input id="pfName" class="pf-in" value="${esc(prof.name)}" placeholder="輸入顯示名稱"></div>
-      <div class="pf-row" style="align-items:start"><label for="pfEmail" style="padding-top:10px">Email</label><div><input id="pfEmail" type="email" class="pf-in" value="${esc(prof.email)}" placeholder="name@example.com"><div id="pfEmailVerify" hidden style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="pfVerifyMsg" class="pf-tip" style="margin:0">變更 Email 需先透過新信箱的 Google 帳號驗證</span><button type="button" class="cap" id="pfVerifyBtn" style="min-height:34px;padding:0 12px;font-size:13px;background:var(--bg);border:1px solid var(--sep);color:var(--ink);display:inline-flex;align-items:center;gap:7px"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c1-2.9 3.7-5 6.8-5z"/></svg><span>使用 Google 驗證</span></button></div></div></div>
+      <div class="pf-row" style="align-items:start"><label for="pfEmail" style="padding-top:10px">Email</label><div><input id="pfEmail" type="email" class="pf-in" value="${esc(prof.email)}" placeholder="name@example.com"><div id="pfEmailVerify" hidden style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="pfVerifyMsg" class="pf-tip" style="margin:0">變更 Email 需先透過新信箱的 Google 帳號驗證</span><button type="button" class="cap btn-google pf-verify-btn" id="pfVerifyBtn"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c1-2.9 3.7-5 6.8-5z"/></svg><span>使用 Google 驗證</span></button></div></div></div>
       <div class="pf-row" style="align-items:start"><label style="padding-top:8px">大頭貼</label><div><div class="seg has-thumb" id="pfAvSeg" style="margin-bottom:10px;touch-action:pan-y;user-select:none"><span class="seg-thumb" aria-hidden="true"></span><button type="button" data-m="google" aria-pressed="${avMode0==='google'}">同步 Google</button><button type="button" data-m="gravatar" aria-pressed="${avMode0==='gravatar'}">同步 Gravatar</button><button type="button" data-m="custom" aria-pressed="${avMode0==='custom'}">自訂網址</button></div><input id="pfAvatar" type="url" class="pf-in" value="${esc(prof.custom_avatar??'')}" placeholder="貼上公開圖片網址" ${avMode0==='custom'?'':'hidden'}><p class="pf-tip" id="pfAvTip"></p></div></div>
       <div class="pf-foot"><button type="button" class="cap cap-accent" id="pfSave" disabled>儲存變更</button></div>
     </div>
@@ -1620,13 +1620,7 @@ async function viewProfile(){
     const dirty=(n!==origName||mailChanged||avMode!==origMode||(avMode==='custom'&&a!==origAv));
     saveBtn.disabled=!dirty||(mailChanged&&!(verifiedCred&&verifiedFor.toLowerCase()===m.toLowerCase()));
   };
-  const avSegApi=bindSeg(app.querySelector('#pfAvSeg'),b=>{
-    avMode=b.dataset.m;
-    app.querySelectorAll('#pfAvSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
-    avSegApi.place(b);
-    syncAvUI();
-    syncSave();
-  });
+  bindSeg(app.querySelector('#pfAvSeg'),b=>{avMode=b.dataset.m;syncAvUI();syncSave();});
   syncAvUI();
   nameIn.oninput=syncSave;
   mailIn.oninput=()=>{if(mailIn.value.trim().toLowerCase()!==verifiedFor.toLowerCase()){verifiedCred='';verifiedFor='';}syncSave();};
@@ -1809,12 +1803,7 @@ async function viewAdminAnalytics(){
         box.innerHTML=rows.length?`<div class="an-list">${rows.map(([lbl,s])=>`<div class="an-item"><div><div class="an-item-t" style="cursor:default">${esc(lbl)}</div><div class="an-item-m">${s.count} 篇有流量 · 佔比 ${Math.round((s.pv/totalNotePv)*100)}%</div></div><div class="an-item-v"><b>${s.pv}</b> PV · ${s.uv} UV · 分享 ${s.share} · 收藏 ${s.bookmark}</div><div class="an-bar"><i style="width:${Math.max(4,Math.round((s.pv||0)/maxPv*100))}%"></i></div></div>`).join('')}</div>`:'<p class="sub" style="margin:0">尚無數據</p>';
       }
     };
-    const dimSegApi=bindSeg(app.querySelector('#anDimSeg'),b=>{
-      dim=b.dataset.d;
-      app.querySelectorAll('#anDimSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
-      dimSegApi.place(b);
-      renderDim();
-    });
+    bindSeg(app.querySelector('#anDimSeg'),b=>{dim=b.dataset.d;renderDim();});
     renderDim();
     if(window.echarts){
       const ec=echarts.init(document.getElementById('anChart'));
