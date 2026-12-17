@@ -21,10 +21,10 @@ eval $(docker exec "$PROD_WP" php -r '
 
 source /opt/kainotes-staging/.env
 
-# Dump prod DB -> replace domain -> import into staging DB
-docker exec "$PROD_WP" mysqldump -h "$PROD_DB_HOST" -u "$PROD_DB_USER" -p"$PROD_DB_PASSWORD" --no-tablespaces "$PROD_DB_NAME" \
+# Dump prod DB using mariadb-dump inside staging-db container -> replace domain -> import into staging DB
+docker exec "$STG_DB" mariadb-dump -h "$PROD_DB_HOST" -u "$PROD_DB_USER" -p"$PROD_DB_PASSWORD" --no-tablespaces "$PROD_DB_NAME" \
   | sed 's|https://kainotes.app|https://staging.kainotes.app|g' \
-  | docker exec -i "$STG_DB" mysql -u wp_staging -p"$STAGING_DB_PASSWORD" kainotes_staging
+  | docker exec -i "$STG_DB" mariadb -u wp_staging -p"$STAGING_DB_PASSWORD" kainotes_staging
 
 # Sync kainotes-core plugin files from prod to staging
 docker cp "$PROD_WP:/var/www/html/wp-content/plugins/kainotes-core" /tmp/kainotes-core-sync
