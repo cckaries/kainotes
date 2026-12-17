@@ -10,14 +10,11 @@ PROD_WP="wordpress-klx70q3dorb4w6lgdx4zevb3"
 STG_DB="kainotes-staging-db"
 STG_WP="kainotes-staging-wp"
 
-# Read prod DB credentials directly inside prod container (supports both literals and getenv())
+# Read prod DB credentials directly inside prod container via wp-load.php
 eval $(docker exec "$PROD_WP" php -r '
-  $c = explode("wp-settings.php", file_get_contents("/var/www/html/wp-config.php"))[0];
-  $c = preg_replace("/<\?php/", "", $c, 1);
-  @eval($c);
+  require "/var/www/html/wp-load.php";
   foreach (["DB_NAME","DB_USER","DB_PASSWORD","DB_HOST"] as $k) {
-    $v = defined($k) ? constant($k) : "";
-    echo "PROD_{$k}=" . escapeshellarg($v) . "\n";
+    echo "PROD_{$k}=" . escapeshellarg(constant($k)) . "\n";
   }
 ')
 
