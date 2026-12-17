@@ -20,8 +20,13 @@ eval $(docker exec "$PROD_WP" php -r '
 
 source /opt/kainotes-staging/.env
 
-# Dump prod DB using mariadb-dump inside staging-db container -> replace domain -> import into staging DB
-docker exec "$STG_DB" mariadb-dump -h "$PROD_DB_HOST" -u "$PROD_DB_USER" -p"$PROD_DB_PASSWORD" --no-tablespaces "$PROD_DB_NAME" \
+DB_HOST_ONLY="${PROD_DB_HOST%%:*}"
+DB_PORT_ONLY="${PROD_DB_HOST#*:}"
+[[ "$DB_PORT_ONLY" == "$PROD_DB_HOST" ]] && DB_PORT_ONLY="3306"
+
+# Dump prod DB using prod container's network namespace -> replace domain -> import into staging DB
+docker run --rm --network "container:$PROD_WP" mariadb:10.11 \
+  mariadb-dump -h "$DB_HOST_ONLY" -P "$DB_PORT_ONLY" -u "$PROD_DB_USER" -p"$PROD_DB_PASSWORD" --no-tablespaces "$PROD_DB_NAME" \
   | sed 's|https://kainotes.app|https://staging.kainotes.app|g' \
   | docker exec -i "$STG_DB" mariadb -u wp_staging -p"$STAGING_DB_PASSWORD" kainotes_staging
 
