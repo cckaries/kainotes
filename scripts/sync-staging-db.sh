@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+HOST="linuxuser@45.32.50.35"
+
+echo "Syncing Production DB -> Staging DB on $HOST..."
+ssh "$HOST" "bash -s" << 'REMOTE'
+set -euo pipefail
+PROD_WP="wordpress-klx70q3dorb4w6lgdx4zevb3"
+STG_DB="kainotes-staging-db"
+STG_WP="kainotes-staging-wp"
+
+# Read prod DB credentials directly inside prod container (never leaves VPS)
+eval $(docker exec "$PROD_WP" php -r '
+  $c = file_get_contents("/var/www/html/wp-config.php");
+  foreach (["DB_NAME","DB_USER","DB_PASSWORD","DB_HOST"] as $k) {
+    preg_match("/define\(\s*\x27{$k}\x27\s*,\s*\x27([^\x27]*)\x27/", $c, $m);
+    echo "PROD_{$k}=\"" . ($m[1] ?? "") . "\"\n";
+  }
+')
+
+source /opt/kainotes-staging/.env
+
+# Dump prod DB -> replace domain -> import into staging DB
+docker exec "$PROD_WP" mysqldump -h "$PROD_DB_HOST" -u "$PROD_DB_USER" -p"$PROD_DB_PASSWORD" --no-tablespaces "$PROD_DB_NAME" \
+  | sed 's|https://kainotes.app|https://staging.kainotes.app|g' \
+  | docker exec -i "$STG_DB" mysql -u wp_staging -p"$STAGING_DB_PASSWORD" kainotes_staging
+
+# Sync kainotes-core plugin files from prod to staging
+docker cp "$PROD_WP:/var/www/html/wp-content/plugins/kainotes-core" /tmp/kainotes-core-sync
+docker cp /tmp/kainotes-core-sync/. "$STG_WP:/var/www/html/wp-content/plugins/kainotes-core/"
+rm -rf /tmp/kainotes-core-sync
+
+echo "Staging DB & plugin sync complete!"
+REMOTE

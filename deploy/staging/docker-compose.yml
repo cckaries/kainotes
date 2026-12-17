@@ -1,0 +1,36 @@
+services:
+  staging-db:
+    image: mariadb:10.11
+    container_name: kainotes-staging-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: kainotes_staging
+      MYSQL_USER: wp_staging
+      MYSQL_PASSWORD: ${STAGING_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${STAGING_DB_ROOT_PASSWORD}
+    volumes:
+      - staging_db_data:/var/lib/mysql
+
+  staging-wp:
+    image: wordpress:php8.2-apache
+    container_name: kainotes-staging-wp
+    restart: unless-stopped
+    depends_on:
+      - staging-db
+    ports:
+      - "127.0.0.1:8088:80"
+    environment:
+      WORDPRESS_DB_HOST: staging-db:3306
+      WORDPRESS_DB_NAME: kainotes_staging
+      WORDPRESS_DB_USER: wp_staging
+      WORDPRESS_DB_PASSWORD: ${STAGING_DB_PASSWORD}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_HOME', 'https://staging.kainotes.app');
+        define('WP_SITEURL', 'https://staging.kainotes.app');
+        define('KN_GOOGLE_CLIENT_ID', '${KN_GOOGLE_CLIENT_ID}');
+    volumes:
+      - staging_wp_data:/var/www/html
+
+volumes:
+  staging_db_data:
+  staging_wp_data:
