@@ -1229,7 +1229,8 @@ function viewNotes(filter,bookmarksOnly){
       <div class="dd" id="topicDd" hidden></div>
       ${shows.length?`<div class="dd" id="showDd"></div>`:''}
       <div class="dd" id="dateDd"></div>
-      <div class="date-custom" id="dateCustom"><input type="date" id="dateFrom" aria-label="開始日期" max="${new Date().toISOString().slice(0,10)}"><span>–</span><input type="date" id="dateTo" aria-label="結束日期" max="${new Date().toISOString().slice(0,10)}"><span id="dateErr" style="color:#ff453a;font-size:12px;display:none;width:100%"></span></div>
+      <div class="date-custom" id="dateCustom"><input type="hidden" id="dateFrom"><input type="hidden" id="dateTo"><button type="button" class="dd-btn date-range-btn" id="dateRangeBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span id="dateRangeTxt">選擇日期範圍</span></button><div class="cal-pop" id="calPop" hidden></div></div>
+      <button type="button" class="dd-btn filter-reset" id="filterResetBtn" hidden>重設</button>
     </div>
     <div id="homeList"></div>
     <div id="homeSentinel" style="height:24px"></div>
@@ -1254,6 +1255,61 @@ function viewNotes(filter,bookmarksOnly){
    if(dFrom&&saved&&saved.dFrom&&!urlParams.get('date')) dFrom.value=saved.dFrom;
    if(dTo&&saved&&saved.dTo&&!urlParams.get('date')) dTo.value=saved.dTo;
    if(dcEl) dcEl.classList.toggle('on',dateRange==='custom');
+   const drBtn=app.querySelector('#dateRangeBtn'), drTxt=app.querySelector('#dateRangeTxt'), calPop=app.querySelector('#calPop'), rstBtn=app.querySelector('#filterResetBtn');
+   const syncDrTxt=()=>{
+     if(!drTxt) return;
+     const a=dFrom?dFrom.value:'', b=dTo?dTo.value:'';
+     if(a&&b) drTxt.textContent=a===b?a.replace(/-/g,'/'):`${a.replace(/-/g,'/')} – ${b.replace(/-/g,'/')}`;
+     else if(a) drTxt.textContent=`${a.replace(/-/g,'/')} – …`;
+     else drTxt.textContent='選擇日期範圍';
+   };
+   const syncResetBtn=()=>{ if(rstBtn) rstBtn.hidden=!(homeFilter!=='all'||selTopic!==''||selShow!==''||dateRange!=='all'||q!==''); };
+   syncDrTxt(); syncResetBtn();
+   if(drBtn&&calPop){
+     let calY, calM, pickA=dFrom?.value||'', pickB=dTo?.value||'';
+     const baseD=pickA?new Date(pickA+'T00:00:00'):new Date();
+     calY=baseD.getFullYear(); calM=baseD.getMonth();
+     const todayStr=new Date().toLocaleDateString('en-CA');
+     const renderCal=()=>{
+       const first=new Date(calY,calM,1), startDow=first.getDay(), days=new Date(calY,calM+1,0).getDate();
+       let cells='';
+       for(let i=0;i<startDow;i++) cells+='<span></span>';
+       for(let d=1;d<=days;d++){
+         const ds=`${calY}-${String(calM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+         const dis=ds>todayStr;
+         const isEdge=(ds===pickA||ds===pickB);
+         const inRng=(pickA&&pickB&&ds>pickA&&ds<pickB);
+         cells+=`<button type="button" class="cal-d${isEdge?' edge':''}${inRng?' in-rng':''}" data-d="${ds}"${dis?' disabled':''}>${d}</button>`;
+       }
+       calPop.innerHTML=`<div class="cal-hd"><button type="button" data-cal="-1" aria-label="上個月">‹</button><b>${calY} 年 ${calM+1} 月</b><button type="button" data-cal="1" aria-label="下個月">›</button></div><div class="cal-wk"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div><div class="cal-grid">${cells}</div>`;
+     };
+     drBtn.addEventListener('click',e=>{e.stopPropagation();calPop.hidden=!calPop.hidden;if(!calPop.hidden){pickA=dFrom?.value||'';pickB=dTo?.value||'';renderCal();}});
+     calPop.addEventListener('click',e=>{
+       e.stopPropagation();
+       const navB=e.target.closest('[data-cal]');
+       if(navB){calM+=+navB.dataset.cal;if(calM<0){calM=11;calY--;}else if(calM>11){calM=0;calY++;}renderCal();return;}
+       const db=e.target.closest('[data-d]');
+       if(!db||db.disabled) return;
+       const ds=db.dataset.d;
+       if(!pickA||(pickA&&pickB)){pickA=ds;pickB='';renderCal();syncDrTxt();}
+       else{
+         if(ds<pickA){pickB=pickA;pickA=ds;}else pickB=ds;
+         if(dFrom)dFrom.value=pickA;
+         if(dTo)dTo.value=pickB;
+         syncDrTxt(); calPop.hidden=true;
+         if(typeof apply==='function') apply();
+       }
+     });
+     document.addEventListener('click',()=>{if(!calPop.hidden)calPop.hidden=true;});
+   }
+   if(rstBtn) rstBtn.addEventListener('click',()=>{
+     try{sessionStorage.removeItem(stKey);}catch(_){}
+     homeFilter='all'; selTopic=''; selShow=''; dateRange='all'; q='';
+     if(dFrom)dFrom.value=''; if(dTo)dTo.value='';
+     if(qEl)qEl.value=''; if(qClr)qClr.hidden=true;
+     history.replaceState(null,'',bookmarksOnly?'/bookmarks':'/articles');
+     viewNotes('all',bookmarksOnly);
+   });
    const saveState=()=>{try{sessionStorage.setItem(stKey,JSON.stringify({q,type:homeFilter,topic:selTopic,show:selShow,dateRange,dFrom:dFrom?dFrom.value:'',dTo:dTo?dTo.value:''}))}catch(_){}};
    const mkDd=(el,opts,val,onChange)=>{
      if(!el) return;
