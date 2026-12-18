@@ -1263,7 +1263,7 @@ function viewNotes(filter,bookmarksOnly){
      else if(a) drTxt.textContent=`${a.replace(/-/g,'/')} – …`;
      else drTxt.textContent='選擇日期範圍';
    };
-   const syncResetBtn=()=>{ if(rstBtn) rstBtn.hidden=!(homeFilter!=='all'||selTopic!==''||selShow!==''||dateRange!=='all'||q!==''); };
+   const syncResetBtn=()=>{ if(rstBtn) rstBtn.hidden=!(homeFilter!=='all'||selTopic!==''||(selShow!==''&&!app.querySelector('#showDd')?.hidden)||dateRange!=='all'||q!==''); };
    syncDrTxt(); syncResetBtn();
    if(drBtn&&calPop){
      let calY, calM, pickA=dFrom?.value||'', pickB=dTo?.value||'';
