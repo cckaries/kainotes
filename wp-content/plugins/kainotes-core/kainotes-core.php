@@ -25,7 +25,7 @@ add_action('init', function () {
         'public' => true,
         'show_in_rest' => false,
         'has_archive' => false,
-        'rewrite' => ['slug' => 'notes', 'with_front' => false],
+        'rewrite' => ['slug' => 'article', 'with_front' => false],
         'supports' => ['title', 'custom-fields'],
         'menu_icon' => 'dashicons-media-document',
     ]);
@@ -179,12 +179,50 @@ function kn_parse_markdown(string $raw): array {
     return ['meta' => $meta, 'body' => $body];
 }
 
+function kn_paywall_rules(): array {
+    $r = get_option('kn_paywall_rules', []);
+    return is_array($r) ? array_merge(['global' => 'key-data', 'topics' => [], 'series' => [], 'articles' => []], $r) : ['global' => 'key-data', 'topics' => [], 'series' => [], 'articles' => []];
+}
+
+function kn_resolve_free_until(int $post_id, string $slug, string $series, string $topic): string {
+    $r = kn_paywall_rules();
+    if ($slug !== '' && !empty($r['articles'][$slug])) return (string) $r['articles'][$slug];
+    if ($series !== '' && !empty($r['series'][$series])) return (string) $r['series'][$series];
+    if ($topic !== '' && !empty($r['topics'][$topic])) return (string) $r['topics'][$topic];
+    $meta = (string) get_post_meta($post_id, '_kn_free_until', true);
+    return $meta ?: (string) ($r['global'] ?: 'key-data');
+}
+
+function kn_effective_cut(string $raw, string $free_until): string {
+    if ($free_until === 'none' || $free_until === '') return 'none';
+    if ($free_until === 'locked') return 'locked';
+    if ($free_until === 'key-data') {
+        if (preg_match('/^##\s+.*\{#key-data\}/m', $raw)) return 'key-data';
+        if (preg_match('/^##\s+.*\{#summary\}/m', $raw)) return 'summary';
+        return 'locked';
+    }
+    if ($free_until === 'summary') {
+        if (preg_match('/^##\s+.*\{#summary\}/m', $raw)) return 'summary';
+        return 'locked';
+    }
+    return $free_until;
+}
+
 /**
  * Server-side paywall trimmer: removes paid sections based on access.free_until.
  */
 function kn_trim_markdown(string $raw, string $free_until): string {
-    if ($free_until === 'none' || $free_until === '') {
+    $eff = kn_effective_cut($raw, $free_until);
+    if ($eff === 'none') {
         return $raw;
+    }
+
+    $head = '';
+    if (preg_match('/^(---\n.*?\n---\n)/s', str_replace(["\r\n", "\r"], "\n", $raw), $hm)) {
+        $head = $hm[1];
+    }
+    if ($eff === 'locked') {
+        return $head;
     }
 
     $parsed = kn_parse_markdown($raw);
@@ -194,32 +232,28 @@ function kn_trim_markdown(string $raw, string $free_until): string {
 
     foreach ($parts as $sec) {
         $kept[] = $sec;
-        if ($free_until === 'summary' && preg_match('/^##\s+.*\{#summary\}/m', $sec)) {
+        if ($eff === 'summary' && preg_match('/^##\s+.*\{#summary\}/m', $sec)) {
             break;
         }
-        if ($free_until === 'key-data' && preg_match('/^##\s+.*\{#key-data\}/m', $sec)) {
+        if ($eff === 'key-data' && preg_match('/^##\s+.*\{#key-data\}/m', $sec)) {
             break;
         }
-    }
-
-    $head = '';
-    if (preg_match('/^(---\n.*?\n---\n)/s', str_replace(["\r\n", "\r"], "\n", $raw), $hm)) {
-        $head = $hm[1];
     }
 
     return $head . implode('', $kept);
 }
 
 function kn_locked_summary(string $raw, string $free_until): array {
-    if ($free_until === 'none' || $free_until === '') return [];
+    $eff = kn_effective_cut($raw, $free_until);
+    if ($eff === 'none') return [];
     $parsed = kn_parse_markdown($raw);
     $parts = preg_split('/(?=^##\s+)/m', $parsed['body'], -1, PREG_SPLIT_NO_EMPTY);
     $locked = [];
-    $past = false;
+    $past = ($eff === 'locked');
     foreach ($parts as $sec) {
         if (!$past) {
-            if (($free_until === 'summary' && preg_match('/^##\s+.*\{#summary\}/m', $sec))
-                || ($free_until === 'key-data' && preg_match('/^##\s+.*\{#key-data\}/m', $sec))) {
+            if (($eff === 'summary' && preg_match('/^##\s+.*\{#summary\}/m', $sec))
+                || ($eff === 'key-data' && preg_match('/^##\s+.*\{#key-data\}/m', $sec))) {
                 $past = true;
             }
             continue;
@@ -335,20 +369,22 @@ function kn_get_member_info(): array {
  */
 function kn_note_meta(WP_Post $post): array {
     $tickers = get_post_meta($post->ID, '_kn_tickers', true);
+    $series = (string) (get_post_meta($post->ID, '_kn_series', true) ?: '');
+    $topic = (string) (get_post_meta($post->ID, '_kn_topic', true) ?: '');
     return [
         'id' => $post->post_name,
         'type' => get_post_meta($post->ID, '_kn_type', true) ?: 'podcast-notes',
-        'topic' => get_post_meta($post->ID, '_kn_topic', true) ?: '',
+        'topic' => $topic,
         'title' => $post->post_title,
-        'series' => get_post_meta($post->ID, '_kn_series', true) ?: '',
+        'series' => $series,
         'host' => get_post_meta($post->ID, '_kn_host', true) ?: '',
         'published_at' => get_post_meta($post->ID, '_kn_published_at', true) ?: get_the_date('c', $post),
-        'created_at' => get_the_date('c', $post),
+        'created_at' => get_post_time('c', true, $post),
         'coverage' => get_post_meta($post->ID, '_kn_coverage', true) ?: '',
         'source_url' => get_post_meta($post->ID, '_kn_source_url', true) ?: '',
         'show_cover' => get_post_meta($post->ID, '_kn_show_cover', true) ?: '',
         'tickers' => is_array($tickers) ? $tickers : [],
-        'free_until' => get_post_meta($post->ID, '_kn_free_until', true) ?: 'key-data',
+        'free_until' => kn_resolve_free_until($post->ID, $post->post_name, $series, $topic),
         'excerpt' => get_post_meta($post->ID, '_kn_excerpt', true) ?: '',
     ];
 }
@@ -393,13 +429,14 @@ add_action('rest_api_init', function () {
                     'post_status' => 'publish',
                     'post_name' => $slug,
                     'post_title' => sanitize_text_field($m['title'] ?? $slug),
-                    'post_date' => !empty($m['published_at']) ? gmdate('Y-m-d H:i:s', strtotime($m['published_at'])) : current_time('mysql'),
                 ];
 
                 if ($existing) {
                     $post_data['ID'] = $existing->ID;
                     $post_id = wp_update_post($post_data, true);
                 } else {
+                    $post_data['post_date'] = current_time('mysql');
+                    $post_data['post_date_gmt'] = current_time('mysql', 1);
                     $post_id = wp_insert_post($post_data, true);
                 }
 
@@ -407,6 +444,7 @@ add_action('rest_api_init', function () {
                     return $post_id;
                 }
 
+                $src_url = (string) ($req->get_param('audio_url') ?: ($m['source_url'] ?? $m['audio_url'] ?? ''));
                 update_post_meta($post_id, '_kn_markdown', $raw);
                 update_post_meta($post_id, '_kn_type', $m['type'] ?? 'podcast-notes');
                 update_post_meta($post_id, '_kn_topic', $m['topic'] ?? '');
@@ -414,13 +452,13 @@ add_action('rest_api_init', function () {
                 update_post_meta($post_id, '_kn_host', $m['host'] ?? '');
                 update_post_meta($post_id, '_kn_published_at', $m['published_at'] ?? get_the_date('c', $post_id));
                 update_post_meta($post_id, '_kn_coverage', $m['coverage'] ?? '');
-                update_post_meta($post_id, '_kn_source_url', esc_url_raw($m['source_url'] ?? ''));
+                if ($src_url !== '') update_post_meta($post_id, '_kn_source_url', esc_url_raw($src_url));
                 update_post_meta($post_id, '_kn_show_cover', esc_url_raw($m['show_cover'] ?? ''));
                 update_post_meta($post_id, '_kn_tickers', $m['tickers'] ?? []);
                 update_post_meta($post_id, '_kn_free_until', $m['free_until'] ?? 'key-data');
                 update_post_meta($post_id, '_kn_excerpt', $m['excerpt'] ?? '');
 
-                return rest_ensure_response(['id' => $slug, 'post_id' => $post_id]);
+                return rest_ensure_response(['id' => $slug, 'post_id' => $post_id, 'url' => untrailingslashit(home_url()) . '/article/' . $slug]);
             },
         ],
     ]);
@@ -436,7 +474,9 @@ add_action('rest_api_init', function () {
             }
 
             $raw = (string) get_post_meta($post->ID, '_kn_markdown', true);
-            $free_until = (string) (get_post_meta($post->ID, '_kn_free_until', true) ?: 'key-data');
+            $series = (string) (get_post_meta($post->ID, '_kn_series', true) ?: '');
+            $topic = (string) (get_post_meta($post->ID, '_kn_topic', true) ?: '');
+            $free_until = kn_resolve_free_until($post->ID, $slug, $series, $topic);
             $me = kn_get_member_info();
 
             $gated = false;
@@ -473,6 +513,44 @@ add_action('rest_api_init', function () {
                 'copy_enabled' => (bool) get_option('kn_copy_enabled', false),
             ]);
         },
+    ]);
+
+    register_rest_route(KN_NS, '/admin/paywall', [
+        [
+            'methods' => 'GET',
+            'permission_callback' => function () {
+                return current_user_can('manage_options');
+            },
+            'callback' => function () {
+                return rest_ensure_response(kn_paywall_rules());
+            },
+        ],
+        [
+            'methods' => 'POST',
+            'permission_callback' => function () {
+                return current_user_can('manage_options');
+            },
+            'callback' => function (WP_REST_Request $req) {
+                $scope = sanitize_text_field((string) $req->get_param('scope'));
+                $key = (string) $req->get_param('key');
+                $val = sanitize_text_field((string) $req->get_param('value'));
+                $rules = kn_paywall_rules();
+                $allowed = ['none', 'summary', 'key-data', 'locked', ''];
+                if (!in_array($val, $allowed, true)) {
+                    return new WP_Error('invalid_value', 'Invalid cut value', ['status' => 400]);
+                }
+                if ($scope === 'global') {
+                    $rules['global'] = $val ?: 'key-data';
+                } elseif (in_array($scope, ['topics', 'series', 'articles'], true) && $key !== '') {
+                    if ($val === '') unset($rules[$scope][$key]);
+                    else $rules[$scope][$key] = $val;
+                } else {
+                    return new WP_Error('invalid_scope', 'Invalid scope or key', ['status' => 400]);
+                }
+                update_option('kn_paywall_rules', $rules);
+                return rest_ensure_response($rules);
+            },
+        ],
     ]);
 
     register_rest_route(KN_NS, '/track', [
@@ -868,11 +946,20 @@ add_action('template_redirect', function () {
     $is_home = is_front_page() || is_home();
     $is_note = is_singular('kn_note');
     $req_path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-    if (preg_match('#^/((?:pod|soc|wk|tr|br)-[a-zA-Z0-9_-]+)/?$#', $req_path, $m)) {
-        wp_redirect($site_url = untrailingslashit(home_url()) . '/notes/' . $m[1] . '/', 302);
+    if (preg_match('#^/social-financial-notes/?$#', $req_path)) {
+        wp_redirect(untrailingslashit(home_url()) . '/social/financial', 301);
         exit;
     }
-    $is_spa = (bool) preg_match('#^/(note|notes|stock|show|type|bookmarks|social-financial-notes|404|admin/terms|admin/analytics|profile|login|terms|privacy)(/|$)#', $req_path);
+    if (preg_match('#^/notes?(/|$)#', $req_path)) {
+        wp_redirect(untrailingslashit(home_url()) . '/404', 302);
+        exit;
+    }
+    if (preg_match('#^/((?:pod|soc|wk|tut|tr|br)-[a-zA-Z0-9_-]+)/?$#', $req_path, $m)) {
+        $qs = !empty($_SERVER['QUERY_STRING']) ? '?' . $_SERVER['QUERY_STRING'] : '';
+        wp_redirect(untrailingslashit(home_url()) . '/article/' . $m[1] . $qs, 301);
+        exit;
+    }
+    $is_spa = (bool) preg_match('#^/(article|articles|podcast|social|weekly|stock|show|type|bookmarks|social-financial-notes|404|admin/terms|admin/analytics|profile|login|terms|privacy)(/|$)#', $req_path);
     if (!$is_home && !$is_note && !$is_spa) {
         if (is_404()) {
             wp_redirect(untrailingslashit(home_url()) . '/404', 302);
@@ -932,7 +1019,7 @@ add_action('template_redirect', function () {
         $meta = kn_note_meta($post);
         $title = esc_html($meta['title'] . '｜KaiNotes');
         $desc = esc_attr($meta['excerpt']);
-        $canon = esc_url($site_url . '/notes/' . $meta['id']);
+        $canon = esc_url($site_url . '/article/' . $meta['id']);
         $seo = "<title>{$title}</title>\n"
             . "<meta name=\"description\" content=\"{$desc}\">\n"
             . "<link rel=\"canonical\" href=\"{$canon}\">\n"
@@ -971,4 +1058,4 @@ add_action('template_redirect', function () {
     header('Content-Type: text/html; charset=utf-8');
     echo $html;
     exit;
-});
+}, 1);

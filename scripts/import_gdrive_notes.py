@@ -276,17 +276,20 @@ def extract_tickers(md, stock_map, glossary=None):
             found.append(code)
     # 2. Exchange-suffixed global tickers e.g. 000660.KS, 6758.T (exclude .TT/.TW/.TWO)
     for sym in re.findall(r"\b(\d{4,6}\.(?!TT\b|TW\b|TWO\b)[A-Z]{1,2})\b", md):
-        if sym not in found:
+        if sym in stock_map and sym not in found:
             found.append(sym)
     # 3. Parenthesized US/global tickers: require explicit suffix, top-cap >=3-char whitelist,
     #    or distinctive company-name match immediately before "(" (no per-word exceptions).
+    _GEN_NOUN_RE = re.compile(r"(?:公司債|可轉債|債券|指數|晶片|伺服器|模型|協議|協定|技術|密碼|中心|機制|系統|架構|平台|軟體|硬體|服務|工具|方案|標準|規範|指標|比率|週期|效應|風險|債)\s*$")
     for m in re.finditer(r"[（(]([A-Z]{1,5}(?:\.[A-Z])?(?:[.\s]US|\.[A-Z])?)[）)]", md):
         raw_sym = m.group(1)
         has_suffix = bool(re.search(r"(?:[.\s]US|\.[A-Z])$", raw_sym, re.I))
         sym = canonical_ticker(raw_sym)
-        if sym in NON_STOCK_TERMS or sym in gloss_keys:
+        if sym in NON_STOCK_TERMS or sym in gloss_keys or sym not in stock_map:
             continue
         left_ctx = md[max(0, m.start() - 40):m.start()]
+        if not has_suffix and _GEN_NOUN_RE.search(left_ctx):
+            continue
         is_valid = (
             (has_suffix and (sym in KNOWN_GLOBAL_STOCKS or sym in stock_map))
             or (len(sym) >= 3 and sym in KNOWN_GLOBAL_STOCKS)
