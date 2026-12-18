@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>KaiNotes</title>
 <link rel="apple-touch-icon" href="/wp-content/plugins/kainotes-core/frontend/apple-touch-icon.png">
+<link rel="manifest" href="/wp-content/plugins/kainotes-core/frontend/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#141414">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -13,7 +17,13 @@
 <body>
 <header class="nav" id="nav">
   <div class="nav-in wrap">
+    <button class="icon-btn nav-back" id="navBackBtn" type="button" aria-label="返回" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
     <a class="brand" href="/" aria-label="KaiNotes 首頁" data-i18n-aria="home"><img id="logo" alt=""><b>KaiNotes</b><span class="beta-tag">Beta</span></a>
+    <nav class="nav-tabs" id="navTabs" aria-label="主要導覽">
+      <a class="nav-tab" href="/" data-tab="home">首頁</a>
+      <a class="nav-tab" href="/articles" data-tab="notes">所有文章</a>
+      <a class="nav-tab" href="/bookmarks" data-tab="bookmarks">收藏</a>
+    </nav>
     <button class="nav-title" id="navTitle" tabindex="-1"></button>
     <div class="nav-actions">
       <button class="icon-btn" id="settingsBtn" aria-label="顯示設定" data-i18n-aria="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
@@ -21,10 +31,15 @@
       <a class="cap cap-accent" id="subBtn" href="/" data-i18n="subscribe" hidden>訂閱</a>
     </div>
   </div>
-  <div class="progress" id="progress"></div>
 </header>
+<div class="progress" id="progress"></div>
 
 <main class="wrap" id="app" aria-live="polite"><p class="sub" style="padding-top:24px">載入中…</p></main>
+<nav class="tabbar" id="tabbar" aria-label="主要導覽" hidden>
+  <a class="tab-item" href="/" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg><span>首頁</span></a>
+  <a class="tab-item" href="/articles" data-tab="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>所有文章</span></a>
+  <a class="tab-item" href="/bookmarks" data-tab="bookmarks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/></svg><span>收藏</span></a>
+</nav>
 
 <footer class="site-foot" id="siteFoot">
   <div class="foot-in wrap">

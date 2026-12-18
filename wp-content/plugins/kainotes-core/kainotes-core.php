@@ -484,23 +484,37 @@ add_action('rest_api_init', function () {
             $guest_quota = null;
             $client_ip = trim(explode(',', (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'))[0]);
             if ($me['member'] === 'guest') {
+                $did = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $req->get_param('did'));
                 $ip_key = 'kn_ip_v_' . md5($client_ip);
-                $views = get_transient($ip_key);
-                if (!is_array($views)) $views = [];
-                if (!in_array($slug, $views, true)) {
-                    if (count($views) < 3) {
-                        $views[] = $slug;
-                        set_transient($ip_key, $views, 0);
+                $ip_views = get_transient($ip_key);
+                if (!is_array($ip_views)) $ip_views = [];
+                $dev_key = $did !== '' ? ('kn_dev_v_' . md5($did)) : '';
+                $dev_views = $dev_key !== '' ? get_transient($dev_key) : [];
+                if (!is_array($dev_views)) $dev_views = [];
+
+                $in_ip = in_array($slug, $ip_views, true);
+                $in_dev = $dev_key === '' || in_array($slug, $dev_views, true);
+                if (!$in_ip || !$in_dev) {
+                    if (count($ip_views) < 3 && ($dev_key === '' || count($dev_views) < 3)) {
+                        if (!$in_ip) {
+                            $ip_views[] = $slug;
+                            set_transient($ip_key, $ip_views, 0);
+                        }
+                        if ($dev_key !== '' && !$in_dev) {
+                            $dev_views[] = $slug;
+                            set_transient($dev_key, $dev_views, 0);
+                        }
                     } else {
                         $locked_info = kn_locked_summary($raw, $free_until);
                         $raw = kn_trim_markdown($raw, $free_until);
                         $gated = true;
                     }
                 }
+                $used = max(count($ip_views), $dev_key !== '' ? count($dev_views) : 0);
                 $guest_quota = [
-                    'used' => count($views),
+                    'used' => $used,
                     'limit' => 3,
-                    'remaining' => max(0, 3 - count($views)),
+                    'remaining' => max(0, 3 - $used),
                 ];
             }
 

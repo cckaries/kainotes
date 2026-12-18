@@ -148,7 +148,23 @@ const api={
   async note(id){
     if(!api.on()) return;
     let gated=false, lockedInfo=null, guestQuota=null;
-    if(!MD_CACHE[id]){const r=await api.get('note',{id});MD_CACHE[id]=r.markdown;gated=!!r.gated;lockedInfo=r.locked_info||null;guestQuota=r.guest_quota||null;}
+function getDeviceId(){
+  let fp='';
+  try{
+    const c=document.createElement('canvas'),g=c.getContext('2d');
+    if(g){g.textBaseline='top';g.font='14px Arial';g.fillText('KaiNotes',2,2);fp=c.toDataURL();}
+  }catch(_){}
+  const raw=[navigator.userAgent,navigator.language,screen.width+'x'+screen.height,screen.colorDepth,Intl.DateTimeFormat().resolvedOptions().timeZone||'',navigator.hardwareConcurrency||'',fp].join('|');
+  let h=2166136261;
+  for(let i=0;i<raw.length;i++){h^=raw.charCodeAt(i);h=Math.imul(h,16777619);}
+  const hash=(h>>>0).toString(36);
+  try{
+    let id=localStorage.getItem('kn_did');
+    if(!id){id=hash+'_'+Math.random().toString(36).slice(2,8);localStorage.setItem('kn_did',id);}
+    return hash+'_'+id.split('_')[0];
+  }catch(_){return hash;}
+}
+    if(!MD_CACHE[id]){const r=await api.get('note',{id,did:getDeviceId()});MD_CACHE[id]=r.markdown;gated=!!r.gated;lockedInfo=r.locked_info||null;guestQuota=r.guest_quota||null;}
     const it=LIST.find(x=>x.id===id); if(it){it.full=true;if(gated)it._gated=true;if(lockedInfo)it._lockedInfo=lockedInfo;if(guestQuota)it._guestQuota=guestQuota;}
   },
   link(name){return api.on()&&KN_API.links[name]||''},
@@ -167,6 +183,8 @@ function applyTheme(){
   document.querySelectorAll('[data-i18n]').forEach(el=>{const v=L()[el.dataset.i18n]; if(typeof v==='string') el.textContent=v;});
   document.querySelectorAll('[data-i18n-aria]').forEach(el=>{const v=L()[el.dataset.i18nAria]; if(typeof v==='string') el.setAttribute('aria-label',v);});
   document.querySelectorAll('[data-set]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(S[g.dataset.set]===b.dataset.v))));
+  const tc=document.querySelector('meta[name="theme-color"]');
+  if(tc){const isDk=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);tc.setAttribute('content',getComputedStyle(root).getPropertyValue('--bg').trim()||(isDk?'#141414':'#ffffff'));}
   redrawCharts();
 }
 /* ---------- colour themes ----------
@@ -302,24 +320,29 @@ function sparkPath(v,prev){
   const pts=v.map((x,i)=>`${(i*W/(n-1)).toFixed(1)},${y(x).toFixed(1)}`).join(' ');
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" x2="${W}" y1="${y(prev).toFixed(1)}" y2="${y(prev).toFixed(1)}" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity=".35"/><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
-const EU_SET=new Set(), US_SET=new Set();
+const EU_SET=new Set(), US_SET=new Set(), CN_SET=new Set();
 (async()=>{try{const r=await fetch((location.pathname.startsWith('/wp-')||typeof KN_API!=='undefined'&&KN_API.base?'/wp-content/plugins/kainotes-core/frontend/':'')+'eu-stocks.json?v=20261218');if(r.ok){const d=await r.json();for(const[k,v]of Object.entries(d)){EU_SET.add(k);if(v.nat&&!NAMES.native[k])NAMES.native[k]=v.nat;if(v.en&&!NAMES.en[k])NAMES.en[k]=v.en;if(v.zh&&!NAMES.zh[k])NAMES.zh[k]=v.zh;}}}catch(_){}})();
-let _extraLoaded=false;
-async function loadExtraMarkets(){
-  if(_extraLoaded) return; _extraLoaded=true;
+let _extraPromise=null;
+function loadExtraMarkets(){
+  if(_extraPromise) return _extraPromise;
   const base=(location.pathname.startsWith('/wp-')||typeof KN_API!=='undefined'&&KN_API.base)?'/wp-content/plugins/kainotes-core/frontend/':'';
   const mks=['jp','kr','cn','hk'];
   const sfx=['.T','.KS','','.HK'];
-  const res=await Promise.all(mks.map(m=>fetch(`${base}${m}-stocks.json?v=20261218`).then(r=>r.ok?r.json():{}).catch(()=>({}))));
-  res.forEach((d,i)=>{for(const[k,v]of Object.entries(d)){const key=sfx[i]&&!/\./.test(k)?k+sfx[i]:k;if(v.nat&&!NAMES.native[key])NAMES.native[key]=v.nat;if(v.en&&!NAMES.en[key])NAMES.en[key]=v.en;if(v.zh&&!NAMES.zh[key])NAMES.zh[key]=v.zh;}});
+  _extraPromise=Promise.all(mks.map(m=>fetch(`${base}${m}-stocks.json?v=20261218`).then(r=>r.ok?r.json():{}).catch(()=>({})))).then(res=>{
+    res.forEach((d,i)=>{for(const[k,v]of Object.entries(d)){if(mks[i]==='cn')CN_SET.add(k);const key=sfx[i]&&!/\./.test(k)?k+sfx[i]:k;if(v.nat&&!NAMES.native[key])NAMES.native[key]=v.nat;if(v.en&&!NAMES.en[key])NAMES.en[key]=v.en;if(v.zh&&!NAMES.zh[key])NAMES.zh[key]=v.zh;}});
+  });
+  return _extraPromise;
 }
 function openQuotes(tickers){
-  loadExtraMarkets();
+  const hadExtra=CN_SET.size>0;
+  const extraP=loadExtraMarkets();
+  if(!hadExtra){ extraP.then(()=>{ const sh=document.getElementById('quoteSheet'); if(sh&&!sh.hidden){ const curV=document.getElementById('qAddIn')?.value||''; openQuotes(tickers); const ni=document.getElementById('qAddIn'); if(ni&&curV){ni.value=curV;ni.dispatchEvent(new Event('input'));} } }); }
   const T=L(); const sub=document.getElementById('quoteSub');
   const list=(tickers||[]).filter(t=>!isNonStock(t));
   const euRe=/\.(ST|L|PA|DE|AS|SW|MI|MC|CO|HE|OL|BR|LS|VI)$/i;
   const isEU=t=>!US_SET.has(t)&&(EU_SET.has(t)||euRe.test(t));
-  const tw=list.filter(isTW), jp=list.filter(t=>/\.T$/i.test(t)), kr=list.filter(t=>/\.(KS|KQ)$/i.test(t)), hk=list.filter(t=>/\.HK$/i.test(t)), cn=list.filter(t=>/\.(SZ|SS|SH)$/i.test(t)), eu=list.filter(isEU), us=list.filter(t=>!isTW(t)&&!isEU(t)&&!/\.(T|KS|KQ|HK|SZ|SS|SH)$/i.test(t));
+  const isCN=t=>CN_SET.has(t)||/\.(SZ|SS|SH)$/i.test(t);
+  const tw=list.filter(t=>isTW(t)&&!isCN(t)), jp=list.filter(t=>/\.T$/i.test(t)), kr=list.filter(t=>/\.(KS|KQ)$/i.test(t)), hk=list.filter(t=>/\.HK$/i.test(t)), cn=list.filter(isCN), eu=list.filter(isEU), us=list.filter(t=>!isTW(t)&&!isCN(t)&&!isEU(t)&&!/\.(T|KS|KQ|HK)$/i.test(t));
   const adm=S.admin;
   if(!SHOW_QUOTES){
     sub.textContent=''; sub.hidden=true;
@@ -332,14 +355,18 @@ function openQuotes(tickers){
       const syncQBtn=()=>{
         if(qBtn)qBtn.disabled=!qIn.value.trim();
         if(!qSug)return;
-        const v=qIn.value.trim().toLowerCase();
-        if(!v){qSug.hidden=true;qSug.innerHTML='';return;}
-        const hits=[];
+        const rawQ=qIn.value.trim(), qm=rawQ.match(/^"(.+)"$/), exactOnly=!!qm, ql=(qm?qm[1]:rawQ).toLowerCase();
+        if(!ql){qSug.hidden=true;qSug.innerHTML='';return;}
+        const isSubseq=(s,q)=>{let i=0;for(const ch of s){if(ch===q[i]){i++;if(i===q.length)return true;}}return false;};
+        const scoreField=(val,q)=>{const s=String(val||'').toLowerCase();if(!s)return 9;if(s===q)return 0;if(exactOnly)return 9;if(s.startsWith(q))return 1;if(isSubseq(s,q))return 2;if(s.includes(q))return 3;return 9;};
+        const scored=[];
         for(const k of Object.keys(NAMES.native)){
           if(isNonStock(k)||list.includes(k)) continue;
-          const n=(NAMES.native[k]||'')+' '+(NAMES.zh[k]||'')+' '+(NAMES.en[k]||'');
-          if(k.toLowerCase().includes(v)||n.toLowerCase().includes(v)){ hits.push(k); if(hits.length>=10) break; }
+          const sc=Math.min(scoreField(k,ql),scoreField(NAMES.native[k],ql),scoreField(NAMES.zh[k],ql),scoreField(NAMES.en[k],ql));
+          if(sc<9) scored.push([k,sc]);
         }
+        scored.sort((a,b)=>a[1]-b[1]);
+        const hits=scored.slice(0,10).map(x=>x[0]);
         qSug.hidden=!hits.length;
         qSug.innerHTML=hits.map(k=>`<button type="button" class="dd-item" data-qs="${esc(k)}" style="width:100%;padding:8px 10px;text-align:left"><span class="qname"><b>${esc(k)}</b><small>${esc(TN2(k))}</small></span></button>`).join('');
       };
@@ -590,7 +617,7 @@ function parseDocRaw(raw){
   const renderer=new marked.Renderer();
   const baseCode=renderer.code.bind(renderer);
   renderer.code=(code,lang)=>{ if((lang||'').trim()==='chart'){charts.push(jsyaml.load(code));return `<div data-chart="${charts.length-1}"></div>`} return baseCode(code,lang) };
-  const normBody = body.replace(/^ {2}((?:\d+\.|[-*]) )/gm, '    $1');
+  const normBody = body.replace(/^( +)((?:\d+\.|[-*]) )/gm, (_,sp,b)=>sp+sp+b);
   const html=marked.parse(normBody,{renderer,gfm:true});
   const cjk=(body.match(/[一-鿿]/g)||[]).length; const words=(body.match(/[A-Za-z]+/g)||[]).length;
   const minutes=S.lang==='en'?Math.max(1,Math.round(words/220)):Math.max(1,Math.round(cjk/450));
@@ -602,16 +629,23 @@ function parseDoc(id){
 }
 function tickerize(root,known){
   const codes=new Set(known||[]);
-  const re=/[  ]?[(（]([A-Z]{1,5}(?:\.[A-Z])?|\d{4})[)）]/g;
+  const re=/[  ]?[(（]\$?([A-Z]{1,5}(?:\.[A-Z]{1,2})?|\d{4,6}(?:\.[A-Z]{1,3})?)[)）]|\$([A-Z]{1,5}(?:\.[A-Z]{1,2})?)\b|([(（][^()（）]{1,40}?,\s*\$?)([A-Z]{1,5}(?:\.[A-Z]{1,2})?|\d{4,6}(?:\.[A-Z]{1,3})?)([)）])/g;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
   nodes.forEach(n=>{
     const s=n.nodeValue; if(!re.test(s)) return; re.lastIndex=0;
     const frag=document.createDocumentFragment(); let last=0,mm;
-    while((mm=re.exec(s))){ if(!codes.has(mm[1])) continue;
+    while((mm=re.exec(s))){
+      const raw=mm[1]||mm[2]||mm[4];
+      const base=raw.replace(/\.[A-Z]{1,3}$/i,'');
+      const target=codes.has(raw)?raw:(codes.has(base)?base:'');
+      if(!target) continue;
       frag.append(s.slice(last,mm.index));
-      const a=document.createElement('a');a.className='tk';a.href='#stock-'+slugTk(mm[1]);a.setAttribute('translate','no');a.textContent=mm[1];
-      frag.append(a); last=mm.index+mm[0].length; }
+      if(mm[3]) frag.append(mm[3]);
+      const a=document.createElement('a');a.className='tk';a.href='/stock/'+slugTk(target);a.setAttribute('translate','no');a.textContent=raw;
+      frag.append(a);
+      if(mm[5]) frag.append(mm[5]);
+      last=mm.index+mm[0].length; }
     if(last===0) return; frag.append(s.slice(last)); n.replaceWith(frag);
   });
 }
@@ -1166,7 +1200,7 @@ function viewHome(){
     <div class="focus-nav"><button class="fn-arrow" data-d="-1" aria-label="上一張" disabled>${ICON.chev}</button><div class="focus-dots">${[...today,null].map((t,i)=>`<button data-i="${i}" aria-label="${i+1} / ${today.length+1}"><span${i?'':' class="on"'}></span></button>`).join('')}</div><button class="fn-arrow" data-d="1" aria-label="下一張">${ICON.chev}</button></div>
     ${shows.length?`<section class="shows-sec" aria-label="收錄節目"><h2 class="large-title">收錄節目</h2><div class="ep-list">${shows.map(sh=>`<div class="ep show-row"><a class="ep-link" href="${seriesPath(sh.name,'podcast-notes')}">${coverTile(sh.name,sh.eps)}<span style="flex:1;min-width:0"><span class="ep-title" style="display:block;margin:0">${esc(sh.name)}</span><span class="ep-date" style="display:block">${sh.eps[0].host?`${esc(sh.eps[0].host)}　`:''}${L().nNotesLong(sh.eps.length)}</span><span class="ep-ex">${L().latest}${esc(sh.eps[0].title)}</span></span>${ICON.chev.replace('<svg','<svg class="chev"')}</a></div>`).join('')}</div></section>`:''}
   </div>`;
-  app.querySelector('.hero-down')?.addEventListener('click',()=>{const b=app.querySelector('.hero-banner');if(b)scrollTo({top:b.offsetTop+b.offsetHeight-56,behavior:'smooth'});});
+  app.querySelector('.hero-down')?.addEventListener('click',()=>{const f=app.querySelector('.focus-head'),nb=document.getElementById('nav')?.getBoundingClientRect().bottom||72;if(f)scrollTo({top:f.getBoundingClientRect().top+scrollY-nb-12,behavior:'smooth'});});
   app.querySelectorAll('.kind-link[data-type-href]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();navTo(el.dataset.typeHref);}));
   app.querySelectorAll('.series-link[data-show-href]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();navTo(el.dataset.showHref);}));
   if(window._focusTimer){clearInterval(window._focusTimer);window._focusTimer=null;}
@@ -1399,10 +1433,10 @@ function viewArticle(id){
       <h1 class="a-title">${esc(fm.title)}</h1>
       <div class="a-src"><div class="a-src-l"><p class="a-series"><a href="${seriesPath(fm.series,fm.type)}">${esc(fm.series)}</a></p>
       <p class="a-meta">${fm.host?`<span>${esc(fm.host)}</span>`:''}<span>${fmtDate(fm.published_at)}</span></p></div>
-      ${(!api.on()||S.member==='member')?`<button class="share-btn${isBookmarked(id)?' bm-on':''}" id="bmBtn" aria-label="收藏" title="收藏" aria-pressed="${isBookmarked(id)}"><svg viewBox="0 0 24 24" fill="${isBookmarked(id)?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button>`:''}
+      <div class="a-src-acts">${(!api.on()||S.member==='member')?`<button class="share-btn${isBookmarked(id)?' bm-on':''}" id="bmBtn" aria-label="收藏" title="收藏" aria-pressed="${isBookmarked(id)}"><svg viewBox="0 0 24 24" fill="${isBookmarked(id)?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button>`:''}
       <button class="share-btn" id="shareBtn" aria-label="分享" title="分享">${ICON.share}</button>
       ${(!api.on()||S.admin)?`<button class="share-btn art-edit-dot" id="artEditBtn" aria-label="編輯與勘誤" title="編輯與勘誤"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>`:''}
-      ${fm.source_url?`<a class="play" href="${esc(fm.source_url)}" target="_blank" rel="noopener noreferrer" aria-label="${T.listen}" title="${T.listen}">${ICON.play}</a>`:''}</div>
+      ${fm.source_url?`<a class="play" href="${esc(fm.source_url)}" target="_blank" rel="noopener noreferrer" aria-label="${T.listen}" title="${T.listen}">${ICON.play}<span>${T.listen}</span></a>`:''}</div></div>
       ${(()=>{const vt=(fm.tickers||[]).filter(t=>!isNonStock(t));return vt.length?`<button class="tk-card" id="quoteBtn" aria-label="${T.quotesAria}"><span class="tk-card-l"><span class="tk-card-t">${T.quotes}</span><span class="tk-card-s" translate="no">${vt.map(t=>esc(TN(t))).join(T.pJoin)}</span></span><span class="tk-card-n">${T.nTk(vt.length)}</span>${ICON.chev}</button>`:''})()}
       <details class="toc-inline"><summary><span class="ti-t">${T.sections}</span><small>${T.nSec(sections.length)}</small>${ICON.chev}</summary><ul class="toc-list" id="tocInline"></ul></details>
     </header>
@@ -1490,15 +1524,21 @@ function viewStub(it){
 /* ---------- scroll: nav state, progress, toc highlight ---------- */
 let spyIds=[], spyTitles={};
 function setupScrollSpy(ids){spyIds=ids;onScroll()}
+let _lastSy=0;
 function onScroll(){
   const nav=document.getElementById('nav'); nav.classList.toggle('scrolled',scrollY>4);
   const art=document.getElementById('art'); const prog=document.getElementById('progress');
   if(art){ const h=art.querySelector('.a-title'); const secOn=!!(h&&h.getBoundingClientRect().bottom<56); navTitle.classList.toggle('on',secOn); nav.classList.toggle('sec-on',secOn);
+    if(innerWidth<760&&!_restoring){
+      if(scrollY>120&&scrollY-_lastSy>14) nav.classList.add('nav-hide');
+      else if(_lastSy-scrollY>8||scrollY<=80) nav.classList.remove('nav-hide');
+    }else nav.classList.remove('nav-hide');
+    _lastSy=scrollY;
     const r=art.getBoundingClientRect(); const p=Math.min(1,Math.max(0,(-r.top)/Math.max(1,r.height-innerHeight))); prog.style.width=(p*100)+'%';
     let cur=spyIds[0]; spyIds.forEach(id=>{const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<120)cur=id});
     document.querySelectorAll('.toc-list a[data-sec]').forEach(a=>a.classList.toggle('cur',a.dataset.sec===cur));
     const lbl=spyTitles[cur]||''; if(navTitle.dataset.cur!==lbl){ navTitle.dataset.cur=lbl; navTitle.innerHTML=lbl?`<span>${esc(lbl)}</span>${ICON.chev}`:''; navTitle.setAttribute('aria-label',`${L().toc}: ${lbl}`); }
-  } else { navTitle.classList.remove('on'); nav.classList.remove('sec-on'); prog.style.width='0'; }
+  } else { navTitle.classList.remove('on'); nav.classList.remove('sec-on','nav-hide'); prog.style.width='0'; _lastSy=scrollY; }
 }
 addEventListener('scroll',onScroll,{passive:true});
 document.addEventListener('click',e=>{
@@ -1586,8 +1626,14 @@ function curRoute(){
   if(p==='/bookmarks') return 'bookmarks';
   return 'home';
 }
+const _navStack=[];
 function navTo(path,replace){
   hideSheet();
+  const cur=location.pathname+location.search;
+  if(!replace&&cur!==path){
+    if(path==='/'||path==='/articles'||path==='/bookmarks') _navStack.length=0;
+    else if(_navStack[_navStack.length-1]!==cur) _navStack.push(cur);
+  }
   history[replace?'replaceState':'pushState'](null,'',path);
   _restoring=true; route();
   const hasSy=sessionStorage.getItem('kn_scroll:'+location.pathname)!==null;
@@ -1764,29 +1810,52 @@ function viewTerms(kind){
   const isP=kind==='privacy';
   document.title=(isP?'隱私權條款':'使用條款')+'｜KaiNotes';
   app.innerHTML=`<div class="article"><article class="col"><h1 class="a-title">${isP?'隱私權條款 Privacy Policy':'使用條款 Terms of Service'}</h1><div class="body"><div class="card">
-    ${isP?`<p><strong>Last Updated: December 10, 2026 / 最後更新日期：2026 年 12 月 10 日</strong></p>
+    ${isP?(S.lang==='en'?`<p><strong>Last Updated: December 18, 2026</strong></p>
     <p>KaiNotes (https://kainotes.app) is a public financial and knowledge notes platform that organizes Podcast episodes, social finance digests, and weekly market reports. This Privacy Policy explains how KaiNotes collects, uses, stores, and protects your information, in full compliance with the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
-    <h3>1. Information We Collect / 我們蒐集的資料</h3>
+    <h3>1. Information We Collect</h3>
     <ul>
       <li><strong>Google Account Information (OAuth 2.0)</strong>: When you choose to sign in with Google, KaiNotes requests only minimal identity scopes (<code>openid</code>, <code>email</code>, <code>profile</code>) to obtain your email address, display name, and profile picture URL. We <strong>do not</strong> access your Google Drive, Gmail, contacts, or any other Google services.</li>
       <li><strong>User Preferences & Bookmarks</strong>: Theme preferences and saved article bookmarks created by you inside KaiNotes.</li>
-      <li><strong>Security & Technical Logs</strong>: One-way hashed IP addresses (MD5/SHA-256) and essential authentication cookies (WordPress Session Cookie) used strictly for DDoS protection, rate limiting, and free-tier guest reading limits.</li>
+      <li><strong>Security, Device & Technical Logs</strong>: One-way hashed IP addresses (MD5), one-way hashed device identifiers (browser fingerprint &amp; <code>localStorage</code> key <code>kn_did</code>), and essential authentication cookies (WordPress Session Cookie) used strictly for DDoS protection, rate limiting, and permanent free-tier guest reading limits.</li>
     </ul>
-    <h3>2. How We Use Information / 資料使用目的</h3>
+    <h3>2. How We Use Information & Analytics</h3>
     <ul>
       <li>To authenticate your KaiNotes account, maintain your login session, and sync your personal bookmarks.</li>
-      <li>To prevent abuse, mitigate DDoS/CSRF attacks, and maintain service security.</li>
-      <li>To measure aggregated, anonymized site traffic to improve content quality using our self-hosted, cookie-free analytics tool (Umami). 本網站使用無 Cookie 的自架流量分析工具（Umami）蒐集匿名化造訪數據。</li>
+      <li>To prevent abuse, mitigate DDoS/CSRF attacks, enforce free-tier reading quotas, and maintain service security.</li>
+      <li>To measure aggregated site traffic and improve content quality using our self-hosted, cookie-free analytics tool (<strong>Umami</strong>) and <strong>Google Analytics 4 (GA4)</strong>, which may set analytics cookies (such as <code>_ga</code>).</li>
     </ul>
-    <h3>3. Google User Data & Limited Use / Google 資料保護與限制</h3>
+    <h3>3. Google User Data & Limited Use</h3>
     <ul>
       <li>KaiNotes never sells, rents, or shares your personal data or Google user data with third parties, data brokers, or advertisers.</li>
       <li>Google user data is used solely for authentication and displaying your profile inside KaiNotes, and is never used to train third-party AI models or generate any imagery (including strict prohibition of NCII).</li>
     </ul>
-    <h3>4. Data Retention & Deletion / 資料保存與刪除</h3>
+    <h3>4. Data Retention & Deletion</h3>
     <p>You may update your profile at any time or request complete deletion of your account and associated data by contacting <a href="mailto:contact@kainotes.app">contact@kainotes.app</a>.</p>
-    <h3>5. Changes to This Policy / 條款修訂</h3>
+    <h3>5. Changes to This Policy</h3>
     <p>Updates to this Privacy Policy will be published on this page (https://kainotes.app/privacy).</p>`
+    :`<p><strong>最後更新日期：2026 年 12 月 18 日</strong></p>
+    <p>KaiNotes（網址：https://kainotes.app，以下簡稱「本服務」）是一個公開的財經與知識筆記平台，整理 Podcast 節目、社群財經焦點與財經週報。本《隱私權條款》說明本服務如何蒐集、使用、保存與保護您的資料，並完全遵循 <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>（含 Limited Use 限制使用規範）。</p>
+    <h3>1. 我們蒐集的資料</h3>
+    <ul>
+      <li><strong>Google 帳號資訊（OAuth 2.0）</strong>：當您選擇使用 Google 登入時，本服務僅請求最精簡的身分授權範圍（<code>openid</code>、<code>email</code>、<code>profile</code>），以取得您的電子郵件地址、顯示名稱與大頭貼網址。我們<strong>不會</strong>存取您的 Google Drive、Gmail、聯絡人或任何其他 Google 服務資料。</li>
+      <li><strong>個人偏好與書籤</strong>：您於本服務內設定的介面主題偏好與收藏的文章書籤。</li>
+      <li><strong>安全性、裝置識別與技術紀錄</strong>：為防範 DDoS 攻擊、進行流量限制及落實未登入訪客免費閱讀額度控管，系統會紀錄單向雜湊後的 IP 位址（MD5）、單向雜湊後的裝置識別碼（結合瀏覽器指紋與 <code>localStorage</code> 鍵值 <code>kn_did</code>），以及維持登入狀態所需的必要 Cookie（WordPress Session Cookie）。</li>
+    </ul>
+    <h3>2. 資料使用目的與流量分析</h3>
+    <ul>
+      <li>驗證您的 KaiNotes 帳號、維持登入狀態並同步您的個人文章收藏。</li>
+      <li>防止濫用、防禦 DDoS／CSRF 攻擊、執行免費閱讀額度控管並維持服務安全。</li>
+      <li>為衡量整體網站流量並持續改善內容品質，本服務使用無 Cookie 的自架流量分析工具（<strong>Umami</strong>），以及 <strong>Google Analytics 4（GA4）</strong> 進行統計分析（GA4 可能會寫入 <code>_ga</code> 等分析用 Cookie）。</li>
+    </ul>
+    <h3>3. Google 使用者資料保護與限制使用</h3>
+    <ul>
+      <li>KaiNotes 絕不會將您的個人資料或 Google 使用者資料出售、出租或分享給任何第三方、資料仲介或廣告商。</li>
+      <li>Google 使用者資料僅用於本服務之身分驗證與個人檔案顯示，絕不會用於訓練第三方 AI 模型或生成任何影像內容。</li>
+    </ul>
+    <h3>4. 資料保存與刪除</h3>
+    <p>您隨時可以更新個人資料，或來信至 <a href="mailto:contact@kainotes.app">contact@kainotes.app</a> 申請完整刪除您的帳號與相關資料。</p>
+    <h3>5. 條款修訂</h3>
+    <p>本《隱私權條款》如有修訂，將公布於本頁面（https://kainotes.app/privacy）。</p>`)
     :`<p><strong>最後更新日期：2026 年 12 月 10 日</strong></p>
     <p>歡迎使用 KaiNotes（網址：https://kainotes.app，以下簡稱「本服務」）。本服務提供 AI 輔助整理之公開 Podcast 節目筆記、社群財經焦點與財經週報閱讀服務。當您瀏覽或登入使用本服務時，即表示您已閱讀、瞭解並同意遵守以下使用條款。</p>
     <h3>1. 服務內容與非投資建議聲明</h3>
@@ -2133,8 +2202,29 @@ document.querySelector('#adminCutGroup .seg')?.addEventListener('click',async e=
     toast('已儲存付費切點設定');
   }
 });
+function syncNavChrome(h){
+  const nav=document.getElementById('nav'), backBtn=document.getElementById('navBackBtn'), tabbar=document.getElementById('tabbar');
+  const isTop=(h==='home'||h==='notes'||h==='bookmarks');
+  if(backBtn) backBtn.hidden=isTop;
+  if(nav){ nav.classList.toggle('has-back',!isTop); nav.classList.remove('nav-hide'); }
+  if(tabbar) tabbar.hidden=!isTop;
+  document.body.classList.toggle('has-tabbar',isTop);
+  document.querySelectorAll('[data-tab]').forEach(a=>{
+    if(a.dataset.tab===h) a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+  });
+}
+document.getElementById('navBackBtn')?.addEventListener('click',()=>{
+  const h=curRoute();
+  let prev=_navStack.pop();
+  if(h.startsWith('note-')&&prev==='/') prev='/articles';
+  if(prev&&prev!==(location.pathname+location.search)){ navTo(prev,true); return; }
+  if(h.startsWith('note-')||h.startsWith('show-')||h.startsWith('stock-')||h.startsWith('type-')) navTo('/articles',true);
+  else navTo('/',true);
+});
 function route(){
   const h=curRoute();
+  syncNavChrome(h);
  spyIds=[]; spyTitles={}; navTitle.dataset.cur=''; curArtId=null; syncEditBadges();
   if(h.startsWith('note-')&&api.on()&&!MD_CACHE[h.slice(5)]){ renderNoteSkeleton(h.slice(5)); api.note(h.slice(5)).then(route,err=>{console.warn(err);const it=LIST.find(x=>x.id===h.slice(5));if(it)viewStub(loc(it));else app.innerHTML=`<p class="sub" style="padding-top:24px">${L().loadFail}${esc(err.message)}</p>`}); return; }
   try{

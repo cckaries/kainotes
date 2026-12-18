@@ -1,0 +1,17 @@
+{
+  "name": "KaiNotes",
+  "short_name": "KaiNotes",
+  "description": "AI 輔助整理之財經與知識筆記平台",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#141414",
+  "theme_color": "#141414",
+  "icons": [
+    {
+      "src": "/wp-content/plugins/kainotes-core/frontend/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

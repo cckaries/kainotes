@@ -281,7 +281,7 @@ def extract_tickers(md, stock_map, glossary=None):
     # 3. Parenthesized US/global tickers: require explicit suffix, top-cap >=3-char whitelist,
     #    or distinctive company-name match immediately before "(" (no per-word exceptions).
     _GEN_NOUN_RE = re.compile(r"(?:公司債|可轉債|債券|指數|晶片|伺服器|模型|協議|協定|技術|密碼|中心|機制|系統|架構|平台|軟體|硬體|服務|工具|方案|標準|規範|指標|比率|週期|效應|風險|債)\s*$")
-    for m in re.finditer(r"[（(]([A-Z]{1,5}(?:\.[A-Z])?(?:[.\s]US|\.[A-Z])?)[）)]", md):
+    for m in re.finditer(r"[（(](?:[^()（）]{1,40}?,\s*)?\$?([A-Z]{1,5}(?:\.[A-Z])?(?:[.\s]US|\.[A-Z])?)[）)]", md):
         raw_sym = m.group(1)
         has_suffix = bool(re.search(r"(?:[.\s]US|\.[A-Z])$", raw_sym, re.I))
         sym = canonical_ticker(raw_sym)
@@ -296,6 +296,13 @@ def extract_tickers(md, stock_map, glossary=None):
             or _matches_company_context(left_ctx, sym, stock_map)
         )
         if is_valid and sym not in found:
+            found.append(sym)
+    # 3b. Standalone $-prefixed tickers e.g. $NVDA, $ANT
+    for m in re.finditer(r"(?<![A-Za-z0-9])\$([A-Z]{1,5}(?:\.[A-Z])?(?:[.\s]US|\.[A-Z])?)\b", md):
+        sym = canonical_ticker(m.group(1))
+        if sym in NON_STOCK_TERMS or sym in gloss_keys or sym not in stock_map:
+            continue
+        if sym not in found:
             found.append(sym)
     # 4. Hidden alias-to-ticker mapping (e.g. Facebook -> META, Google -> GOOGL)
     ALIAS_TO_TICKER = {
