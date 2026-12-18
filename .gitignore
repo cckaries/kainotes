@@ -11,4 +11,8 @@ frontend/glossary.json
 # Stock ticker mappings (excluded from git)
 frontend/tw-stocks.json
 frontend/us-stocks.json
-frontend/global-stocks.json
+frontend/jp-stocks.json
+frontend/kr-stocks.json
+frontend/cn-stocks.json
+frontend/hk-stocks.json
+frontend/eu-stocks.json

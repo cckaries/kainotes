@@ -17,8 +17,8 @@ fi
 ./scripts/check.sh
 
 echo "Uploading frontend & plugin files to $HOST ($TARGET -> $CONTAINER)..."
-scp frontend/index.html frontend/app.js frontend/styles.css wp-content/plugins/kainotes-core/kainotes-core.php "$HOST:/tmp/"
+scp frontend/index.html frontend/app.js frontend/styles.css frontend/tw-stocks.json frontend/us-stocks.json frontend/jp-stocks.json frontend/kr-stocks.json frontend/cn-stocks.json frontend/hk-stocks.json frontend/eu-stocks.json wp-content/plugins/kainotes-core/kainotes-core.php "$HOST:/tmp/"
 
-ssh "$HOST" "for f in index.html app.js styles.css; do docker cp /tmp/\$f $CONTAINER:$PLUGIN_DIR/frontend/\$f && rm /tmp/\$f; done; docker cp /tmp/kainotes-core.php $CONTAINER:$PLUGIN_DIR/kainotes-core.php && rm /tmp/kainotes-core.php"
+ssh "$HOST" "for f in index.html app.js styles.css tw-stocks.json us-stocks.json jp-stocks.json kr-stocks.json cn-stocks.json hk-stocks.json eu-stocks.json; do docker cp /tmp/\$f $CONTAINER:$PLUGIN_DIR/frontend/\$f && rm /tmp/\$f; done; docker cp /tmp/kainotes-core.php $CONTAINER:$PLUGIN_DIR/kainotes-core.php && rm /tmp/kainotes-core.php"
 
 echo "Deploy to $TARGET complete!"

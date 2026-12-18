@@ -205,17 +205,20 @@ main{max-width:1120px;margin:0 auto;padding-bottom:calc(48px + env(safe-area-ins
 .terms-add-box .terms-row{border-bottom:0;padding:0}
 .terms-add-box .terms-row input{background:var(--bg)}
 .terms-add-box .cap:disabled{opacity:.42;cursor:default}
-.home{--terms-cols:110px 1fr 1fr 1fr 36px;--terms-cols-gloss:110px 1fr 1fr 1fr 1.4fr 36px}
-.terms-row{display:grid;grid-template-columns:var(--terms-cols,110px 1fr 1fr 1fr 36px);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--sep)}
+.home{--terms-cols:100px 68px 1fr 1fr 1fr 36px;--terms-cols-gloss:110px 1fr 1fr 1fr 1.4fr 36px}
+.terms-scroll{max-width:760px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.terms-row{display:grid;grid-template-columns:var(--terms-cols,100px 68px 1fr 1fr 1fr 36px);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--sep);min-width:100%;width:max-content}
 .terms-row.is-gloss{grid-template-columns:var(--terms-cols-gloss,110px 1fr 1fr 1fr 1.4fr 36px)}
 .terms-row input{padding:8px 10px;border-radius:8px;border:1px solid var(--sep);background:var(--bg2);color:var(--ink);font-size:14px;min-width:0}
+.terms-row input:first-child,.terms-head .terms-th:first-child{position:sticky;left:0;z-index:2;background:var(--bg)}
+.terms-row:not(.is-gloss) input:nth-child(2),.terms-head:not(.is-gloss) .terms-th:nth-child(2){position:sticky;left:108px;z-index:2;background:var(--bg)}
 .terms-head{font-size:12px;font-weight:600;color:var(--ink2);border-bottom:1px solid var(--sep);padding:6px 0}
 .terms-th{position:relative;display:flex;align-items:center;user-select:none;padding:0 4px}
 .col-resizer{position:absolute;right:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:2}
 .col-resizer::after{content:'';position:absolute;left:3px;top:2px;bottom:2px;width:2px;border-radius:1px;background:var(--sep)}
 .col-resizer:hover::after{background:var(--lav-ink)}
-.icon-del{width:34px;height:34px;border-radius:8px;border:0;background:transparent;color:#ff453a;display:grid;place-items:center;cursor:pointer;padding:0}
-.icon-del:hover{background:rgba(255,69,58,.12)}
+.icon-del{width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,69,58,.1);color:#ff453a;display:grid;place-items:center;cursor:pointer;padding:0}
+.icon-del:hover{background:rgba(255,69,58,.18)}
 .terms-mob-only{display:none}
 @media(max-width:720px){
   .terms-head{display:none}
