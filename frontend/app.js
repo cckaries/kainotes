@@ -1297,7 +1297,7 @@ function viewNotes(filter,bookmarksOnly){
          if(dFrom)dFrom.value=pickA;
          if(dTo)dTo.value=pickB;
          syncDrTxt(); calPop.hidden=true;
-         if(typeof apply==='function') apply();
+         saveState(); renderList(homeFilter);
        }
      });
      document.addEventListener('click',()=>{if(!calPop.hidden)calPop.hidden=true;});
@@ -1310,7 +1310,7 @@ function viewNotes(filter,bookmarksOnly){
      history.replaceState(null,'',bookmarksOnly?'/bookmarks':'/articles');
      viewNotes('all',bookmarksOnly);
    });
-   const saveState=()=>{try{sessionStorage.setItem(stKey,JSON.stringify({q,type:homeFilter,topic:selTopic,show:selShow,dateRange,dFrom:dFrom?dFrom.value:'',dTo:dTo?dTo.value:''}))}catch(_){}};
+   const saveState=()=>{syncResetBtn();try{sessionStorage.setItem(stKey,JSON.stringify({q,type:homeFilter,topic:selTopic,show:selShow,dateRange,dFrom:dFrom?dFrom.value:'',dTo:dTo?dTo.value:''}))}catch(_){}};
    const mkDd=(el,opts,val,onChange)=>{
      if(!el) return;
      const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
