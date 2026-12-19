@@ -1204,7 +1204,7 @@ function openPwaGuide(){
     body.querySelectorAll('.pwa-tab').forEach(b=>b.addEventListener('click',()=>{cur=b.dataset.os;draw();}));
   };
   draw();
-  openSheet(sh);
+  showSheet('pwaSheet');
 }
 
 function viewHome(){
