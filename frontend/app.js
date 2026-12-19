@@ -2723,13 +2723,15 @@ let _restoring=false;
 const bt=document.createElement('button');bt.className='admin-fab';bt.type='button';bt.setAttribute('aria-label','回到頂端');bt.style.cssText='left:auto;right:20px;display:none';bt.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>';bt.addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));document.body.append(bt);
 const isMobileOS=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const updateBt=()=>{
-  const f=document.getElementById('siteFoot'), v=f?Math.max(0,Math.ceil(innerHeight-f.getBoundingClientRect().top)):0;
+  const f=document.getElementById('siteFoot');
+  const hasTab=document.body.classList.contains('has-tabbar')&&innerWidth<760;
+  const baseB=hasTab?68:12;
+  const v=f?Math.max(0,Math.ceil(innerHeight-baseB-f.getBoundingClientRect().top)+12):0;
   const pl=document.getElementById('knPlayer'), admFab=document.getElementById('adminBtn');
   const plExp=(pl&&!pl.hidden&&!pl.classList.contains('is-min'));
   const plW=Math.min(640,innerWidth-24), plL=(innerWidth-plW)/2, plR=plL+plW;
   const plH=plExp?(pl.offsetHeight||112):0;
-  const tabPad=(document.body.classList.contains('has-tabbar')&&innerWidth<760)?52:0;
-  const plLift=(xL,xR)=>plExp&&(xR>plL-8&&xL<plR+8)?(plH+12+tabPad):0;
+  const plLift=(xL,xR)=>plExp&&(xR>plL-8&&xL<plR+8)?(plH+8):0;
   bt.style.display=(!isMobileOS&&scrollY>360)?'grid':'none';
   if(bt.style.display!=='none'){
     const d=Math.max(v,plLift(innerWidth-64,innerWidth-20));
