@@ -1590,6 +1590,7 @@ const KN_PLAYER=(()=>{
     };
     bar.addEventListener('pointerup',endSwipe);
     bar.addEventListener('pointercancel',()=>{sDown=false;sDrag=false;box.classList.remove('dragging');box.style.transform='';});
+    bar.addEventListener('touchmove',e=>{if(sDown)e.preventDefault();},{passive:false});
     bar.addEventListener('click',e=>{if(sDragged){e.preventDefault();e.stopPropagation();sDragged=false;}},true);
   }
   let fabDown=false, fabDrag=false, fabSx=0, fabSy=0, fabBx=0, fabBy=0;
