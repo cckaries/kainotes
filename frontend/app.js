@@ -592,6 +592,7 @@ const ICON={
  qq:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><text x="12" y="16.2" font-size="11" fill="currentColor" stroke="none" text-anchor="middle" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,PingFang TC,Noto Sans TC,sans-serif">QQ</text></svg>',
  more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>'
 };
+const dateMs=v=>{if(!v)return 0;const t=v instanceof Date?v.getTime():Date.parse(v);return Number.isFinite(t)?t:0;};
 const cmpDate=(a,b)=>String(b?.published_at instanceof Date?b.published_at.toISOString():b?.published_at||'').localeCompare(String(a?.published_at instanceof Date?a.published_at.toISOString():a?.published_at||''));
 function fmtDate(iso,withTime=true){
   if(iso instanceof Date){ if(iso.getUTCHours()===0&&iso.getUTCMinutes()===0&&iso.getUTCSeconds()===0) withTime=false; iso=iso.toISOString(); }
@@ -604,7 +605,7 @@ function fmtDate(iso,withTime=true){
   const p=new Intl.DateTimeFormat('zh-TW',{month:'numeric',day:'numeric',weekday:'short',timeZone:tz}).formatToParts(d);
   const g=k=>p.find(x=>x.type===k).value; return `${y!==curY?`${y}年`:''}${g('month')}月${g('day')}日 ${g('weekday')}`+(withTime?` ${t}`:'');
 }
-function dayKey(iso){return new Date(iso).toLocaleDateString('en-CA')}
+function dayKey(iso){if(!iso)return '';const d=iso instanceof Date?iso:new Date(iso);return isNaN(d.getTime())?'':d.toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'});}
 const loc=it=>S.lang==='en'&&it.en?{...it,...it.en}:it;
 
 /* ---------- markdown → article model ---------- */
@@ -1155,7 +1156,7 @@ document.getElementById('confirmRevBtn').addEventListener('click',()=>{
   closeEditor(); toast('已還原至指定版本');
 });
 const navTitle=document.getElementById('navTitle');
-function itemMeta(it){ return it.full? (()=>{const d=parseDoc(it.id);return {...d.fm,id:it.id,excerpt:it.excerpt||d.fm.excerpt||null,_doc:d}})() : loc(it); }
+function itemMeta(it){ if(!it.full) return loc(it); const d=parseDoc(it.id); const fm={...d.fm}; if(fm.published_at instanceof Date) fm.published_at=fm.published_at.toISOString(); if(fm.created_at instanceof Date) fm.created_at=fm.created_at.toISOString(); return {...loc(it),...fm,id:it.id,created_at:it.created_at||fm.created_at||fm.published_at,excerpt:it.excerpt||fm.excerpt||null,_doc:d}; }
 function allItems(){ return LIST.map(itemMeta); }
 function firstSummary(doc){const t=document.createElement('div');t.innerHTML=doc.html;const sec=t.querySelector('#summary')||t;const el=sec.querySelector('p,li');return el?el.textContent.replace(/^[\u4e00-\u9fffA-Za-z0-9\s]{1,16}[：:]\s*/,''):''}
 const typePath=tp=>'/type/'+(tp==='podcast-notes'?'podcast':tp==='social-digest'?'social':(tp==='weekly'||tp==='weekly-report')?'weekly':tp);
@@ -1509,7 +1510,7 @@ function viewNotes(filter,bookmarksOnly){
        if(!inRange(dayKey(itemDate(i)),dateRange)) return false;
        if(q){ const hay=((i.title||'')+' '+(i.series||'')+' '+(i.host||'')+' '+(i.excerpt||'')+' '+(i._doc&&i._doc.html?i._doc.html.replace(/<[^>]+>/g,' '):'')).toLowerCase(); if(!hay.includes(q)) return false; }
        return true;
-     }).sort((a,b)=>String(itemDate(b)||'').localeCompare(String(itemDate(a)||'')));
+     }).sort((a,b)=>dateMs(itemDate(b))-dateMs(itemDate(a)));
      rendered=0; listEl.innerHTML='';
      if(!curList.length){ listEl.innerHTML=`<p class="sub" style="padding:18px 0">${bookmarksOnly?'目前沒有符合的收藏筆記':'目前沒有符合條件的筆記'}</p>`; sent.style.display='none'; return; }
      appendMore();
