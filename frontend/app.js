@@ -1175,12 +1175,25 @@ const getBookmarks=()=>{try{return JSON.parse(localStorage.getItem('kn_bookmarks
 const isBookmarked=id=>getBookmarks().includes(id);
 const toggleBookmark=id=>{const cur=getBookmarks();const i=cur.indexOf(id);if(i>=0)cur.splice(i,1);else cur.unshift(id);localStorage.setItem('kn_bookmarks',JSON.stringify(cur));return i<0;};
 
+function detectPwaBrowser(){
+  const ua=navigator.userAgent||'';
+  if(/Edg\//i.test(ua)) return 'Edge';
+  if(/CriOS|Chrome/i.test(ua)&&!/Edg/i.test(ua)) return 'Chrome';
+  if(/Safari/i.test(ua)&&!/Chrome|CriOS|FxiOS|Edg/i.test(ua)) return 'Safari';
+  return 'Other';
+}
 const PWA_GUIDES={
-  iOS:{label:'iOS',steps:['使用 <b>Safari</b> 開啟 <code>kainotes.app</code>','點擊畫面下方的「<b>分享</b>」按鈕（方框向上箭頭）','往下滑選擇「<b>加入主畫面</b>」，再點右上角「<b>新增</b>」'],note:'加入後即可像原生 App 一樣從主畫面全螢幕開啟，並支援背景持續播放 Podcast。'},
-  iPadOS:{label:'iPadOS',steps:['使用 <b>Safari</b> 開啟 <code>kainotes.app</code>','點擊網址列右側的「<b>分享</b>」按鈕（方框向上箭頭）','選擇「<b>加入主畫面</b>」，點擊「<b>新增</b>」完成建立'],note:'從主畫面開啟可享有完整大螢幕無干擾的雙欄／全螢幕閱讀空間。'},
-  macOS:{label:'macOS',steps:['<b>Safari</b>：點擊上方選單「<b>檔案</b>」→「<b>加到 Dock</b>」（或網址列分享按鈕 → 加到 Dock）','<b>Chrome / Edge</b>：點擊網址列右側的「<b>安裝</b>」圖示，或從右上角選單選擇「<b>安裝網頁應用程式</b>」'],note:'安裝後會出現在 Dock 與應用程式中，可作為獨立視窗快速開啟。'},
-  Android:{label:'Android',steps:['使用 <b>Chrome</b> 開啟 <code>kainotes.app</code>','點擊右上角「<b>⋮</b>」選單按鈕','選擇「<b>加到主畫面</b>」或「<b>安裝應用程式</b>」並確認安裝'],note:'安裝後可從桌面圖示或應用程式抽屜直接開啟，並支援背景播放。'},
-  Windows:{label:'Windows',steps:['使用 <b>Chrome</b> 或 <b>Edge</b> 開啟 <code>kainotes.app</code>','點擊網址列右側的「<b>安裝</b>」圖示（電腦與向下箭頭）','點擊「<b>安裝</b>」，即可釘選至工作列或開始選單獨立開啟'],note:'不佔瀏覽器分頁，隨時一鍵開啟專注閱讀與聆聽筆記。'}
+  iOS:{label:'iOS',steps:b=>b==='Safari'
+    ?['點擊畫面下方的「<b>分享</b>」按鈕（方框向上箭頭）','往下滑選擇「<b>加入主畫面</b>」','點擊右上角「<b>新增</b>」即可完成']
+    :['建議改用 <b>Safari</b> 開啟 <code>kainotes.app</code>（或點擊網址列「分享」按鈕）','往下滑選擇「<b>加入主畫面</b>」','點擊右上角「<b>新增</b>」即可完成'],
+    note:'加入後即可像原生 App 一樣從主畫面全螢幕開啟，並支援背景持續播放 Podcast。'},
+  iPadOS:{label:'iPadOS',steps:()=>['使用 <b>Safari</b> 開啟 <code>kainotes.app</code>','點擊網址列右側的「<b>分享</b>」按鈕（方框向上箭頭）','選擇「<b>加入主畫面</b>」，點擊「<b>新增</b>」完成建立'],note:'從主畫面開啟可享有完整大螢幕無干擾的雙欄／全螢幕閱讀空間。'},
+  macOS:{label:'macOS',steps:b=>b==='Safari'
+    ?['點擊上方選單「<b>檔案</b>」→「<b>加到 Dock</b>」（或點擊網址列右側「分享」→「加到 Dock」）','確認名稱後點擊「<b>加入</b>」，即可從 Dock 快速開啟']
+    :['點擊網址列右側的「<b>安裝</b>」圖示（或右上角選單 →「<b>安裝網頁應用程式</b>」）','點擊「<b>安裝</b>」，即可作為獨立視窗 App 開啟'],
+    note:b=>b==='Safari'?'目前偵測到你使用 Safari。若改用 Chrome／Edge，可從網址列右側「安裝」圖示建立桌面 App。':`目前偵測到你使用 ${b==='Other'?'桌面瀏覽器':b}。若改用 Safari，可從選單「檔案」→「加到 Dock」加入。`},
+  Android:{label:'Android',steps:()=>['使用 <b>Chrome</b> 開啟 <code>kainotes.app</code>','點擊右上角「<b>⋮</b>」選單按鈕','選擇「<b>加到主畫面</b>」或「<b>安裝應用程式</b>」並確認安裝'],note:'安裝後可從桌面圖示或應用程式抽屜直接開啟，並支援背景播放。'},
+  Windows:{label:'Windows',steps:()=>['使用 <b>Chrome</b> 或 <b>Edge</b> 開啟 <code>kainotes.app</code>','點擊網址列右側的「<b>安裝</b>」圖示（電腦與向下箭頭）','點擊「<b>安裝</b>」，即可釘選至工作列或開始選單獨立開啟'],note:'不佔瀏覽器分頁，隨時一鍵開啟專注閱讀與聆聽筆記。'}
 };
 function detectPwaPlatform(){
   const ua=navigator.userAgent||'';
@@ -1195,12 +1208,15 @@ function openPwaGuide(){
   const sh=document.getElementById('pwaSheet'), body=document.getElementById('pwaBody');
   if(!sh||!body) return;
   let cur=detectPwaPlatform();
+  const br=detectPwaBrowser();
   const order=['iOS','iPadOS','macOS','Android','Windows'];
   const draw=()=>{
     const g=PWA_GUIDES[cur];
+    const steps=typeof g.steps==='function'?g.steps(br):g.steps;
+    const note=typeof g.note==='function'?g.note(br):g.note;
     body.innerHTML=`<div class="pwa-tabs" role="tablist">${order.map(k=>`<button type="button" class="pwa-tab${k===cur?' on':''}" data-os="${k}" role="tab" aria-selected="${k===cur}">${PWA_GUIDES[k].label}</button>`).join('')}</div>
-    <ol class="pwa-steps">${g.steps.map((s,i)=>`<li class="pwa-step"><span class="pwa-step-n">${i+1}</span><span>${s}</span></li>`).join('')}</ol>
-    <p class="pwa-note">${g.note}</p>`;
+    <ol class="pwa-steps">${steps.map((s,i)=>`<li class="pwa-step"><span class="pwa-step-n">${i+1}</span><span>${s}</span></li>`).join('')}</ol>
+    <p class="pwa-note">${note}</p>`;
     body.querySelectorAll('.pwa-tab').forEach(b=>b.addEventListener('click',()=>{cur=b.dataset.os;draw();}));
   };
   draw();
