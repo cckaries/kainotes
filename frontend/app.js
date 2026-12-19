@@ -1566,7 +1566,7 @@ const KN_PLAYER=(()=>{
   if(bar){
     let sDown=false, sDrag=false, sx=0, sy=0;
     bar.addEventListener('pointerdown',e=>{
-      if(e.button!==0||e.target.closest('input[type=range]'))return;
+      if(e.button!==0||e.target.closest('button,input'))return;
       sDown=true;sDrag=false;sx=e.clientX;sy=e.clientY;
     });
     bar.addEventListener('pointermove',e=>{

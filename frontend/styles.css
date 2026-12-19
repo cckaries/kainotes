@@ -130,7 +130,7 @@ body.has-tabbar .kn-player.is-min{bottom:calc(68px + env(safe-area-inset-bottom,
 .kn-pl-shell{position:relative;border-radius:20px;overflow:visible}
 .kn-pl-bg{position:absolute;inset:0;border-radius:20px;pointer-events:none;background:linear-gradient(90deg,var(--lav-soft) 0%,transparent 0%);opacity:.65;z-index:0}
 .kn-pl-head{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:12px 14px 6px}
-.kn-pl-hacts{display:flex;align-items:center;gap:6px;flex:none}
+.kn-pl-hacts{display:flex;align-items:center;gap:10px;flex:none}
 .kn-pl-top{position:relative;z-index:1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:4px 14px}
 .kn-pl-rate-btn{justify-self:start;flex:none;min-width:44px;height:32px;padding:0 8px;border-radius:16px;background:var(--bg3);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
 .kn-pl-info{flex:1;min-width:0;padding:0;text-align:left;display:block;overflow:hidden}
