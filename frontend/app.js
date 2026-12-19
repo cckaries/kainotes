@@ -1186,21 +1186,81 @@ function viewHome(){
   const podItems=items.filter(i=>i.type==='podcast-notes'&&i.series);
   const showNames=[...new Set(podItems.map(i=>i.series))];
   const shows=showNames.map(name=>{const eps=podItems.filter(i=>i.series===name).sort(cmpDate);return {name,eps}}).filter(x=>x.eps.length).sort((a,b)=>cmpDate(a.eps[0],b.eps[0]));
+  const logoSrc=document.getElementById('logo')?.src||(api.on()?'/wp-content/plugins/kainotes-core/frontend/brand/kainotes-logo.png':'brand/kainotes-logo.png');
+  const micSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>';
+  const chatSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+  const scopeSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></svg>';
+  const bmSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>';
   app.innerHTML=`<div class="home">
-    <section class="hero-banner" style="background-image:url('${api.on()?'/wp-content/plugins/kainotes-core/frontend/brand/hero-bg.jpg':'brand/hero-bg.jpg'}')" aria-label="KaiNotes 產品介紹"><div class="hero-inner">
-      <h1 class="hero-slogan">幫你看懂 KOL 在說什麼</h1>
-      <div class="hero-pillars">
-        <a class="hero-pillar" href="/articles?type=podcast-notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg><div><strong>Podcast 筆記</strong>精確統整最新單集重點</div></a>
-        <a class="hero-pillar" href="/articles?type=social-digest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><div><strong>社群財經焦點</strong>彙整 X 上的熱門財經話題</div></a>
-        <a class="hero-pillar" href="/articles?type=weekly"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><div><strong>財經週報</strong>綜合整理共識、歧見和趨勢</div></a>
+    <section class="hero-banner" style="background-image:url('${api.on()?'/wp-content/plugins/kainotes-core/frontend/brand/hero-bg.jpg':'brand/hero-bg.jpg'}')" aria-label="KaiNotes 產品介紹">
+      <div class="hero-carousel" id="heroCar">
+        <div class="hero-track" id="heroTrack">
+          <div class="hero-slide"><div class="hero-intro"><img class="hero-logo-box" src="${esc(logoSrc)}" alt="KaiNotes"><h1 class="hero-title">KaiNotes</h1><p class="hero-desc">新知，化繁為簡</p></div></div>
+          <div class="hero-slide"><div class="hero-split"><div class="hero-split-copy"><h2 class="hero-title">幫你聽</h2><p class="hero-desc">即時精確的 Podcast 重點</p><a class="hero-cta" href="/articles?type=podcast-notes">查看所有 Podcast 筆記${ICON.chev}</a></div><div class="hero-split-card">${micSvg}</div></div></div>
+          <div class="hero-slide"><div class="hero-split"><div class="hero-split-copy"><h2 class="hero-title">幫你看</h2><p class="hero-desc">X 熱門財經話題彙整</p><a class="hero-cta" href="/articles?type=social-digest">查看所有社群財經焦點${ICON.chev}</a></div><div class="hero-split-card">${chatSvg}</div></div></div>
+          <div class="hero-slide"><div class="hero-split"><div class="hero-split-copy"><h2 class="hero-title">幫你想</h2><p class="hero-desc">每週整理共識、比較歧見、發掘趨勢</p><a class="hero-cta" href="/articles?type=weekly">查看所有財經週報${ICON.chev}</a></div><div class="hero-split-card">${scopeSvg}</div></div></div>
+          <div class="hero-slide"><div class="hero-pillars"><div class="hero-pillar">${bmSvg}<strong>收藏</strong></div><div class="hero-pillar">${ICON.share}<strong>分享</strong></div><div class="hero-pillar">${ICON.link}<strong>連結</strong></div></div></div>
+        </div>
+        <button type="button" class="hero-arrow prev" id="heroPrev" aria-label="上一頁" disabled>${ICON.chev}</button>
+        <button type="button" class="hero-arrow next" id="heroNext" aria-label="下一頁">${ICON.chev}</button>
       </div>
-    </div><button type="button" class="hero-down" aria-label="往下看今日焦點"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></section>
+      <div class="hero-dots" id="heroDots">${[0,1,2,3,4].map(i=>`<button type="button" data-i="${i}" class="${i?'':'on'}" aria-label="第 ${i+1} 頁"><span></span></button>`).join('')}</div>
+      <button type="button" class="hero-down" aria-label="往下看今日焦點"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+    </section>
     <div class="focus-head" id="todayFocus"><h2 class="large-title">${L().today}</h2><a class="focus-more-btn" href="/articles?reset=1">所有文章${ICON.chev}</a></div>
     <div class="focus-row${today.length>0?' multi':''}">${today.map(t=>{const ex=t.excerpt||(t._doc?firstSummary(t._doc):'');const sr=t.series||(t.type==='social-digest'?'社群財經焦點':'財經週報');const srHtml=t.series?`<span class="series-link" data-show-href="${seriesPath(t.series,t.type)}">${esc(sr)}</span>`:esc(sr);return `<a class="focus-card" href="/article/${esc(t.id)}"><div class="kind"><span class="kind-link" data-type-href="${typePath(t.type)}">${L().kinds[t.type]}</span></div><h2>${esc(t.title)}</h2><div class="meta">${srHtml}　${fmtDate(t.published_at)}</div><p>${esc(twoSentences(ex))}</p></a>`}).join('')}<a class="focus-card focus-card-more" href="/articles?reset=1"><img src="${document.getElementById('logo')?.src||''}" alt="KaiNotes"><strong>KaiNotes</strong><span>查看更多文章</span></a></div>
     <div class="focus-nav"><button class="fn-arrow" data-d="-1" aria-label="上一張" disabled>${ICON.chev}</button><div class="focus-dots">${[...today,null].map((t,i)=>`<button data-i="${i}" aria-label="${i+1} / ${today.length+1}"><span${i?'':' class="on"'}></span></button>`).join('')}</div><button class="fn-arrow" data-d="1" aria-label="下一張">${ICON.chev}</button></div>
     ${shows.length?`<section class="shows-sec" aria-label="收錄節目"><h2 class="large-title">收錄節目</h2><div class="ep-list">${shows.map(sh=>`<div class="ep show-row"><a class="ep-link" href="${seriesPath(sh.name,'podcast-notes')}">${coverTile(sh.name,sh.eps)}<span style="flex:1;min-width:0"><span class="ep-title" style="display:block;margin:0">${esc(sh.name)}</span><span class="ep-date" style="display:block">${sh.eps[0].host?`${esc(sh.eps[0].host)}　`:''}${L().nNotesLong(sh.eps.length)}</span><span class="ep-ex">${L().latest}${esc(sh.eps[0].title)}</span></span>${ICON.chev.replace('<svg','<svg class="chev"')}</a></div>`).join('')}</div></section>`:''}
   </div>`;
   app.querySelector('.hero-down')?.addEventListener('click',()=>{const f=app.querySelector('.focus-head'),nb=document.getElementById('nav')?.getBoundingClientRect().bottom||72;if(f)scrollTo({top:f.getBoundingClientRect().top+scrollY-nb-12,behavior:'smooth'});});
+  if(window._heroTimer){clearInterval(window._heroTimer);window._heroTimer=null;}
+  {
+    const car=app.querySelector('#heroCar'), trk=app.querySelector('#heroTrack'), dots=app.querySelector('#heroDots'), prev=app.querySelector('#heroPrev'), next=app.querySelector('#heroNext'), down=app.querySelector('.hero-down');
+    if(car&&trk){
+      let hi=0, hDown=false, hDrag=false, hx0=0, hy0=0, hdx=0; const n=5;
+      const syncHero=()=>{
+        trk.style.transform=`translateX(-${hi*100}%)`;
+        dots?.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===hi));
+        if(prev) prev.disabled=hi===0;
+        if(next) next.disabled=hi===n-1;
+        if(down) down.hidden=!(hi===0||hi===n-1);
+      };
+      const goHero=i=>{hi=((i%n)+n)%n;trk.classList.remove('dragging');syncHero();};
+      const startHeroAuto=()=>{if(window._heroTimer)clearInterval(window._heroTimer);window._heroTimer=setInterval(()=>goHero(hi+1),6000);};
+      const stopHeroAuto=()=>{if(window._heroTimer){clearInterval(window._heroTimer);window._heroTimer=null;}};
+      prev?.addEventListener('click',()=>{if(hi>0){goHero(hi-1);startHeroAuto();}});
+      next?.addEventListener('click',()=>{if(hi<n-1){goHero(hi+1);startHeroAuto();}});
+      dots?.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b){goHero(+b.dataset.i);startHeroAuto();}});
+      car.addEventListener('pointerdown',e=>{
+        if(e.button!==0||e.target.closest('a,button'))return;
+        hDown=true;hDrag=false;hx0=e.clientX;hy0=e.clientY;hdx=0;stopHeroAuto();
+      });
+      car.addEventListener('pointermove',e=>{
+        if(!hDown)return;
+        const dx=e.clientX-hx0, dy=e.clientY-hy0;
+        if(!hDrag&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){hDrag=true;trk.classList.add('dragging');try{car.setPointerCapture(e.pointerId);}catch(_){}}
+        if(!hDrag)return;
+        hdx=dx;
+        const edge=(hi===0&&dx>0)||(hi===n-1&&dx<0)?0.3:1;
+        trk.style.transform=`translateX(calc(-${hi*100}% + ${dx*edge}px))`;
+      });
+      const endHero=e=>{
+        if(!hDown)return;
+        hDown=false;trk.classList.remove('dragging');
+        if(hDrag){
+          if(hdx<-40&&hi<n-1) hi++;
+          else if(hdx>40&&hi>0) hi--;
+          syncHero();
+        }
+        hDrag=false;hdx=0;startHeroAuto();
+      };
+      car.addEventListener('pointerup',endHero);
+      car.addEventListener('pointercancel',()=>{hDown=false;hDrag=false;hdx=0;trk.classList.remove('dragging');syncHero();startHeroAuto();});
+      car.addEventListener('mouseenter',stopHeroAuto);
+      car.addEventListener('mouseleave',startHeroAuto);
+      syncHero();startHeroAuto();
+    }
+  }
   app.querySelectorAll('.kind-link[data-type-href]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();navTo(el.dataset.typeHref);}));
   app.querySelectorAll('.series-link[data-show-href]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();navTo(el.dataset.showHref);}));
   if(window._focusTimer){clearInterval(window._focusTimer);window._focusTimer=null;}
@@ -1851,14 +1911,11 @@ function renderSkeleton(){
     return;
   }
   app.innerHTML=`<div class="home">
-    <section class="hero-banner" style="background-image:url('${api.on()?'/wp-content/plugins/kainotes-core/frontend/brand/hero-bg.jpg':'brand/hero-bg.jpg'}')" aria-label="KaiNotes 產品介紹"><div class="hero-inner">
-      <h1 class="hero-slogan">幫你看懂 KOL 在說什麼</h1>
-      <div class="hero-pillars">
-        <div class="hero-pillar"><div class="kn-skel" style="width:28px;height:28px;border-radius:50%"></div><div class="kn-skel" style="width:72%;height:14px"></div><div class="kn-skel" style="width:88%;height:12px"></div></div>
-        <div class="hero-pillar"><div class="kn-skel" style="width:28px;height:28px;border-radius:50%"></div><div class="kn-skel" style="width:72%;height:14px"></div><div class="kn-skel" style="width:88%;height:12px"></div></div>
-        <div class="hero-pillar"><div class="kn-skel" style="width:28px;height:28px;border-radius:50%"></div><div class="kn-skel" style="width:72%;height:14px"></div><div class="kn-skel" style="width:88%;height:12px"></div></div>
-      </div>
-    </div></section>
+    <section class="hero-banner" style="background-image:url('${api.on()?'/wp-content/plugins/kainotes-core/frontend/brand/hero-bg.jpg':'brand/hero-bg.jpg'}')" aria-label="KaiNotes 產品介紹"><div class="hero-carousel"><div class="hero-slide"><div class="hero-intro">
+      <div class="kn-skel" style="width:80px;height:80px;border-radius:22px"></div>
+      <div class="kn-skel" style="width:180px;height:44px;border-radius:12px"></div>
+      <div class="kn-skel" style="width:200px;height:22px;border-radius:8px"></div>
+    </div></div></div></section>
     <div class="focus-head"><h2 class="large-title">${L().today}</h2></div>
     <div class="focus-row multi"><div class="kn-skel focus-card" style="height:210px"></div><div class="kn-skel focus-card" style="height:210px"></div><div class="kn-skel focus-card" style="height:210px"></div></div>
   </div>`;
