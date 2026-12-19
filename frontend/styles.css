@@ -270,8 +270,10 @@ body.has-tabbar .kn-player.is-min{bottom:calc(68px + env(safe-area-inset-bottom,
 .pwa-step-body{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pwa-copy{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:var(--lav-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);color:var(--accent2);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .pwa-copy svg{width:13px;height:13px}
-.pwa-anim{position:relative;height:112px;border-radius:16px;background:var(--bg2);border:1px solid var(--sep);overflow:hidden;margin-bottom:14px;display:grid;place-items:center}
-.pwa-anim svg{width:100%;height:100%;max-width:340px;display:block}
+.pwa-anim{position:relative;height:152px;overflow:hidden;margin:4px 0 14px;display:grid;place-items:center}
+.pwa-anim svg{width:100%;height:100%;max-width:440px;display:block}
+.pwa-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;flex-wrap:wrap}
+.pwa-foot .pwa-note{margin:0;flex:1;min-width:200px}
 .pwa-pulse{transform-box:fill-box;transform-origin:center;animation:kn-pwa-pulse 3.2s ease-in-out infinite}
 .pwa-pop{transform-box:fill-box;transform-origin:center;animation:kn-pwa-pop 3.2s ease-in-out infinite}
 @keyframes kn-pwa-pulse{0%,100%{transform:scale(.85);opacity:.2}45%{transform:scale(1.25);opacity:.85}75%{transform:scale(1);opacity:.35}}
