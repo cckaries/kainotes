@@ -1,7 +1,7 @@
 {
   "name": "KaiNotes",
   "short_name": "KaiNotes",
-  "description": "AI 輔助整理之財經與知識筆記平台",
+  "description": "精確即時的財經與知識筆記平台，豐富收錄 Podcast 重點、社群焦點與財經週報。",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
