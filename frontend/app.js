@@ -1175,6 +1175,38 @@ const getBookmarks=()=>{try{return JSON.parse(localStorage.getItem('kn_bookmarks
 const isBookmarked=id=>getBookmarks().includes(id);
 const toggleBookmark=id=>{const cur=getBookmarks();const i=cur.indexOf(id);if(i>=0)cur.splice(i,1);else cur.unshift(id);localStorage.setItem('kn_bookmarks',JSON.stringify(cur));return i<0;};
 
+const PWA_GUIDES={
+  iOS:{label:'iOS',steps:['使用 <b>Safari</b> 開啟 <code>kainotes.app</code>','點擊畫面下方的「<b>分享</b>」按鈕（方框向上箭頭）','往下滑選擇「<b>加入主畫面</b>」，再點右上角「<b>新增</b>」'],note:'加入後即可像原生 App 一樣從主畫面全螢幕開啟，並支援背景持續播放 Podcast。'},
+  iPadOS:{label:'iPadOS',steps:['使用 <b>Safari</b> 開啟 <code>kainotes.app</code>','點擊網址列右側的「<b>分享</b>」按鈕（方框向上箭頭）','選擇「<b>加入主畫面</b>」，點擊「<b>新增</b>」完成建立'],note:'從主畫面開啟可享有完整大螢幕無干擾的雙欄／全螢幕閱讀空間。'},
+  macOS:{label:'macOS',steps:['<b>Safari</b>：點擊上方選單「<b>檔案</b>」→「<b>加到 Dock</b>」（或網址列分享按鈕 → 加到 Dock）','<b>Chrome / Edge</b>：點擊網址列右側的「<b>安裝</b>」圖示，或從右上角選單選擇「<b>安裝網頁應用程式</b>」'],note:'安裝後會出現在 Dock 與應用程式中，可作為獨立視窗快速開啟。'},
+  Android:{label:'Android',steps:['使用 <b>Chrome</b> 開啟 <code>kainotes.app</code>','點擊右上角「<b>⋮</b>」選單按鈕','選擇「<b>加到主畫面</b>」或「<b>安裝應用程式</b>」並確認安裝'],note:'安裝後可從桌面圖示或應用程式抽屜直接開啟，並支援背景播放。'},
+  Windows:{label:'Windows',steps:['使用 <b>Chrome</b> 或 <b>Edge</b> 開啟 <code>kainotes.app</code>','點擊網址列右側的「<b>安裝</b>」圖示（電腦與向下箭頭）','點擊「<b>安裝</b>」，即可釘選至工作列或開始選單獨立開啟'],note:'不佔瀏覽器分頁，隨時一鍵開啟專注閱讀與聆聽筆記。'}
+};
+function detectPwaPlatform(){
+  const ua=navigator.userAgent||'';
+  if(/iPad/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)) return 'iPadOS';
+  if(/iPhone|iPod/i.test(ua)) return 'iOS';
+  if(/Android/i.test(ua)) return 'Android';
+  if(/Mac/i.test(ua)) return 'macOS';
+  if(/Win/i.test(ua)) return 'Windows';
+  return 'iOS';
+}
+function openPwaGuide(){
+  const sh=document.getElementById('pwaSheet'), body=document.getElementById('pwaBody');
+  if(!sh||!body) return;
+  let cur=detectPwaPlatform();
+  const order=['iOS','iPadOS','macOS','Android','Windows'];
+  const draw=()=>{
+    const g=PWA_GUIDES[cur];
+    body.innerHTML=`<div class="pwa-tabs" role="tablist">${order.map(k=>`<button type="button" class="pwa-tab${k===cur?' on':''}" data-os="${k}" role="tab" aria-selected="${k===cur}">${PWA_GUIDES[k].label}</button>`).join('')}</div>
+    <ol class="pwa-steps">${g.steps.map((s,i)=>`<li class="pwa-step"><span class="pwa-step-n">${i+1}</span><span>${s}</span></li>`).join('')}</ol>
+    <p class="pwa-note">${g.note}</p>`;
+    body.querySelectorAll('.pwa-tab').forEach(b=>b.addEventListener('click',()=>{cur=b.dataset.os;draw();}));
+  };
+  draw();
+  openSheet(sh);
+}
+
 function viewHome(){
   document.title='KaiNotes';
   const items=allItems();
@@ -1216,6 +1248,10 @@ function viewHome(){
     <div class="focus-row${today.length>0?' multi':''}">${today.map(t=>{const ex=t.excerpt||(t._doc?firstSummary(t._doc):'');const sr=t.series||(t.type==='social-digest'?'社群財經焦點':'財經週報');const srHtml=t.series?`<span class="series-link" data-show-href="${seriesPath(t.series,t.type)}">${esc(sr)}</span>`:esc(sr);return `<a class="focus-card" href="/article/${esc(t.id)}"><div class="kind"><span class="kind-link" data-type-href="${typePath(t.type)}">${L().kinds[t.type]}</span></div><h2>${esc(t.title)}</h2><div class="meta">${srHtml}　${fmtDate(t.published_at)}</div><p>${esc(twoSentences(ex))}</p></a>`}).join('')}<a class="focus-card focus-card-more" href="/articles?reset=1"><img src="${document.getElementById('logo')?.src||''}" alt="KaiNotes"><strong>KaiNotes</strong><span>查看更多文章</span></a></div>
     <div class="focus-nav"><button class="fn-arrow" data-d="-1" aria-label="上一張" disabled>${ICON.chev}</button><div class="focus-dots">${[...today,null].map((t,i)=>`<button data-i="${i}" aria-label="${i+1} / ${today.length+1}"><span${i?'':' class="on"'}></span></button>`).join('')}</div><button class="fn-arrow" data-d="1" aria-label="下一張">${ICON.chev}</button></div>
     ${shows.length?`<section class="shows-sec" aria-label="收錄節目"><h2 class="large-title">收錄節目</h2><div class="ep-list">${shows.map(sh=>`<div class="ep show-row"><a class="ep-link" href="${seriesPath(sh.name,'podcast-notes')}">${coverTile(sh.name,sh.eps)}<span style="flex:1;min-width:0"><span class="ep-title" style="display:block;margin:0">${esc(sh.name)}</span><span class="ep-date" style="display:block">${sh.eps[0].host?`${esc(sh.eps[0].host)}　`:''}${L().nNotesLong(sh.eps.length)}</span><span class="ep-ex">${L().latest}${esc(sh.eps[0].title)}</span></span>${ICON.chev.replace('<svg','<svg class="chev"')}</a></div>`).join('')}</div></section>`:''}
+    <button type="button" class="pwa-banner" id="pwaBanner" aria-label="把 KaiNotes 加到桌面教學">
+      <div class="pwa-b-l"><img class="pwa-b-ico" src="${esc(logoSrc)}" alt=""><div><p class="pwa-b-t">把 KaiNotes 加到桌面，像 App 一樣順手</p><p class="pwa-b-s">全螢幕沉浸閱讀、背景持續播放 Podcast，免下載即裝即用</p></div></div>
+      <span class="pwa-b-cta">安裝教學${ICON.chev}</span>
+    </button>
   </div>`;
   app.querySelector('.hero-down')?.addEventListener('click',()=>{const f=app.querySelector('.focus-head'),nb=document.getElementById('nav')?.getBoundingClientRect().bottom||72;if(f)scrollTo({top:f.getBoundingClientRect().top+scrollY-nb-12,behavior:'smooth'});});
   if(window._heroTimer){clearInterval(window._heroTimer);window._heroTimer=null;}
@@ -1260,6 +1296,7 @@ function viewHome(){
       car.addEventListener('mouseenter',stopHeroAuto);
       car.addEventListener('mouseleave',startHeroAuto);
       app.querySelector('#heroDispBtn')?.addEventListener('click',()=>document.getElementById('settingsBtn')?.click());
+      app.querySelector('#pwaBanner')?.addEventListener('click',openPwaGuide);
       if(window._heroKey)document.removeEventListener('keydown',window._heroKey);
       window._heroKey=e=>{
         if(!document.contains(car)||e.target.closest('input,textarea,select,[contenteditable]')||document.querySelector('.sheet.open,.dlg[open]'))return;
