@@ -596,16 +596,16 @@ const dateMs=v=>{if(!v)return 0;const t=v instanceof Date?v.getTime():Date.parse
 const cmpDate=(a,b)=>String(b?.published_at instanceof Date?b.published_at.toISOString():b?.published_at||'').localeCompare(String(a?.published_at instanceof Date?a.published_at.toISOString():a?.published_at||''));
 function fmtDate(iso,withTime=true){
   if(iso instanceof Date){ if(iso.getUTCHours()===0&&iso.getUTCMinutes()===0&&iso.getUTCSeconds()===0) withTime=false; iso=iso.toISOString(); }
-  if(iso&&(!/T/.test(iso)||/T00:00:00(?:\.000)?(?:Z|\+00:00)?$/.test(iso))){ withTime=false; iso=iso.slice(0,10)+'T12:00:00+08:00'; }
-  const d=new Date(iso); const tz='Asia/Taipei';
-  const curY=new Date().toLocaleDateString('en-CA',{timeZone:tz}).slice(0,4);
-  const y=d.toLocaleDateString('en-CA',{timeZone:tz}).slice(0,4);
-  const t=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:tz});
-  if(S.lang==='en'){ const s=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:tz}); return s+(y!==curY?`, ${y}`:'')+(withTime?`, ${t}`:''); }
-  const p=new Intl.DateTimeFormat('zh-TW',{month:'numeric',day:'numeric',weekday:'short',timeZone:tz}).formatToParts(d);
+  if(iso&&(!/T/.test(iso)||/T00:00:00(?:\.000)?(?:Z|\+00:00)?$/.test(iso))){ withTime=false; iso=iso.slice(0,10)+'T12:00:00'; }
+  const d=new Date(iso);
+  const curY=new Date().toLocaleDateString('en-CA').slice(0,4);
+  const y=d.toLocaleDateString('en-CA').slice(0,4);
+  const t=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});
+  if(S.lang==='en'){ const s=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); return s+(y!==curY?`, ${y}`:'')+(withTime?`, ${t}`:''); }
+  const p=new Intl.DateTimeFormat('zh-TW',{month:'numeric',day:'numeric',weekday:'short'}).formatToParts(d);
   const g=k=>p.find(x=>x.type===k).value; return `${y!==curY?`${y}年`:''}${g('month')}月${g('day')}日 ${g('weekday')}`+(withTime?` ${t}`:'');
 }
-function dayKey(iso){if(!iso)return '';const d=iso instanceof Date?iso:new Date(iso);return isNaN(d.getTime())?'':d.toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'});}
+function dayKey(iso){if(!iso)return '';if(iso instanceof Date){if(iso.getUTCHours()===0&&iso.getUTCMinutes()===0&&iso.getUTCSeconds()===0)return iso.toISOString().slice(0,10);return isNaN(iso.getTime())?'':iso.toLocaleDateString('en-CA');}if(typeof iso==='string'&&(!/T/.test(iso)||/T00:00:00(?:\.000)?(?:Z|\+00:00)?$/.test(iso)))return iso.slice(0,10);const d=new Date(iso);return isNaN(d.getTime())?'':d.toLocaleDateString('en-CA');}
 const loc=it=>S.lang==='en'&&it.en?{...it,...it.en}:it;
 
 /* ---------- markdown → article model ---------- */
