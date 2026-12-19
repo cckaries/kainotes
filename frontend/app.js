@@ -1488,7 +1488,7 @@ const KN_PLAYER=(()=>{
   };
   const applyRateUI=v=>{
     aud.playbackRate=v;
-    if(rateEl)rateEl.value=String(v);
+    if(rateEl){const pct=((v-0.5)/1.5)*100;rateEl.value=String(v);rateEl.style.background=`linear-gradient(90deg,var(--accent2) ${pct}%,var(--bg3) ${pct}%)`;}
     if(rateVal)rateVal.textContent=v.toFixed(1)+'×';
     if(rateBtn)rateBtn.textContent=v.toFixed(1)+'×';
   };
