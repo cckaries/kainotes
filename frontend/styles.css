@@ -488,7 +488,7 @@ button.hero-feat-ring:active{transform:scale(.94)}
 .bm-search:focus{outline:none;border-color:var(--accent)}
 .bm-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:24px;height:24px;border:0;border-radius:50%;background:var(--bg3);color:var(--ink2);font-size:12px;line-height:1;cursor:pointer;display:grid;place-items:center}
 .bm-clear[hidden]{display:none}
-.back-top{position:fixed;right:24px;bottom:24px;z-index:45;width:42px;height:42px;border-radius:50%;border:1px solid var(--sep);background:var(--bg2);color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.14);display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .2s,transform .2s,border-color .15s}
+.back-top{position:fixed;right:16px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:45;width:42px;height:42px;border-radius:50%;border:1px solid var(--sep);background:var(--bg2);color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.14);display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .2s,transform .2s,border-color .15s}
 .back-top.on{opacity:1;pointer-events:auto;transform:translateY(0)}
 .back-top:hover{border-color:var(--accent);color:var(--accent)}
 .back-top svg{width:18px;height:18px}
@@ -846,7 +846,7 @@ details.fold .fold-body li{margin:0 0 14px;line-height:1.75}
 .acct-cta{display:grid;gap:10px;margin-top:12px}
 .acct-cta .cap{min-height:48px;border-radius:14px;font-size:17px}
 .acct-cta p{font-size:15px;color:var(--ink2);margin:0 0 6px;line-height:1.6}
-.admin-fab{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:15;width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--elev);color:var(--ink2);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 1px var(--sep)}
+.admin-fab{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:15;width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--elev);color:var(--ink2);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 1px var(--sep)}
 .admin-fab svg{width:20px;height:20px}
 
 
