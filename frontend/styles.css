@@ -139,7 +139,7 @@ body.has-tabbar .kn-player.is-min{bottom:calc(68px + env(safe-area-inset-bottom,
 .kn-pl-marq.scroll b{animation:kn-marq 12s linear infinite}
 @keyframes kn-marq{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(var(--marq-dx,0px))}}
 .kn-pl-acts{display:flex;align-items:center;gap:16px;justify-self:center}
-.kn-pl-rem{justify-self:end;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kn-pl-rem{justify-self:end;padding-right:4px;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .kn-pl-play{flex:none;width:40px;height:40px;border-radius:20px;background:var(--accent);color:#1d1d1f;display:grid;place-items:center}
 .kn-pl-play svg{width:18px;height:18px}
 .kn-pl-skip{position:relative;flex:none;width:36px;height:36px;border-radius:18px;background:var(--bg3);color:var(--ink);display:grid;place-items:center}
