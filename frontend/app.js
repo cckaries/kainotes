@@ -1334,7 +1334,8 @@ function viewHome(){
       car.addEventListener('mouseleave',startHeroAuto);
       app.querySelector('#heroDispBtn')?.addEventListener('click',()=>document.getElementById('settingsBtn')?.click());
       app.querySelector('#pwaBanner')?.addEventListener('click',openPwaGuide);
-      if(new URLSearchParams(location.search).get('install')==='1'||location.hash==='#install') requestAnimationFrame(openPwaGuide);
+      const isStandalone=window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone===true;
+      if(!isStandalone&&(new URLSearchParams(location.search).get('install')==='1'||location.hash==='#install')) requestAnimationFrame(openPwaGuide);
       if(window._heroKey)document.removeEventListener('keydown',window._heroKey);
       window._heroKey=e=>{
         if(!document.contains(car)||e.target.closest('input,textarea,select,[contenteditable]')||document.querySelector('.sheet.open,.dlg[open]'))return;
