@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>KaiNotes</title>
 <link rel="apple-touch-icon" href="/wp-content/plugins/kainotes-core/frontend/apple-touch-icon.png">
-<link rel="manifest" href="/wp-content/plugins/kainotes-core/frontend/manifest.json">
+<link rel="manifest" href="/wp-content/plugins/kainotes-core/frontend/manifest.json" crossorigin="use-credentials">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#141414">
@@ -162,6 +163,41 @@
   <div id="shareBody"></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="kn-player" id="knPlayer" hidden>
+  <audio id="knAudio" preload="metadata" playsinline></audio>
+  <button type="button" class="kn-pl-fab" id="knPlFab" aria-label="展開播放器" style="touch-action:none" hidden>
+    <svg class="kn-pl-ring" viewBox="0 0 56 56" aria-hidden="true"><circle class="ring-bg" cx="28" cy="28" r="25"/><circle class="ring-fg" id="knPlRing" cx="28" cy="28" r="25"/></svg>
+    <span class="kn-pl-fab-ic" id="knPlFabIc">-0:00</span>
+  </button>
+  <div class="kn-pl-shell" id="knPlBar">
+    <div class="kn-pl-rate-pop" id="knPlRatePop" hidden>
+      <span>速率</span>
+      <input type="range" id="knPlRate" min="0.5" max="2" step="0.1" value="1" aria-label="播放速率">
+      <b id="knPlRateVal">1.0×</b>
+    </div>
+    <div class="kn-pl-head">
+      <button type="button" class="kn-pl-info" id="knPlInfo" aria-label="回到筆記頁面">
+        <span class="kn-pl-marq" id="knPlMarq"><b id="knPlTitle"></b></span>
+      </button>
+      <div class="kn-pl-hacts">
+        <button type="button" class="icon-btn kn-pl-btn" id="knPlMin" aria-label="縮小為浮動按鈕"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <button type="button" class="icon-btn kn-pl-btn" id="knPlClose" aria-label="關閉播放器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      </div>
+    </div>
+    <div class="kn-pl-top">
+      <button type="button" class="kn-pl-rate-btn" id="knPlRateBtn" aria-label="調整播放速率">1.0×</button>
+      <div class="kn-pl-acts">
+        <button type="button" class="kn-pl-skip" id="knPlBack" aria-label="倒轉 15 秒"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>15</span></button>
+        <button type="button" class="kn-pl-play" id="knPlPlay" aria-label="播放／暫停"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+        <button type="button" class="kn-pl-skip" id="knPlFwd" aria-label="快轉 15 秒"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>15</span></button>
+      </div>
+      <small class="kn-pl-rem" id="knPlSub">-0:00</small>
+    </div>
+    <div class="kn-pl-scrub">
+      <input type="range" id="knPlRange" min="0" max="100" step="0.1" value="0" aria-label="播放進度">
+    </div>
+  </div>
+</div>
 
 <script type="text/markdown" id="md-yu-20261202">---
 id: yu-20261202
