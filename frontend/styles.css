@@ -118,14 +118,14 @@ main{max-width:1120px;margin:0 auto;padding-bottom:calc(48px + env(safe-area-ins
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .kn-player{position:fixed;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:640px;margin:0 auto;z-index:28;border-radius:20px;background:light-dark(rgba(255,255,255,.64),rgba(28,28,32,.64));-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border:1px solid var(--sep);box-shadow:0 10px 32px rgba(0,0,0,.22);overflow:visible;user-select:none;-webkit-user-select:none;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .22s,width .28s cubic-bezier(.2,.8,.2,1),border-radius .28s}
 body.has-tabbar .kn-player{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
-.kn-player.is-min{left:auto;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:28px;margin:0}
+.kn-player.is-min{left:auto;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:28px;margin:0;border:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
 body.has-tabbar .kn-player.is-min{bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 .kn-player.is-min.dragging{transition:none}
 .kn-pl-fab{position:relative;width:56px;height:56px;border-radius:28px;display:grid;place-items:center;color:var(--lav-ink);background:var(--lav);cursor:grab}
 .kn-pl-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
 .kn-pl-ring circle{fill:none;stroke-width:3}
 .kn-pl-ring .ring-bg{stroke:var(--sep)}
-.kn-pl-ring .ring-fg{stroke:var(--accent2);stroke-linecap:round;stroke-dasharray:157.08;stroke-dashoffset:157.08;transition:stroke-dashoffset .2s linear}
+.kn-pl-ring .ring-fg{stroke:var(--accent2);stroke-linecap:round;stroke-dasharray:166.5;stroke-dashoffset:166.5;transition:stroke-dashoffset .2s linear}
 .kn-pl-fab-ic{position:relative;z-index:1;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .kn-pl-shell{position:relative;border-radius:20px;overflow:visible}
 .kn-pl-bg{position:absolute;inset:0;border-radius:20px;pointer-events:none;background:linear-gradient(90deg,var(--lav-soft) 0%,transparent 0%);opacity:.65;z-index:0}
