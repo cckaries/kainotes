@@ -1566,15 +1566,15 @@ const KN_PLAYER=(()=>{
   const doMinimize=()=>{box.classList.add('is-min');box.style.transform='';if(bar)bar.hidden=true;if(ratePop)ratePop.hidden=true;if(fab)fab.hidden=false;applyFabPos();if(window.syncFabObstacles)requestAnimationFrame(window.syncFabObstacles);};
   minBtn?.addEventListener('click',doMinimize);
   if(bar){
-    let sDown=false, sDrag=false, sx=0, sy=0;
+    let sDown=false, sDrag=false, sDragged=false, sx=0, sy=0;
     bar.addEventListener('pointerdown',e=>{
-      if(e.button!==0||e.target.closest('button,input'))return;
-      sDown=true;sDrag=false;sx=e.clientX;sy=e.clientY;
+      if(e.button!==0||e.target.closest('input')||(e.target.closest('button')&&!e.target.closest('#knPlInfo')))return;
+      sDown=true;sDrag=false;sDragged=false;sx=e.clientX;sy=e.clientY;
     });
     bar.addEventListener('pointermove',e=>{
       if(!sDown)return;
       const dy=e.clientY-sy, dx=e.clientX-sx;
-      if(!sDrag&&dy>10&&dy>Math.abs(dx)){sDrag=true;box.classList.add('dragging');try{bar.setPointerCapture(e.pointerId);}catch(_){}}
+      if(!sDrag&&dy>6&&dy>Math.abs(dx)){sDrag=true;sDragged=true;box.classList.add('dragging');try{bar.setPointerCapture(e.pointerId);}catch(_){}}
       if(!sDrag)return;
       box.style.transform=`translateY(${Math.max(0,Math.min(120,dy))}px)`;
     });
@@ -1583,13 +1583,14 @@ const KN_PLAYER=(()=>{
       const dy=e.clientY-sy;
       sDown=false;box.classList.remove('dragging');
       if(sDrag){
-        if(dy>44) doMinimize();
+        if(dy>36) doMinimize();
         else box.style.transform='';
       }
       sDrag=false;
     };
     bar.addEventListener('pointerup',endSwipe);
     bar.addEventListener('pointercancel',()=>{sDown=false;sDrag=false;box.classList.remove('dragging');box.style.transform='';});
+    bar.addEventListener('click',e=>{if(sDragged){e.preventDefault();e.stopPropagation();sDragged=false;}},true);
   }
   let fabDown=false, fabDrag=false, fabSx=0, fabSy=0, fabBx=0, fabBy=0;
   fab?.addEventListener('pointerdown',e=>{
