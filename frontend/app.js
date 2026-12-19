@@ -1505,6 +1505,8 @@ const KN_PLAYER=(()=>{
     if(playBtn) playBtn.innerHTML=paused?PLAY_SVG:PAUSE_SVG;
     const artPlay=document.getElementById('artPlayBtn');
     if(artPlay){const active=curSrc&&artPlay.getAttribute('href')===curSrc;artPlay.innerHTML=(active&&!paused)?PAUSE_SVG:PLAY_SVG;}
+    const canNav=!!(curArt&&location.pathname!=='/article/'+curArt);
+    if(infoBtn){infoBtn.disabled=!canNav;infoBtn.style.cursor=canNav?'pointer':'default';}
     const rem=dur>0?`-${fmtT(Math.max(0,dur-cur))}`:'0:00';
     const curS=fmtT(cur);
     if(subEl){ subEl.style.cursor='pointer'; subEl.textContent=timeMode==='cur'?curS:(timeMode==='both'?`${curS} / ${rem}`:rem); }
