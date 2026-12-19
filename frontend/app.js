@@ -1635,7 +1635,7 @@ const KN_PLAYER=(()=>{
   fab?.addEventListener('pointerup',endFab);
   fab?.addEventListener('pointercancel',endFab);
   closeBtn?.addEventListener('click',()=>{aud.pause();box.hidden=true;if(ratePop)ratePop.hidden=true;curSrc='';curArt='';curShow='';syncUI();if(window.syncFabObstacles)requestAnimationFrame(window.syncFabObstacles);});
-  rateBtn?.addEventListener('click',e=>{e.stopPropagation();if(ratePop)ratePop.hidden=!ratePop.hidden;});
+  rateBtn?.addEventListener('click',e=>{e.stopPropagation();if(ratePop){ratePop.hidden=!ratePop.hidden;if(!ratePop.hidden){const r=box.getBoundingClientRect();ratePop.style.left=r.left+'px';ratePop.style.bottom=(innerHeight-r.top+8)+'px';}}});
   ratePop?.addEventListener('click',e=>e.stopPropagation());
   document.addEventListener('click',()=>{if(ratePop&&!ratePop.hidden)ratePop.hidden=true;});
   rangeEl?.addEventListener('input',()=>{const d=aud.duration||0;if(d>0)aud.currentTime=(+rangeEl.value/100)*d;syncUI();});
