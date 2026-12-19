@@ -1513,7 +1513,7 @@ const KN_PLAYER=(()=>{
     if(backBtn) backBtn.disabled=(cur<=0.1);
     if(fwdBtn) fwdBtn.disabled=(dur>0&&cur>=dur-0.1);
     if(ring) ring.style.strokeDashoffset=String(157.08*(1-pct/100));
-    if(rangeEl&&!rangeEl.matches(':active')) rangeEl.value=String(pct);
+    if(rangeEl){if(!rangeEl.matches(':active'))rangeEl.value=String(pct);rangeEl.style.background=`linear-gradient(90deg,var(--accent2) ${pct}%,var(--bg3) ${pct}%)`;}
     if('mediaSession' in navigator&&dur>0&&navigator.mediaSession.setPositionState){
       try{navigator.mediaSession.setPositionState({duration:dur,playbackRate:rt,position:Math.min(dur,cur)});}catch(_){}
     }
