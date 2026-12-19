@@ -1064,7 +1064,7 @@ add_action('template_redirect', function () {
             . '</div></div></article></div>';
         $html = str_replace('<p class="sub" style="padding-top:24px">載入中…</p>', $ssr, $html);
     } else {
-        $seo = "<title>KaiNotes｜AI 財經與 Podcast 筆記整理平台</title>\n"
+        $seo = "<title>KaiNotes</title>\n"
             . "<meta name=\"description\" content=\"KaiNotes 是一個便利、精確且即時的財經與知識筆記平台，豐富收錄精選 Podcast 重點整理、X 社群財經焦點與財經週報共識，助你快速掌握市場脈動。\">\n"
             . "<meta property=\"og:site_name\" content=\"KaiNotes\">\n";
         $html = preg_replace('/<title>.*?<\/title>/s', $seo, $html, 1);
