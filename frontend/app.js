@@ -1653,8 +1653,15 @@ const KN_PLAYER=(()=>{
   const syncMarq=()=>{
     if(!marq||!titleEl) return;
     marq.classList.remove('scroll');
+    marq.querySelector('.kn-pl-dup')?.remove();
     const w=marq.clientWidth, tw=titleEl.offsetWidth;
-    if(w>0&&tw>w+2){marq.style.setProperty('--marq-dx',(w-tw)+'px');marq.classList.add('scroll');}
+    if(w>0&&tw>w+2){
+      const dup=document.createElement('b');
+      dup.className='kn-pl-dup';dup.setAttribute('aria-hidden','true');dup.textContent=titleEl.textContent;
+      marq.append(dup);
+      marq.classList.add('scroll');
+      marq.style.setProperty('--marq-dx',(-titleEl.offsetWidth)+'px');
+    }
   };
   if(marq&&typeof ResizeObserver!=='undefined') new ResizeObserver(syncMarq).observe(marq);
   const setBtnIcon=(el,isPause)=>{
