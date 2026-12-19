@@ -1272,14 +1272,13 @@ function viewHome(){
         <div class="hero-track" id="heroTrack">
           <div class="hero-slide"><div class="hero-intro"><div class="hero-logo-wrap"><img class="hero-logo-box" src="${esc(logoSrc)}" alt="KaiNotes"></div><h1 class="hero-title">KaiNotes</h1><p class="hero-desc">新知，化繁為簡</p></div></div>
           <div class="hero-slide"><div class="hero-split"><div class="hero-split-copy"><h2 class="hero-title">幫你聽</h2><p class="hero-desc">精選 Podcast 即時重點整理</p><a class="hero-cta" href="/articles?type=podcast-notes">所有 Podcast 筆記${ICON.chev}</a></div><div class="hero-split-card">${waveBg}${micSvg}</div></div></div>
-          <div class="hero-slide"><div class="hero-split"><div class="hero-split-copy"><h2 class="hero-title">幫你看</h2><p class="hero-desc">X 熱門財經話題彙整</p><a class="hero-cta" href="/articles?type=social-digest">所有社群財經焦點${ICON.chev}</a></div><div class="hero-split-card">${postBg}${chatSvg}</div></div></div>
           <div class="hero-slide"><div class="hero-split"><div class="hero-split-copy"><h2 class="hero-title">幫你想</h2><p class="hero-desc">整理共識、比較歧見、發掘趨勢</p><a class="hero-cta" href="/articles?type=weekly">所有財經週報${ICON.chev}</a></div><div class="hero-split-card">${warpBg}${scopeSvg}</div></div></div>
           <div class="hero-slide"><div class="hero-feats-wrap"><h2 class="hero-title">閱讀體驗，進化！</h2><div class="hero-feats"><div class="hero-feat"><div class="hero-feat-ring">${listenSvg}</div><strong>邊聽邊讀</strong><span>文章內直接播放原集音檔</span></div><div class="hero-feat"><div class="hero-feat-ring"><span class="hero-tk-ico">NVDA</span></div><strong>輕鬆串聯</strong><span>點擊股票代號綜覽所有提及文章</span></div><div class="hero-feat"><div class="hero-feat-ring">${bmSvg}</div><strong>一鍵收藏</strong><span>隨時保存喜愛的文章</span></div><div class="hero-feat"><div class="hero-feat-ring">${ICON.share}</div><strong>快速分享</strong><span>輕鬆轉發給親朋好友</span></div><div class="hero-feat"><button type="button" class="hero-feat-ring" id="heroDispBtn" aria-label="開啟顯示設定">${dispSvg}</button><strong>自訂外觀</strong><span>找到最舒服的閱讀配置</span></div></div></div></div>
         </div>
         <button type="button" class="hero-arrow prev" id="heroPrev" aria-label="上一頁">${ICON.chev}</button>
         <button type="button" class="hero-arrow next" id="heroNext" aria-label="下一頁">${ICON.chev}</button>
       </div>
-      <div class="hero-dots" id="heroDots">${[0,1,2,3,4].map(i=>`<button type="button" data-i="${i}" class="${i?'':'on'}" aria-label="第 ${i+1} 頁"><span></span></button>`).join('')}</div>
+      <div class="hero-dots" id="heroDots">${[0,1,2,3].map(i=>`<button type="button" data-i="${i}" class="${i?'':'on'}" aria-label="第 ${i+1} 頁"><span></span></button>`).join('')}</div>
       <button type="button" class="hero-down" aria-label="往下看今日焦點"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
     </section>
     <div class="focus-head" id="todayFocus"><h2 class="large-title">${L().today}</h2><a class="focus-more-btn" href="/articles?reset=1">所有文章${ICON.chev}</a></div>
@@ -1296,7 +1295,7 @@ function viewHome(){
   {
     const car=app.querySelector('#heroCar'), trk=app.querySelector('#heroTrack'), dots=app.querySelector('#heroDots'), prev=app.querySelector('#heroPrev'), next=app.querySelector('#heroNext'), down=app.querySelector('.hero-down');
     if(car&&trk){
-      let hi=0, hDown=false, hDrag=false, hx0=0, hy0=0, hdx=0; const n=5;
+      let hi=0, hDown=false, hDrag=false, hx0=0, hy0=0, hdx=0; const n=4;
       const syncHero=()=>{
         trk.style.transform=`translateX(-${hi*100}%)`;
         dots?.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===hi));
