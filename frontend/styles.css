@@ -137,7 +137,7 @@ body.has-tabbar .kn-player.is-min{bottom:calc(68px + env(safe-area-inset-bottom,
 .kn-pl-info{flex:0 1 auto;min-width:0;max-width:100%;padding:0;text-align:left;display:block;overflow:hidden}
 .kn-pl-marq{--marq-dx:0px;display:block;overflow:hidden;white-space:nowrap}
 .kn-pl-marq b{display:inline-block;font-size:14px;font-weight:600;white-space:nowrap}
-.kn-pl-marq.scroll b{padding-right:48px;animation:kn-marq 8s linear infinite}
+.kn-pl-marq.scroll b{padding-right:48px;animation:kn-marq 10.8s linear infinite}
 @keyframes kn-marq{0%{transform:translateX(0)}100%{transform:translateX(var(--marq-dx,0px))}}
 .kn-pl-acts{display:flex;align-items:center;gap:16px;justify-self:center}
 .kn-pl-rem{justify-self:end;padding-right:4px;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
