@@ -1787,9 +1787,10 @@ const KN_PLAYER=(()=>{
         else box.style.transform='';
       }
       sDrag=false;
+      setTimeout(()=>{sDragged=false;},0);
     };
     bar.addEventListener('pointerup',endSwipe);
-    bar.addEventListener('pointercancel',()=>{sDown=false;sDrag=false;box.classList.remove('dragging');box.style.transform='';});
+    bar.addEventListener('pointercancel',()=>{sDown=false;sDrag=false;sDragged=false;box.classList.remove('dragging');box.style.transform='';});
     bar.addEventListener('touchmove',e=>{if(sDown)e.preventDefault();},{passive:false});
     bar.addEventListener('click',e=>{if(sDragged){e.preventDefault();e.stopPropagation();sDragged=false;}},true);
   }
@@ -2717,6 +2718,7 @@ function route(){
     else viewHome();
   }catch(err){ console.error(err); app.innerHTML=`<p class="sub" style="padding-top:24px">${L().loadFail}${esc(err.message)}</p>`; }
   onScroll();
+  if(window.KN_PLAYER?.sync) KN_PLAYER.sync();
   const sy=location.pathname==='/'?null:sessionStorage.getItem('kn_scroll:'+location.pathname);
   if(sy!==null&&+sy>0) requestAnimationFrame(()=>scrollTo(0,+sy));
   else scrollTo(0,0);
