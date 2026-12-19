@@ -1255,6 +1255,7 @@ function viewHome(){
   const podItems=items.filter(i=>i.type==='podcast-notes'&&i.series);
   const showNames=[...new Set(podItems.map(i=>i.series))];
   const shows=showNames.map(name=>{const eps=podItems.filter(i=>i.series===name).sort(cmpDate);return {name,eps}}).filter(x=>x.eps.length).sort((a,b)=>cmpDate(a.eps[0],b.eps[0]));
+  const isStandalone=window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone===true;
   const logoSrc=document.getElementById('logo')?.src||(api.on()?'/wp-content/plugins/kainotes-core/frontend/brand/kainotes-logo.png':'brand/kainotes-logo.png');
   const micSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>';
   const chatSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9.5" r="1.5"/><path d="M12 9h5M7 14h10M7 17h6"/></svg>';
@@ -1285,10 +1286,10 @@ function viewHome(){
     <div class="focus-row${today.length>0?' multi':''}">${today.map(t=>{const ex=t.excerpt||(t._doc?firstSummary(t._doc):'');const sr=t.series||(t.type==='social-digest'?'社群財經焦點':'財經週報');const srHtml=t.series?`<span class="series-link" data-show-href="${seriesPath(t.series,t.type)}">${esc(sr)}</span>`:esc(sr);return `<a class="focus-card" href="/article/${esc(t.id)}"><div class="kind"><span class="kind-link" data-type-href="${typePath(t.type)}">${L().kinds[t.type]}</span></div><h2>${esc(t.title)}</h2><div class="meta">${srHtml}　${fmtDate(t.published_at)}</div><p>${esc(twoSentences(ex))}</p></a>`}).join('')}<a class="focus-card focus-card-more" href="/articles?reset=1"><img src="${document.getElementById('logo')?.src||''}" alt="KaiNotes"><strong>KaiNotes</strong><span>查看更多文章</span></a></div>
     <div class="focus-nav"><button class="fn-arrow" data-d="-1" aria-label="上一張" disabled>${ICON.chev}</button><div class="focus-dots">${[...today,null].map((t,i)=>`<button data-i="${i}" aria-label="${i+1} / ${today.length+1}"><span${i?'':' class="on"'}></span></button>`).join('')}</div><button class="fn-arrow" data-d="1" aria-label="下一張">${ICON.chev}</button></div>
     ${shows.length?`<section class="shows-sec" aria-label="收錄節目"><h2 class="large-title">收錄節目</h2><div class="ep-list">${shows.map(sh=>`<div class="ep show-row"><a class="ep-link" href="${seriesPath(sh.name,'podcast-notes')}">${coverTile(sh.name,sh.eps)}<span style="flex:1;min-width:0"><span class="ep-title" style="display:block;margin:0">${esc(sh.name)}</span><span class="ep-date" style="display:block">${sh.eps[0].host?`${esc(sh.eps[0].host)}　`:''}${L().nNotesLong(sh.eps.length)}</span><span class="ep-ex">${L().latest}${esc(sh.eps[0].title)}</span></span>${ICON.chev.replace('<svg','<svg class="chev"')}</a></div>`).join('')}</div></section>`:''}
-    <button type="button" class="pwa-banner" id="pwaBanner" aria-label="把 KaiNotes 加到桌面教學">
+    ${isStandalone?'':`<button type="button" class="pwa-banner" id="pwaBanner" aria-label="把 KaiNotes 加到桌面教學">
       <div class="pwa-b-l"><img class="pwa-b-ico" src="${esc(logoSrc)}" alt=""><div><p class="pwa-b-t">把 KaiNotes 加到桌面，像 App 一樣順手</p><p class="pwa-b-s">全螢幕沉浸閱讀、背景持續播放 Podcast，免下載即裝即用</p></div></div>
       <span class="pwa-b-cta">安裝教學${ICON.chev}</span>
-    </button>
+    </button>`}
   </div>`;
   app.querySelector('.hero-down')?.addEventListener('click',()=>{const f=app.querySelector('.focus-head'),nb=document.getElementById('nav')?.getBoundingClientRect().bottom||72;if(f)scrollTo({top:f.getBoundingClientRect().top+scrollY-nb-12,behavior:'smooth'});});
   if(window._heroTimer){clearInterval(window._heroTimer);window._heroTimer=null;}
@@ -1334,7 +1335,6 @@ function viewHome(){
       car.addEventListener('mouseleave',startHeroAuto);
       app.querySelector('#heroDispBtn')?.addEventListener('click',()=>document.getElementById('settingsBtn')?.click());
       app.querySelector('#pwaBanner')?.addEventListener('click',openPwaGuide);
-      const isStandalone=window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone===true;
       if(!isStandalone&&(new URLSearchParams(location.search).get('install')==='1'||location.hash==='#install')){
         requestAnimationFrame(()=>{
           app.querySelector('#pwaBanner')?.scrollIntoView({behavior:'smooth',block:'center'});
