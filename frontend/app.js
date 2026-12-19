@@ -1510,6 +1510,8 @@ const KN_PLAYER=(()=>{
     if(subEl){ subEl.style.cursor='pointer'; subEl.textContent=timeMode==='cur'?curS:(timeMode==='both'?`${curS} / ${rem}`:rem); }
     if(fabIc) fabIc.textContent=rem;
     const pct=dur>0?(cur/dur*100):0;
+    if(backBtn) backBtn.disabled=(cur<=0.1);
+    if(fwdBtn) fwdBtn.disabled=(dur>0&&cur>=dur-0.1);
     if(ring) ring.style.strokeDashoffset=String(157.08*(1-pct/100));
     if(rangeEl&&!rangeEl.matches(':active')) rangeEl.value=String(pct);
     if('mediaSession' in navigator&&dur>0&&navigator.mediaSession.setPositionState){
@@ -1522,8 +1524,8 @@ const KN_PLAYER=(()=>{
   aud.addEventListener('pause',syncUI);
   aud.addEventListener('ratechange',syncUI);
   playBtn?.addEventListener('click',()=>{aud.paused?aud.play().catch(()=>{}):aud.pause();});
-  backBtn?.addEventListener('click',()=>{aud.currentTime=Math.max(0,(aud.currentTime||0)-15);syncUI();});
-  fwdBtn?.addEventListener('click',()=>{aud.currentTime=Math.min(aud.duration||Infinity,(aud.currentTime||0)+15);syncUI();});
+  backBtn?.addEventListener('click',()=>{aud.currentTime=Math.max(0,(aud.currentTime||0)-10);syncUI();});
+  fwdBtn?.addEventListener('click',()=>{aud.currentTime=Math.min(aud.duration||Infinity,(aud.currentTime||0)+10);syncUI();});
   subEl?.addEventListener('click',()=>{
     const order=['rem','cur','both'];
     timeMode=order[(order.indexOf(timeMode)+1)%order.length];
@@ -1642,8 +1644,8 @@ const KN_PLAYER=(()=>{
   if('mediaSession' in navigator){
     navigator.mediaSession.setActionHandler('play',()=>aud.play().catch(()=>{}));
     navigator.mediaSession.setActionHandler('pause',()=>aud.pause());
-    navigator.mediaSession.setActionHandler('seekbackward',d=>{aud.currentTime=Math.max(0,(aud.currentTime||0)-(d.seekOffset||15));syncUI();});
-    navigator.mediaSession.setActionHandler('seekforward',d=>{aud.currentTime=Math.min(aud.duration||Infinity,(aud.currentTime||0)+(d.seekOffset||15));syncUI();});
+    navigator.mediaSession.setActionHandler('seekbackward',d=>{aud.currentTime=Math.max(0,(aud.currentTime||0)-(d.seekOffset||10));syncUI();});
+    navigator.mediaSession.setActionHandler('seekforward',d=>{aud.currentTime=Math.min(aud.duration||Infinity,(aud.currentTime||0)+(d.seekOffset||10));syncUI();});
     navigator.mediaSession.setActionHandler('seekto',d=>{if(isFinite(d.seekTime))aud.currentTime=d.seekTime;syncUI();});
   }
   return {
