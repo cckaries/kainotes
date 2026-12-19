@@ -1193,9 +1193,9 @@ function viewHome(){
   const bmSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>';
   const listenSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>';
   const dispSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>';
-  const waveBg='<svg class="hero-card-bg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="16" y1="52" x2="16" y2="68"/><line x1="25" y1="42" x2="25" y2="78"/><line x1="34" y1="30" x2="34" y2="90"/><line x1="43" y1="46" x2="43" y2="74"/><line x1="77" y1="46" x2="77" y2="74"/><line x1="86" y1="30" x2="86" y2="90"/><line x1="95" y1="42" x2="95" y2="78"/><line x1="104" y1="52" x2="104" y2="68"/></svg>';
-  const postBg='<svg class="hero-card-bg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="20" y1="24" x2="76" y2="24"/><line x1="20" y1="36" x2="100" y2="36"/><line x1="20" y1="48" x2="60" y2="48"/><line x1="20" y1="72" x2="94" y2="72"/><line x1="20" y1="84" x2="82" y2="84"/><line x1="20" y1="96" x2="54" y2="96"/></svg>';
-  const warpBg='<svg class="hero-card-bg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="60" y1="26" x2="60" y2="8"/><line x1="60" y1="94" x2="60" y2="112"/><line x1="26" y1="60" x2="8" y2="60"/><line x1="94" y1="60" x2="112" y2="60"/><line x1="36" y1="36" x2="16" y2="16"/><line x1="84" y1="36" x2="104" y2="16"/><line x1="36" y1="84" x2="16" y2="104"/><line x1="84" y1="84" x2="104" y2="104"/><line x1="47" y1="28" x2="38" y2="10"/><line x1="73" y1="28" x2="82" y2="10"/><line x1="47" y1="92" x2="38" y2="110"/><line x1="73" y1="92" x2="82" y2="110"/><line x1="28" y1="47" x2="10" y2="38"/><line x1="92" y1="47" x2="110" y2="38"/><line x1="28" y1="73" x2="10" y2="82"/><line x1="92" y1="73" x2="110" y2="82"/></svg>';
+  const waveBg='<svg class="hero-card-bg hero-bg-wave" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="16" y1="52" x2="16" y2="68"/><line x1="25" y1="42" x2="25" y2="78"/><line x1="34" y1="30" x2="34" y2="90"/><line x1="43" y1="46" x2="43" y2="74"/><line x1="77" y1="46" x2="77" y2="74"/><line x1="86" y1="30" x2="86" y2="90"/><line x1="95" y1="42" x2="95" y2="78"/><line x1="104" y1="52" x2="104" y2="68"/></svg>';
+  const postBg='<svg class="hero-card-bg hero-bg-write" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="20" y1="24" x2="76" y2="24"/><line x1="20" y1="36" x2="100" y2="36"/><line x1="20" y1="48" x2="60" y2="48"/><line x1="20" y1="72" x2="94" y2="72"/><line x1="20" y1="84" x2="82" y2="84"/><line x1="20" y1="96" x2="54" y2="96"/></svg>';
+  const warpBg='<svg class="hero-card-bg hero-bg-warp" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="60" y1="34" x2="60" y2="6"/><line x1="60" y1="86" x2="60" y2="114"/><line x1="34" y1="60" x2="6" y2="60"/><line x1="86" y1="60" x2="114" y2="60"/><line x1="40" y1="40" x2="14" y2="14"/><line x1="80" y1="40" x2="106" y2="14"/><line x1="40" y1="80" x2="14" y2="106"/><line x1="80" y1="80" x2="106" y2="106"/><line x1="50" y1="34" x2="36" y2="8"/><line x1="70" y1="34" x2="84" y2="8"/><line x1="50" y1="86" x2="36" y2="112"/><line x1="70" y1="86" x2="84" y2="112"/><line x1="34" y1="50" x2="8" y2="36"/><line x1="86" y1="50" x2="112" y2="36"/><line x1="34" y1="70" x2="8" y2="84"/><line x1="86" y1="70" x2="112" y2="84"/></svg>';
   app.innerHTML=`<div class="home">
     <section class="hero-banner" style="background-image:url('${api.on()?'/wp-content/plugins/kainotes-core/frontend/brand/hero-bg.jpg':'brand/hero-bg.jpg'}')" aria-label="KaiNotes 產品介紹">
       <div class="hero-carousel" id="heroCar">
@@ -1206,7 +1206,7 @@ function viewHome(){
           <div class="hero-slide"><div class="hero-split"><div class="hero-split-copy"><h2 class="hero-title">幫你想</h2><p class="hero-desc">整理共識、比較歧見、發掘趨勢</p><a class="hero-cta" href="/articles?type=weekly">所有財經週報${ICON.chev}</a></div><div class="hero-split-card">${warpBg}${scopeSvg}</div></div></div>
           <div class="hero-slide"><div class="hero-feats-wrap"><h2 class="hero-title">閱讀體驗大進化</h2><div class="hero-feats"><div class="hero-feat"><div class="hero-feat-ring">${listenSvg}</div><strong>邊聽邊讀</strong><span>文章內直接播放原集音檔</span></div><div class="hero-feat"><div class="hero-feat-ring"><span class="hero-tk-ico">NVDA</span></div><strong>輕鬆串聯</strong><span>點擊股票代號綜覽所有提及文章</span></div><div class="hero-feat"><div class="hero-feat-ring">${bmSvg}</div><strong>一鍵收藏</strong><span>隨時保存喜愛的文章</span></div><div class="hero-feat"><div class="hero-feat-ring">${ICON.share}</div><strong>快速分享</strong><span>輕鬆轉發給親朋好友</span></div><div class="hero-feat"><div class="hero-feat-ring">${dispSvg}</div><strong>自訂外觀</strong><span>找到最舒服的閱讀配置</span></div></div></div></div>
         </div>
-        <button type="button" class="hero-arrow prev" id="heroPrev" aria-label="上一頁" disabled>${ICON.chev}</button>
+        <button type="button" class="hero-arrow prev" id="heroPrev" aria-label="上一頁">${ICON.chev}</button>
         <button type="button" class="hero-arrow next" id="heroNext" aria-label="下一頁">${ICON.chev}</button>
       </div>
       <div class="hero-dots" id="heroDots">${[0,1,2,3,4].map(i=>`<button type="button" data-i="${i}" class="${i?'':'on'}" aria-label="第 ${i+1} 頁"><span></span></button>`).join('')}</div>
@@ -1226,14 +1226,12 @@ function viewHome(){
       const syncHero=()=>{
         trk.style.transform=`translateX(-${hi*100}%)`;
         dots?.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===hi));
-        if(prev) prev.disabled=hi===0;
-        if(next) next.disabled=hi===n-1;
       };
       const goHero=i=>{hi=((i%n)+n)%n;trk.classList.remove('dragging');syncHero();};
       const startHeroAuto=()=>{if(window._heroTimer)clearInterval(window._heroTimer);window._heroTimer=setInterval(()=>goHero(hi+1),6000);};
       const stopHeroAuto=()=>{if(window._heroTimer){clearInterval(window._heroTimer);window._heroTimer=null;}};
-      prev?.addEventListener('click',()=>{if(hi>0){goHero(hi-1);startHeroAuto();}});
-      next?.addEventListener('click',()=>{if(hi<n-1){goHero(hi+1);startHeroAuto();}});
+      prev?.addEventListener('click',()=>{goHero(hi-1);startHeroAuto();});
+      next?.addEventListener('click',()=>{goHero(hi+1);startHeroAuto();});
       dots?.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b){goHero(+b.dataset.i);startHeroAuto();}});
       car.addEventListener('pointerdown',e=>{
         if(e.button!==0||e.target.closest('a,button'))return;
@@ -1245,15 +1243,14 @@ function viewHome(){
         if(!hDrag&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){hDrag=true;trk.classList.add('dragging');try{car.setPointerCapture(e.pointerId);}catch(_){}}
         if(!hDrag)return;
         hdx=dx;
-        const edge=(hi===0&&dx>0)||(hi===n-1&&dx<0)?0.3:1;
-        trk.style.transform=`translateX(calc(-${hi*100}% + ${dx*edge}px))`;
+        trk.style.transform=`translateX(calc(-${hi*100}% + ${dx}px))`;
       });
       const endHero=e=>{
         if(!hDown)return;
         hDown=false;trk.classList.remove('dragging');
         if(hDrag){
-          if(hdx<-40&&hi<n-1) hi++;
-          else if(hdx>40&&hi>0) hi--;
+          if(hdx<-40) hi=(hi+1)%n;
+          else if(hdx>40) hi=(hi-1+n)%n;
           syncHero();
         }
         hDrag=false;hdx=0;startHeroAuto();
