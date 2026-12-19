@@ -1509,7 +1509,7 @@ function viewNotes(filter,bookmarksOnly){
        if(!inRange(dayKey(itemDate(i)),dateRange)) return false;
        if(q){ const hay=((i.title||'')+' '+(i.series||'')+' '+(i.host||'')+' '+(i.excerpt||'')+' '+(i._doc&&i._doc.html?i._doc.html.replace(/<[^>]+>/g,' '):'')).toLowerCase(); if(!hay.includes(q)) return false; }
        return true;
-     });
+     }).sort((a,b)=>String(itemDate(b)||'').localeCompare(String(itemDate(a)||'')));
      rendered=0; listEl.innerHTML='';
      if(!curList.length){ listEl.innerHTML=`<p class="sub" style="padding:18px 0">${bookmarksOnly?'目前沒有符合的收藏筆記':'目前沒有符合條件的筆記'}</p>`; sent.style.display='none'; return; }
      appendMore();
